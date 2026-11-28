@@ -283,7 +283,7 @@
 		{/if}
 
 		{if $driveCanEdit}
-			<details class="ra_dv_edit"{if $driveMessage && !$driveMatched} open{/if}>
+			<details class="ra_dv_edit">
 				<summary>Tempel tautan subfolder artikel ini (manual)</summary>
 				<form class="ra_dv_form" method="post" action="{$driveSaveUrl|escape}" data-saving="Menyimpan…" data-saved="Tersimpan. Buka tab lain lalu kembali ke sini untuk memuat berkasnya." data-failed="Gagal menyimpan.">
 					<input type="hidden" name="csrfToken" value="{$csrfToken|escape}">
@@ -355,7 +355,7 @@
 		{/if}
 
 		{if $discussionCanEdit}
-			<details class="ra_dv_edit"{if !$discussions} open{/if}>
+			<details class="ra_dv_edit">
 				<summary>Tempel diskusi dari OJS (HTML)</summary>
 				<p class="ra_dv_meta">Buka diskusi di OJS (mis. "Revisi Kembali"), klik kanan &rarr; <em>Inspect</em> pada panel diskusi, salin elemen panelnya (yang memuat Participants + Messages), lalu tempel di sini. Bisa tempel <strong>beberapa diskusi sekaligus</strong> (mis. Review lalu Copyediting) — tempel panel-panelnya berurutan, tiap panel jadi thread sendiri. Plugin juga mengenali HTML <strong>daftar diskusi</strong> (tabel "Review Discussions") dan menampilkannya sebagai indeks (judul, pembuat, tanggal, tautan) — namun daftar tidak memuat isi pesan, jadi untuk pesan lengkap tempel panel tiap diskusinya. Kosongkan lalu simpan untuk menghapus.</p>
 				<form class="ra_disc_form" method="post" action="{$discussionSaveUrl|escape}" data-saving="Menyimpan…" data-saved="Tersimpan. Buka tab lain lalu kembali ke sini untuk melihat hasilnya." data-failed="Gagal menyimpan.">
@@ -393,7 +393,7 @@
 			<div class="ra_dv_note">Belum ada activity log untuk artikel ini. Jika artikel migrasi, tempel HTML activity log dari OJS lama di bawah.</div>
 		{/if}
 		{if $activityCanEdit}
-			<details class="ra_dv_edit"{if !$activityRows} open{/if}>
+			<details class="ra_dv_edit">
 				<summary>Tempel Activity Log dari OJS (HTML)</summary>
 				<p class="ra_dv_meta">Buka "Activity log" submission di OJS, klik kanan &rarr; <em>Inspect</em> pada tabelnya, salin elemen tabel (atau seluruh panelnya), lalu tempel di sini. Plugin membaca kolom dan barisnya otomatis. Kosongkan lalu simpan untuk menghapus.</p>
 				<form class="ra_act_form" method="post" action="{$activitySaveUrl|escape}" data-saving="Menyimpan…" data-saved="Tersimpan. Buka tab lain lalu kembali ke sini untuk melihat hasilnya." data-failed="Gagal menyimpan.">
