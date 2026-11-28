@@ -129,12 +129,12 @@
         "reviewArchive": {
             "category": "generic",
             "label": "Review Archive",
-            "version": "1.12.0.0",
-            "file": "reviewArchive-1.12.0.0.tar.gz",
-            "sha256": "5e3335a327e02eafae4eae204d9c6828ce289942a6efff51375ebcaddec0eb56",
-            "size": 72367,
+            "version": "1.12.1.0",
+            "file": "reviewArchive-1.12.1.0.tar.gz",
+            "sha256": "4ffb82e39981c8b314103d8196161e60d3500b0487237fccbee3725a0449e2ec",
+            "size": 72668,
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-11-28T22:16:38+00:00"
+    "generated": "2026-11-28T22:23:14+00:00"
 }

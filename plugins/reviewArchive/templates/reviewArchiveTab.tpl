@@ -7,10 +7,29 @@
  *}
 <style>
 	.pkp_review_archive {ldelim} padding: 1rem 0; {rdelim}
-	.pkp_review_archive .ra_section {ldelim} margin-bottom: 2rem; background: #fff; border-radius: 3px; box-shadow: 0 1px 1px rgba(0,0,0,.2); {rdelim}
-	.pkp_review_archive .ra_header {ldelim} padding: 1rem; border-bottom: 1px solid #ddd; {rdelim}
-	.pkp_review_archive .ra_header h4 {ldelim} margin: 0; font-size: .93rem; font-weight: 700; {rdelim}
-	.pkp_review_archive .ra_header p {ldelim} margin: .5rem 0 0; font-size: .875rem; color: #555; {rdelim}
+	.pkp_review_archive .ra_section {ldelim} margin-bottom: 1.5rem; background: #fff; border: 1px solid #e6e8ea; border-left: 5px solid #c7ccd1; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08); overflow: hidden; {rdelim}
+	.pkp_review_archive .ra_section > .ra_header {ldelim} padding: .75rem 1rem; border-bottom: 1px solid #eee; background: #f6f7f8; {rdelim}
+	.pkp_review_archive .ra_header h4 {ldelim} margin: 0; font-size: .95rem; font-weight: 700; color: #333; {rdelim}
+	.pkp_review_archive .ra_header p {ldelim} margin: .4rem 0 0; font-size: .85rem; color: #555; {rdelim}
+	/* Per-section colour blocks */
+	.pkp_review_archive .ra_statement {ldelim} border-left-color: #2d6cdf; {rdelim}
+	.pkp_review_archive .ra_statement > .ra_header {ldelim} background: #eef3fe; {rdelim}
+	.pkp_review_archive .ra_statement > .ra_header h4 {ldelim} color: #1b4ea0; {rdelim}
+	.pkp_review_archive .ra_drive {ldelim} border-left-color: #0d8a8f; {rdelim}
+	.pkp_review_archive .ra_drive > .ra_header {ldelim} background: #e6f5f5; {rdelim}
+	.pkp_review_archive .ra_drive > .ra_header h4 {ldelim} color: #0b6e72; {rdelim}
+	.pkp_review_archive .ra_disc {ldelim} border-left-color: #7b4ea8; {rdelim}
+	.pkp_review_archive .ra_disc > .ra_header {ldelim} background: #f3edf9; {rdelim}
+	.pkp_review_archive .ra_disc > .ra_header h4 {ldelim} color: #5f3a85; {rdelim}
+	.pkp_review_archive .ra_act_section {ldelim} border-left-color: #c9871b; {rdelim}
+	.pkp_review_archive .ra_act_section > .ra_header {ldelim} background: #fdf3e3; {rdelim}
+	.pkp_review_archive .ra_act_section > .ra_header h4 {ldelim} color: #96600f; {rdelim}
+	.pkp_review_archive .ra_sec_marked {ldelim} border-left-color: #2a9d4a; {rdelim}
+	.pkp_review_archive .ra_sec_marked > .ra_header {ldelim} background: #ecf7ee; {rdelim}
+	.pkp_review_archive .ra_sec_marked > .ra_header h4 {ldelim} color: #1f7a38; {rdelim}
+	.pkp_review_archive .ra_sec_hidden {ldelim} border-left-color: #6b7a88; {rdelim}
+	.pkp_review_archive .ra_sec_hidden > .ra_header {ldelim} background: #eef2f5; {rdelim}
+	.pkp_review_archive .ra_sec_hidden > .ra_header h4 {ldelim} color: #4c5a66; {rdelim}
 	.pkp_review_archive table {ldelim} width: 100%; border-collapse: collapse; font-size: .875rem; {rdelim}
 	.pkp_review_archive th {ldelim} text-align: left; font-weight: 400; color: #555; padding: .5rem 1rem; border-bottom: 1px solid #ddd; {rdelim}
 	.pkp_review_archive td {ldelim} padding: .75rem 1rem; border-bottom: 1px solid #eee; vertical-align: top; {rdelim}
@@ -388,7 +407,7 @@
 	</div>
 	{/if}
 
-	<div class="ra_section">
+	<div class="ra_section ra_sec_marked">
 		<div class="ra_header">
 			<h4>{translate key="plugins.generic.reviewArchive.marked.title"}</h4>
 			<p>{translate key="plugins.generic.reviewArchive.marked.description" marker=$reviewMarker|escape}</p>
@@ -408,7 +427,7 @@
 		</table>
 	</div>
 
-	<div class="ra_section">
+	<div class="ra_section ra_sec_hidden">
 		<div class="ra_header">
 			<h4>{translate key="plugins.generic.reviewArchive.hidden.title"}</h4>
 			<p>{translate key="plugins.generic.reviewArchive.hidden.description"}</p>
