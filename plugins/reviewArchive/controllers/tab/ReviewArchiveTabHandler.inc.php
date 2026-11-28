@@ -41,7 +41,7 @@ class ReviewArchiveTabHandler extends Handler {
 		);
 		$this->addRoleAssignment(
 			[ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR],
-			['saveStatement', 'saveDriveFolder', 'saveDiscussionHtml']
+			['saveStatement', 'saveDriveFolder', 'saveDiscussionHtml', 'saveActivityLog']
 		);
 	}
 
@@ -138,6 +138,7 @@ class ReviewArchiveTabHandler extends Handler {
 		$templateMgr = TemplateManager::getManager($request);
 		$templateMgr->assign($this->_statementVars($request, $submission));
 		$templateMgr->assign($this->_discussionVars($request, $submission));
+		$templateMgr->assign($this->_activityVars($request, $submission));
 		$templateMgr->assign($this->_driveVars($request, $submission));
 		$templateMgr->assign([
 			'submission' => $submission,
@@ -256,6 +257,64 @@ class ReviewArchiveTabHandler extends Handler {
 			SUBMISSION_FILE_PRODUCTION_READY => 'productionReady',
 		];
 		return 'plugins.generic.reviewArchive.fileStage.' . ($keys[$fileStage] ?? 'other');
+	}
+
+	//
+	// Feature: pasted activity log (event log) for this article
+	//
+	/**
+	 * Save (or clear) the pasted activity-log HTML for this article.
+	 * @param $args array
+	 * @param $request PKPRequest
+	 * @return JSONMessage
+	 */
+	function saveActivityLog($args, $request) {
+		if (!$request->isPost() || !$request->checkCSRF()) {
+			return new JSONMessage(false, __('form.csrfInvalid'));
+		}
+		$submission = $this->getAuthorizedContextObject(ASSOC_TYPE_SUBMISSION); /** @var $submission Submission */
+		$raw = (string) $request->getUserVar('reviewArchiveActivityLog');
+		$raw = preg_replace('#<script\b[^>]*>.*?</script>#is', '', $raw);
+		$raw = trim($raw);
+		if (mb_strlen($raw) > 500000) $raw = mb_substr($raw, 0, 500000);
+		$submission->setData('reviewArchiveActivityLog', $raw);
+		DAORegistry::getDAO('SubmissionDAO')->updateObject($submission);
+		return new JSONMessage(true, '');
+	}
+
+	/**
+	 * Build the "Log Aktivitas" table for this article from pasted HTML.
+	 * @param $request PKPRequest
+	 * @param $submission Submission
+	 * @return array template vars
+	 */
+	protected function _activityVars($request, $submission) {
+		$out = [
+			'activityColumns' => [], 'activityRows' => [], 'activityCount' => 0,
+			'activityText' => (string) $submission->getData('reviewArchiveActivityLog'),
+			'activityCanEdit' => (bool) array_intersect(
+				[ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR, ROLE_ID_SITE_ADMIN],
+				(array) $this->getAuthorizedContextObject(ASSOC_TYPE_USER_ROLES)
+			),
+			'activitySaveUrl' => $request->getDispatcher()->url(
+				$request, ROUTE_COMPONENT, null, ReviewArchivePlugin::TAB_COMPONENT,
+				'saveActivityLog', null, ['submissionId' => $submission->getId()]
+			),
+		];
+		$raw = trim((string) $submission->getData('reviewArchiveActivityLog'));
+		if ($raw !== '') {
+			try {
+				self::$plugin->import('classes.ActivityLogParser');
+				$parsed = ActivityLogParser::parse($raw);
+				$out['activityColumns'] = $parsed['columns'];
+				$out['activityRows'] = $parsed['rows'];
+				$out['activityCount'] = count($parsed['rows']);
+			} catch (\Throwable $e) {
+				$out['activityColumns'] = [];
+				$out['activityRows'] = [];
+			}
+		}
+		return $out;
 	}
 
 	//

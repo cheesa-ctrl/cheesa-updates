@@ -99,6 +99,20 @@
 	.pkp_review_archive .ra_disc_body a {ldelim} word-break: break-all; {rdelim}
 	.pkp_review_archive .ra_disc_att {ldelim} margin-top: .4rem; display: flex; flex-wrap: wrap; gap: .4rem; {rdelim}
 	.pkp_review_archive .ra_disc_att a.dl {ldelim} font-size: .78rem; padding: .2rem .55rem; border-radius: 3px; border: 1px solid #c3d4de; background: #fff; color: #006798; text-decoration: none; {rdelim}
+
+	/* Activity log (collapsible table) */
+	.pkp_review_archive details.ra_act {ldelim} border: 1px solid #e3e3e3; border-left: 4px solid #d98a00; border-radius: 5px; margin: 0 1rem .75rem; overflow: hidden; background: #fff; {rdelim}
+	.pkp_review_archive details.ra_act[open] {ldelim} box-shadow: 0 1px 3px rgba(0,0,0,.06); {rdelim}
+	.pkp_review_archive summary.ra_act_sum {ldelim} list-style: none; cursor: pointer; display: flex; align-items: center; gap: .5rem; padding: .55rem .75rem; background: #fff7e6; font-size: .86rem; font-weight: 700; user-select: none; {rdelim}
+	.pkp_review_archive summary.ra_act_sum::-webkit-details-marker {ldelim} display: none; {rdelim}
+	.pkp_review_archive summary.ra_act_sum::before {ldelim} content: "\25B8"; color: #8a99a5; font-size: .8rem; transition: transform .15s; {rdelim}
+	.pkp_review_archive details.ra_act[open] > summary.ra_act_sum::before {ldelim} transform: rotate(90deg); {rdelim}
+	.pkp_review_archive .ra_act_name {ldelim} flex: 1; color: #002c40; {rdelim}
+	.pkp_review_archive .ra_act_wrap {ldelim} max-height: 440px; overflow: auto; {rdelim}
+	.pkp_review_archive table.ra_act_tbl {ldelim} width: 100%; border-collapse: collapse; font-size: .8rem; {rdelim}
+	.pkp_review_archive table.ra_act_tbl th {ldelim} position: sticky; top: 0; background: #f7f9fa; text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #ddd; font-weight: 700; white-space: nowrap; {rdelim}
+	.pkp_review_archive table.ra_act_tbl td {ldelim} padding: .35rem .6rem; border-bottom: 1px solid #f1f1f1; vertical-align: top; {rdelim}
+	.pkp_review_archive table.ra_act_tbl tr:nth-child(even) td {ldelim} background: #fafbfc; {rdelim}
 </style>
 
 <script>
@@ -156,6 +170,16 @@
 		$doc.off('submit.raDisc').on('submit.raDisc', 'form.ra_disc_form', function(e) {
 			e.preventDefault();
 			var $form = $(this), $status = $form.find('.ra_disc_status');
+			$status.text($form.data('saving'));
+			$.post($form.attr('action'), $form.serialize(), function(response) {
+				$status.text((response && response.status) ? $form.data('saved') : ($form.data('failed')));
+			}, 'json').fail(function() { $status.text($form.data('failed')); });
+		});
+
+		// Save the pasted activity-log HTML.
+		$doc.off('submit.raAct').on('submit.raAct', 'form.ra_act_form', function(e) {
+			e.preventDefault();
+			var $form = $(this), $status = $form.find('.ra_act_status');
 			$status.text($form.data('saving'));
 			$.post($form.attr('action'), $form.serialize(), function(response) {
 				$status.text((response && response.status) ? $form.data('saved') : ($form.data('failed')));
@@ -320,6 +344,44 @@
 					<textarea name="reviewArchiveDiscussionText" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:.5rem;" placeholder="Tempel HTML diskusi dari OJS di sini…">{$discussionText|escape}</textarea>
 					<button type="submit" class="pkpButton">Simpan diskusi</button>
 					<span class="ra_disc_status ra_muted"></span>
+				</form>
+			</details>
+		{/if}
+	</div>
+	{/if}
+
+	{if $activityRows || $activityCanEdit}
+	<div class="ra_section ra_act_section">
+		<div class="ra_header">
+			<h4>Log Aktivitas</h4>
+			<p>Riwayat aktivitas submission, diarsipkan dari OJS.</p>
+		</div>
+		{if $activityRows}
+			<details class="ra_act" open>
+				<summary class="ra_act_sum"><span class="ra_act_name">Riwayat aktivitas</span><span class="ra_disc_count">{$activityCount} entri</span></summary>
+				<div class="ra_act_wrap">
+					<table class="ra_act_tbl">
+						<thead><tr>{foreach from=$activityColumns item=c}<th>{$c|escape}</th>{/foreach}</tr></thead>
+						<tbody>
+							{foreach from=$activityRows item=row}
+								<tr>{foreach from=$row item=cell}<td>{$cell|escape}</td>{/foreach}</tr>
+							{/foreach}
+						</tbody>
+					</table>
+				</div>
+			</details>
+		{else}
+			<div class="ra_dv_note">Belum ada activity log untuk artikel ini. Jika artikel migrasi, tempel HTML activity log dari OJS lama di bawah.</div>
+		{/if}
+		{if $activityCanEdit}
+			<details class="ra_dv_edit"{if !$activityRows} open{/if}>
+				<summary>Tempel Activity Log dari OJS (HTML)</summary>
+				<p class="ra_dv_meta">Buka "Activity log" submission di OJS, klik kanan &rarr; <em>Inspect</em> pada tabelnya, salin elemen tabel (atau seluruh panelnya), lalu tempel di sini. Plugin membaca kolom dan barisnya otomatis. Kosongkan lalu simpan untuk menghapus.</p>
+				<form class="ra_act_form" method="post" action="{$activitySaveUrl|escape}" data-saving="Menyimpan…" data-saved="Tersimpan. Buka tab lain lalu kembali ke sini untuk melihat hasilnya." data-failed="Gagal menyimpan.">
+					<input type="hidden" name="csrfToken" value="{$csrfToken|escape}">
+					<textarea name="reviewArchiveActivityLog" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:.5rem;" placeholder="Tempel HTML activity log di sini…">{$activityText|escape}</textarea>
+					<button type="submit" class="pkpButton">Simpan log</button>
+					<span class="ra_act_status ra_muted"></span>
 				</form>
 			</details>
 		{/if}
