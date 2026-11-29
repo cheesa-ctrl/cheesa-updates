@@ -47,7 +47,8 @@ class CheesaRecapPlugin extends GenericPlugin {
 	}
 
 	/**
-	 * Item "Editorial recap" di side menu dasbor (hanya Manajer Jurnal / admin).
+	 * Item "Editorial recap" di side menu dasbor, di bawah grup "CHEESA Plugin"
+	 * (hanya Manajer Jurnal / admin).
 	 */
 	public function addBackendMenu($hookName, $args) {
 		try {
@@ -66,21 +67,22 @@ class CheesaRecapPlugin extends GenericPlugin {
 			$tm = TemplateManager::getManager($request);
 			$menu = $tm->getState('menu');
 			if (!is_array($menu)) return false;
+			if (!isset($menu['cheesaPlugin'])) {
+				$parent = ['name' => 'CHEESA Plugin', 'submenu' => []];
+				$new = [];
+				$placed = false;
+				foreach ($menu as $k => $v) { $new[$k] = $v; if ($k === 'announcements') { $new['cheesaPlugin'] = $parent; $placed = true; } }
+				if (!$placed) $new['cheesaPlugin'] = $parent;
+				$menu = $new;
+			}
+			if (!isset($menu['cheesaPlugin']['submenu']) || !is_array($menu['cheesaPlugin']['submenu'])) $menu['cheesaPlugin']['submenu'] = [];
 			$url = $request->getDispatcher()->url($request, ROUTE_PAGE, null, self::RECAP_PAGE, 'index');
-			$item = [
+			$menu['cheesaPlugin']['submenu']['editorialRecap'] = [
 				'name' => 'Editorial recap',
 				'url' => $url,
 				'isCurrent' => $request->getRequestedPage() === self::RECAP_PAGE,
 			];
-			// Sisipkan sebagai item top-level, setelah "tools"/"statistics" bila ada.
-			$new = [];
-			$placed = false;
-			foreach ($menu as $k => $v) {
-				$new[$k] = $v;
-				if (!$placed && ($k === 'tools' || $k === 'statistics')) { $new['editorialRecap'] = $item; $placed = true; }
-			}
-			if (!$placed) $new['editorialRecap'] = $item;
-			$tm->setState(['menu' => $new]);
+			$tm->setState(['menu' => $menu]);
 		} catch (\Throwable $e) {
 			error_log('cheesaRecap menu: ' . $e->getMessage());
 		}

@@ -94,6 +94,7 @@ class RecapHandler extends Handler {
 			'editorTotal' => count($editors),
 			'reviewerTotal' => count($reviewers),
 			'baseUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, CheesaRecapPlugin::RECAP_PAGE, 'index'),
+			'backUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'submissions'),
 			'recapError' => $this->error,
 		]);
 		return $templateMgr->display(self::$plugin->getTemplateResource('recap.tpl'));

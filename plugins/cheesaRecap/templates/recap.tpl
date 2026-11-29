@@ -39,10 +39,13 @@
 	.empty {ldelim} padding: 1rem; color: #888; font-size: .88rem; {rdelim}
 	.err {ldelim} background: #fdecea; border: 1px solid #f5c6cb; color: #8a1c1c; padding: .6rem .9rem; border-radius: 6px; margin-bottom: 1rem; font-size: .85rem; {rdelim}
 	.count {ldelim} color: #888; font-weight: 400; font-size: .8rem; {rdelim}
+	.backlink {ldelim} display: inline-flex; align-items: center; gap: .35rem; margin-bottom: .75rem; font-size: .85rem; color: #006798; text-decoration: none; {rdelim}
+	.backlink:hover {ldelim} text-decoration: underline; {rdelim}
 </style>
 </head>
 <body>
 <div class="wrap">
+	<a class="backlink" href="{$backUrl|escape}">&larr; Kembali ke Dasbor</a>
 	<h1>{$pageTitle|escape}</h1>
 	<p class="sub">{$journalName|escape}</p>
 
