@@ -75,10 +75,10 @@
         "cheesaRecap": {
             "category": "generic",
             "label": "Cheesa Recap",
-            "version": "1.0.0.0",
-            "file": "cheesaRecap-1.0.0.0.tar.gz",
-            "sha256": "0fd6e95c362b205372732aa81e85f4d7d492e122384cc1a9265d04b4444c3d65",
-            "size": 8356,
+            "version": "1.0.1.0",
+            "file": "cheesaRecap-1.0.1.0.tar.gz",
+            "sha256": "bdad19afb9d533d10f1809af5fc6389fec885d7c859917e6d4ff862f1785e424",
+            "size": 8325,
             "released": "2026-11-29"
         },
         "cheesaUserManager": {
@@ -145,5 +145,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-11-29T23:06:38+00:00"
+    "generated": "2026-11-29T23:13:20+00:00"
 }
