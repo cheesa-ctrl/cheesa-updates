@@ -1,0 +1,134 @@
+{**
+ * plugins/generic/cheesaRecap/templates/recap.tpl
+ *
+ * Halaman Rekap Kontributor (editor & reviewer) dengan filter tahun.
+ *}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{$pageTitle|escape} — {$journalName|escape}</title>
+<style>
+	body {ldelim} font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #eef1f4; color: #222; margin: 0; padding: 24px; {rdelim}
+	.wrap {ldelim} max-width: 1040px; margin: 0 auto; {rdelim}
+	h1 {ldelim} font-size: 1.3rem; margin: 0 0 .25rem; {rdelim}
+	.sub {ldelim} color: #666; font-size: .9rem; margin: 0 0 1rem; {rdelim}
+	.bar {ldelim} background: #fff; border: 1px solid #e0e3e6; border-radius: 8px; padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: flex-end; margin-bottom: 1.25rem; {rdelim}
+	.bar label {ldelim} display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; color: #777; margin-bottom: .2rem; {rdelim}
+	.bar select {ldelim} font: inherit; padding: .35rem .5rem; border: 1px solid #c7ccd1; border-radius: 5px; background: #fff; {rdelim}
+	.bar .spacer {ldelim} flex: 1; {rdelim}
+	.btn {ldelim} font: inherit; font-size: .85rem; padding: .4rem .8rem; border-radius: 5px; border: 1px solid #006798; background: #006798; color: #fff; text-decoration: none; cursor: pointer; {rdelim}
+	.btn.sec {ldelim} background: #fff; color: #006798; {rdelim}
+	.card {ldelim} background: #fff; border: 1px solid #e6e8ea; border-left: 5px solid #c7ccd1; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08); margin-bottom: 1.5rem; overflow: hidden; {rdelim}
+	.card > h2 {ldelim} margin: 0; padding: .7rem 1rem; font-size: .98rem; border-bottom: 1px solid #eee; {rdelim}
+	.card.editor {ldelim} border-left-color: #2a9d4a; {rdelim}
+	.card.editor > h2 {ldelim} background: #ecf7ee; color: #1f7a38; {rdelim}
+	.card.reviewer {ldelim} border-left-color: #0d8a8f; {rdelim}
+	.card.reviewer > h2 {ldelim} background: #e6f5f5; color: #0b6e72; {rdelim}
+	.tblwrap {ldelim} overflow-x: auto; {rdelim}
+	table {ldelim} width: 100%; border-collapse: collapse; font-size: .84rem; {rdelim}
+	th, td {ldelim} padding: .4rem .6rem; border-bottom: 1px solid #f0f0f0; text-align: left; white-space: nowrap; {rdelim}
+	thead th {ldelim} position: sticky; top: 0; background: #f7f9fa; border-bottom: 1px solid #ddd; font-weight: 700; {rdelim}
+	td.num, th.num {ldelim} text-align: center; {rdelim}
+	td.total, th.total {ldelim} text-align: center; font-weight: 700; background: #fafbfc; {rdelim}
+	tr:nth-child(even) td {ldelim} background: #fcfcfd; {rdelim}
+	.src {ldelim} font-size: .72rem; color: #fff; background: #9aa7b1; border-radius: 3px; padding: .05rem .4rem; {rdelim}
+	.src.lama {ldelim} background: #c9871b; {rdelim}
+	.src.both {ldelim} background: #7b4ea8; {rdelim}
+	.empty {ldelim} padding: 1rem; color: #888; font-size: .88rem; {rdelim}
+	.err {ldelim} background: #fdecea; border: 1px solid #f5c6cb; color: #8a1c1c; padding: .6rem .9rem; border-radius: 6px; margin-bottom: 1rem; font-size: .85rem; {rdelim}
+	.count {ldelim} color: #888; font-weight: 400; font-size: .8rem; {rdelim}
+</style>
+</head>
+<body>
+<div class="wrap">
+	<h1>{$pageTitle|escape}</h1>
+	<p class="sub">{$journalName|escape}</p>
+
+	{if $recapError}<div class="err">{$recapError|escape}</div>{/if}
+
+	<form class="bar" method="get" action="{$baseUrl|escape}">
+		<div>
+			<label for="year">Tahun</label>
+			<select id="year" name="year" onchange="this.form.submit()">
+				<option value="">Semua tahun</option>
+				{foreach from=$allYears item=y}
+					<option value="{$y|escape}"{if $selectedYear eq $y} selected{/if}>{$y|escape}</option>
+				{/foreach}
+			</select>
+		</div>
+		<div>
+			<label for="role">Tampilkan</label>
+			<select id="role" name="role" onchange="this.form.submit()">
+				<option value=""{if $role eq ''} selected{/if}>Editor &amp; Reviewer</option>
+				<option value="editor"{if $role eq 'editor'} selected{/if}>Editor saja</option>
+				<option value="reviewer"{if $role eq 'reviewer'} selected{/if}>Reviewer saja</option>
+			</select>
+		</div>
+		<div class="spacer"></div>
+		<div>
+			<a class="btn sec" href="{$baseUrl|escape}?format=csv&amp;year={$selectedYear|escape:'url'}&amp;role={$role|escape:'url'}">Ekspor CSV</a>
+		</div>
+	</form>
+
+	{if $role neq 'reviewer'}
+		<div class="card editor">
+			<h2>Editor <span class="count">({$editorTotal} orang)</span></h2>
+			{if $editors}
+				<div class="tblwrap"><table>
+					<thead><tr>
+						<th>Nama</th><th>Email</th><th>Sumber</th>
+						{foreach from=$yearsCols item=y}<th class="num">{$y|escape}</th>{/foreach}
+						<th class="total">Total</th>
+					</tr></thead>
+					<tbody>
+						{foreach from=$editors item=r}
+							<tr>
+								<td>{$r.name|escape}</td>
+								<td>{$r.email|escape}</td>
+								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{/if}">{$r.source|escape}</span></td>
+								{foreach from=$yearsCols item=y}<td class="num">{if $r.counts[$y]}{$r.counts[$y]}{else}&middot;{/if}</td>{/foreach}
+								<td class="total">{$r.total}</td>
+							</tr>
+						{/foreach}
+					</tbody>
+				</table></div>
+			{else}
+				<div class="empty">Tidak ada data editor untuk filter ini.</div>
+			{/if}
+		</div>
+	{/if}
+
+	{if $role neq 'editor'}
+		<div class="card reviewer">
+			<h2>Reviewer <span class="count">({$reviewerTotal} orang)</span></h2>
+			{if $reviewers}
+				<div class="tblwrap"><table>
+					<thead><tr>
+						<th>Nama</th><th>Email</th><th>Sumber</th>
+						{foreach from=$yearsCols item=y}<th class="num">{$y|escape}</th>{/foreach}
+						<th class="total">Total</th>
+					</tr></thead>
+					<tbody>
+						{foreach from=$reviewers item=r}
+							<tr>
+								<td>{$r.name|escape}</td>
+								<td>{$r.email|escape}</td>
+								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{/if}">{$r.source|escape}</span></td>
+								{foreach from=$yearsCols item=y}<td class="num">{if $r.counts[$y]}{$r.counts[$y]}{else}&middot;{/if}</td>{/foreach}
+								<td class="total">{$r.total}</td>
+							</tr>
+						{/foreach}
+					</tbody>
+				</table></div>
+			{else}
+				<div class="empty">Tidak ada data reviewer untuk filter ini.</div>
+			{/if}
+		</div>
+	{/if}
+
+	<p class="sub">Reviewer dihitung dari penugasan review; editor dari jumlah artikel yang ditugaskan. Tahun dari tanggal penugasan (atau tanggal submit bila kosong).</p>
+</div>
+</body>
+</html>
