@@ -2,57 +2,137 @@
  * plugins/generic/cheesaRecap/templates/recap.tpl
  *
  * Halaman Rekap Kontributor (editor & reviewer) dengan filter tahun.
+ * Gaya mengikuti CHEESA Control Panel.
  *}
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>{$pageTitle|escape} — {$journalName|escape}</title>
+{literal}
 <style>
-	body {ldelim} font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #eef1f4; color: #222; margin: 0; padding: 16px 20px; {rdelim}
-	.wrap {ldelim} max-width: none; width: 100%; margin: 0 auto; {rdelim}
-	h1 {ldelim} font-size: 1.3rem; margin: 0 0 .25rem; {rdelim}
-	.sub {ldelim} color: #666; font-size: .9rem; margin: 0 0 1rem; {rdelim}
-	.bar {ldelim} background: #fff; border: 1px solid #e0e3e6; border-radius: 8px; padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: flex-end; margin-bottom: 1.25rem; {rdelim}
-	.bar label {ldelim} display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; color: #777; margin-bottom: .2rem; {rdelim}
-	.bar select {ldelim} font: inherit; padding: .35rem .5rem; border: 1px solid #c7ccd1; border-radius: 5px; background: #fff; {rdelim}
-	.bar .spacer {ldelim} flex: 1; {rdelim}
-	.btn {ldelim} font: inherit; font-size: .85rem; padding: .4rem .8rem; border-radius: 5px; border: 1px solid #006798; background: #006798; color: #fff; text-decoration: none; cursor: pointer; {rdelim}
-	.btn.sec {ldelim} background: #fff; color: #006798; {rdelim}
-	.card {ldelim} background: #fff; border: 1px solid #e6e8ea; border-left: 5px solid #c7ccd1; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08); margin-bottom: 1.5rem; overflow: hidden; {rdelim}
-	.card > h2 {ldelim} margin: 0; padding: .7rem 1rem; font-size: .98rem; border-bottom: 1px solid #eee; {rdelim}
-	.card.editor {ldelim} border-left-color: #2a9d4a; {rdelim}
-	.card.editor > h2 {ldelim} background: #ecf7ee; color: #1f7a38; {rdelim}
-	.card.reviewer {ldelim} border-left-color: #0d8a8f; {rdelim}
-	.card.reviewer > h2 {ldelim} background: #e6f5f5; color: #0b6e72; {rdelim}
-	.tblwrap {ldelim} overflow-x: auto; {rdelim}
-	table {ldelim} width: 100%; border-collapse: collapse; font-size: .84rem; {rdelim}
-	th, td {ldelim} padding: .4rem .6rem; border-bottom: 1px solid #f0f0f0; text-align: left; white-space: nowrap; {rdelim}
-	thead th {ldelim} position: sticky; top: 0; background: #f7f9fa; border-bottom: 1px solid #ddd; font-weight: 700; {rdelim}
-	td.num, th.num {ldelim} text-align: center; padding-left: .35rem; padding-right: .35rem; {rdelim}
-	td.total, th.total {ldelim} text-align: center; font-weight: 700; background: #fafbfc; {rdelim}
-	tr:nth-child(even) td {ldelim} background: #fcfcfd; {rdelim}
-	.src {ldelim} font-size: .72rem; color: #fff; background: #9aa7b1; border-radius: 3px; padding: .05rem .4rem; {rdelim}
-	.src.lama {ldelim} background: #c9871b; {rdelim}
-	.src.both {ldelim} background: #7b4ea8; {rdelim}
-	.empty {ldelim} padding: 1rem; color: #888; font-size: .88rem; {rdelim}
-	.err {ldelim} background: #fdecea; border: 1px solid #f5c6cb; color: #8a1c1c; padding: .6rem .9rem; border-radius: 6px; margin-bottom: 1rem; font-size: .85rem; {rdelim}
-	.count {ldelim} color: #888; font-weight: 400; font-size: .8rem; {rdelim}
-	.backlink {ldelim} display: inline-flex; align-items: center; gap: .35rem; margin-bottom: .75rem; font-size: .85rem; color: #006798; text-decoration: none; {rdelim}
-	.backlink:hover {ldelim} text-decoration: underline; {rdelim}
+	:root {
+		--navy: #030271; --navy-2: #1b1a8f; --accent: #ed991f; --ok: #1f8a4c; --teal: #0d8a8f;
+		--red: #c62828; --line: #e4e7f0; --soft: #f5f6fb; --muted: #5e6580; --ink: #1d2140;
+	}
+	html, body { margin: 0; }
+	* , *::before, *::after { box-sizing: border-box; }
+	body { min-height: 100vh; background: #eef0f7; color: var(--ink);
+		font: 14px/1.5 "Noto Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+	/* top bar sticky */
+	.rcp-top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+		gap: 12px; flex-wrap: wrap; padding: 10px 24px; background: #fff; border-bottom: 1px solid #e1e4ef;
+		box-shadow: 0 2px 10px rgba(3,2,113,.05); }
+	.rcp-crumb { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
+	.rcp-crumb .dot { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+		background: var(--navy); color: #fff; font-weight: 800; }
+	.rcp-crumb .j { color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 42vw; }
+	.rcp-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+	.rcp-nav a { padding: 6px 12px; border-radius: 8px; color: var(--navy); text-decoration: none; font-weight: 600; font-size: 13px; border: 1px solid transparent; }
+	.rcp-nav a:hover { background: #f1f2fb; border-color: #dfe2f2; }
+
+	.rcp-wrap { max-width: 1680px; width: 100%; margin: 0 auto; padding: 24px 24px 60px; }
+
+	/* kepala bergradasi */
+	.rcp-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+		padding: 18px 22px; margin: 0 0 16px; border-radius: 14px; color: #fff;
+		background: radial-gradient(120% 140% at 100% 0, rgba(237,153,31,.35) 0, rgba(237,153,31,0) 45%), linear-gradient(135deg, var(--navy) 0, var(--navy-2) 100%); }
+	.rcp-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+	.rcp-logo { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+		background: var(--accent); color: #fff; font-weight: 800; font-size: 20px; box-shadow: 0 6px 16px rgba(0,0,0,.2); }
+	.rcp-brand h1 { margin: 0; font-size: 18px; font-weight: 700; color: #fff; line-height: 1.25; }
+	.rcp-brand p { margin: 2px 0 0; font-size: 12.5px; color: rgba(255,255,255,.80); }
+
+	/* ringkasan */
+	.rcp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+	.rcp-stat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+	.rcp-stat span { display: block; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+	.rcp-stat b { display: block; margin-top: 2px; font-size: 22px; line-height: 1.2; color: var(--navy); }
+	.rcp-stat b small { font-size: 12px; font-weight: 600; color: var(--muted); }
+	.rcp-stat.ed { border-left: 4px solid var(--ok); }
+	.rcp-stat.rv { border-left: 4px solid var(--teal); }
+
+	/* filter bar */
+	.rcp-bar { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end;
+		background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0 0 18px; }
+	.rcp-bar .fld label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; margin: 0 0 4px; }
+	.rcp-bar select, .rcp-bar input { font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid #cdd1e1; border-radius: 8px; background: #fff; color: var(--ink); }
+	.rcp-bar select:focus, .rcp-bar input:focus { outline: 2px solid rgba(3,2,113,.22); border-color: var(--navy); }
+	.rcp-bar .grow { flex: 1; min-width: 200px; }
+	.rcp-bar .grow input { width: 100%; }
+	.rcp-bar .act { margin-left: auto; }
+
+	.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--navy);
+		background: var(--navy); color: #fff !important; font-weight: 600; font-size: 13px; line-height: 1.2; cursor: pointer;
+		text-decoration: none !important; white-space: nowrap; transition: background .15s; }
+	.btn:hover { background: var(--navy-2); }
+	.btn.sec { background: #fff; color: var(--navy) !important; border-color: #c9cde3; }
+	.btn.sec:hover { border-color: var(--navy); background: #f6f7fd; }
+
+	/* kartu tabel */
+	.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 3px rgba(3,2,113,.05);
+		margin: 0 0 18px; overflow: hidden; }
+	.card > h2 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 18px; font-size: 15px; color: #fff;
+		background: linear-gradient(135deg, var(--navy) 0, var(--navy-2) 100%); }
+	.card > h2 .ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: rgba(255,255,255,.16); }
+	.card.editor { border-top: 3px solid var(--ok); }
+	.card.reviewer { border-top: 3px solid var(--teal); }
+	.card > h2 .count { margin-left: auto; font-weight: 500; font-size: 12.5px; color: rgba(255,255,255,.82); }
+
+	.tblwrap { overflow-x: auto; }
+	table { width: 100%; border-collapse: collapse; font-size: 13px; }
+	th, td { padding: .5rem .7rem; border-bottom: 1px solid #f0f1f5; text-align: left; white-space: nowrap; }
+	thead th { position: sticky; top: 0; background: var(--soft); border-bottom: 1px solid #dcdfea; font-weight: 700; color: var(--navy);
+		font-size: 11.5px; letter-spacing: .02em; text-transform: uppercase; }
+	td.num, th.num { text-align: center; padding-left: .4rem; padding-right: .4rem; }
+	td.total, th.total { text-align: center; font-weight: 700; background: #fafbff; color: var(--navy); }
+	tbody tr:hover td { background: #f7f8fe; }
+	td .nm { font-weight: 600; color: var(--ink); }
+	.src { font-size: 11px; font-weight: 700; color: #fff; background: #9aa7b1; border-radius: 99px; padding: .1rem .55rem; }
+	.src.lama { background: var(--accent); }
+	.src.baru { background: var(--ok); }
+	.src.both { background: var(--navy); }
+	.empty, .nomatch { padding: 1rem 1.1rem; color: #888; font-size: .88rem; }
+
+	.err { background: #fdecec; border: 1px solid #f3c0c0; color: #7f1d1d; padding: .7rem 1rem; border-radius: 10px; margin: 0 0 14px; font-size: .88rem; }
+	.foot { margin: 6px 2px 0; font-size: 12.5px; color: var(--muted); }
+
+	@media (max-width: 560px) { .rcp-stats { grid-template-columns: 1fr; } .rcp-bar .act { margin-left: 0; } }
 </style>
+{/literal}
 </head>
 <body>
-<div class="wrap">
-	<a class="backlink" href="{$backUrl|escape}">&larr; Kembali ke Dasbor</a>
-	<h1>{$pageTitle|escape}</h1>
-	<p class="sub">{$journalName|escape}</p>
+<header class="rcp-top">
+	<div class="rcp-crumb"><span class="dot">C</span><span>CHEESA Editorial Recap</span><span class="j">· {$journalName|escape}</span></div>
+	<nav class="rcp-nav">
+		<a href="{$backUrl|escape}">← Kembali ke Dasbor</a>
+	</nav>
+</header>
+
+<main class="rcp-wrap">
+	<div class="rcp-head">
+		<div class="rcp-brand">
+			<div class="rcp-logo">C</div>
+			<div>
+				<h1>{$pageTitle|escape}</h1>
+				<p>Rekap editor &amp; reviewer yang bekerja — termasuk data dari OJS lama</p>
+			</div>
+		</div>
+	</div>
 
 	{if $recapError}<div class="err">{$recapError|escape}</div>{/if}
 
-	<form class="bar" method="get" action="{$baseUrl|escape}">
-		<div>
+	<div class="rcp-stats">
+		<div class="rcp-stat ed"><span>Editor</span><b>{$editorTotal} <small>orang</small></b></div>
+		<div class="rcp-stat rv"><span>Reviewer</span><b>{$reviewerTotal} <small>orang</small></b></div>
+		<div class="rcp-stat"><span>Tahun</span><b style="font-size:18px;padding-top:4px">{if $selectedYear}{$selectedYear|escape}{else}Semua tahun{/if}</b></div>
+	</div>
+
+	<form class="rcp-bar" method="get" action="{$baseUrl|escape}">
+		<div class="fld">
 			<label for="year">Tahun</label>
 			<select id="year" name="year" onchange="this.form.submit()">
 				<option value="">Semua tahun</option>
@@ -61,7 +141,7 @@
 				{/foreach}
 			</select>
 		</div>
-		<div>
+		<div class="fld">
 			<label for="role">Tampilkan</label>
 			<select id="role" name="role" onchange="this.form.submit()">
 				<option value=""{if $role eq ''} selected{/if}>Editor &amp; Reviewer</option>
@@ -69,18 +149,18 @@
 				<option value="reviewer"{if $role eq 'reviewer'} selected{/if}>Reviewer saja</option>
 			</select>
 		</div>
-		<div style="flex:1;min-width:180px;">
+		<div class="fld grow">
 			<label for="searchName">Cari nama</label>
-			<input type="text" id="searchName" placeholder="Ketik nama atau email&hellip;" autocomplete="off" style="width:100%;font:inherit;padding:.35rem .5rem;border:1px solid #c7ccd1;border-radius:5px;">
+			<input type="text" id="searchName" placeholder="Ketik nama atau email&hellip;" autocomplete="off">
 		</div>
-		<div>
-			<a class="btn sec" href="{$baseUrl|escape}?format=csv&amp;year={$selectedYear|escape:'url'}&amp;role={$role|escape:'url'}">Ekspor CSV</a>
+		<div class="act">
+			<a class="btn sec" href="{$baseUrl|escape}?format=csv&amp;year={$selectedYear|escape:'url'}&amp;role={$role|escape:'url'}">⬇ Ekspor CSV</a>
 		</div>
 	</form>
 
 	{if $role neq 'reviewer'}
 		<div class="card editor">
-			<h2>Editor <span class="count">({$editorTotal} orang)</span></h2>
+			<h2><span class="ic">E</span>Editor <span class="count">{$editorTotal} orang</span></h2>
 			{if $editors}
 				<div class="tblwrap"><table>
 					<thead><tr>
@@ -91,11 +171,11 @@
 					<tbody>
 						{foreach from=$editors item=r}
 							<tr>
-								<td>{$r.name|escape}</td>
+								<td><span class="nm">{$r.name|escape}</span></td>
 								<td>{$r.email|escape}</td>
 								<td>{$r.affiliation|escape}</td>
 								<td>{$r.country|escape}</td>
-								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{/if}">{$r.source|escape}</span></td>
+								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{elseif $r.source eq 'OJS baru'} baru{/if}">{$r.source|escape}</span></td>
 								{foreach from=$yearsCols item=y}<td class="num">{if $r.counts[$y]}{$r.counts[$y]}{else}&middot;{/if}</td>{/foreach}
 								<td class="total">{$r.total}</td>
 							</tr>
@@ -110,7 +190,7 @@
 
 	{if $role neq 'editor'}
 		<div class="card reviewer">
-			<h2>Reviewer <span class="count">({$reviewerTotal} orang)</span></h2>
+			<h2><span class="ic">R</span>Reviewer <span class="count">{$reviewerTotal} orang</span></h2>
 			{if $reviewers}
 				<div class="tblwrap"><table>
 					<thead><tr>
@@ -121,11 +201,11 @@
 					<tbody>
 						{foreach from=$reviewers item=r}
 							<tr>
-								<td>{$r.name|escape}</td>
+								<td><span class="nm">{$r.name|escape}</span></td>
 								<td>{$r.email|escape}</td>
 								<td>{$r.affiliation|escape}</td>
 								<td>{$r.country|escape}</td>
-								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{/if}">{$r.source|escape}</span></td>
+								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{elseif $r.source eq 'OJS baru'} baru{/if}">{$r.source|escape}</span></td>
 								{foreach from=$yearsCols item=y}<td class="num">{if $r.counts[$y]}{$r.counts[$y]}{else}&middot;{/if}</td>{/foreach}
 								<td class="total">{$r.total}</td>
 							</tr>
@@ -138,15 +218,14 @@
 		</div>
 	{/if}
 
-	<p class="sub">Reviewer dihitung hanya dari review yang diselesaikan (yang menolak/tak merespons tidak dihitung); editor dari jumlah artikel yang ditugaskan.</p>
-</div>
+	<p class="foot">Reviewer dihitung hanya dari review yang diselesaikan (yang menolak/tak merespons tidak dihitung); editor dari jumlah artikel yang ditugaskan.</p>
+</main>
 {literal}
 <script>
 (function(){
 	var inp = document.getElementById('searchName');
 	if (!inp) return;
 	function norm(s){ return (s||'').toLowerCase(); }
-	// Jangan submit form saat menekan Enter di kotak cari.
 	inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') e.preventDefault(); });
 	inp.addEventListener('input', function(){
 		var q = norm(inp.value).trim();
@@ -167,7 +246,6 @@
 				if (!none){
 					none = document.createElement('div');
 					none.className = 'nomatch';
-					none.style.cssText = 'padding:.75rem 1rem;color:#888;font-size:.85rem;';
 					none.textContent = 'Tidak ada yang cocok dengan pencarian.';
 					var wrap = cards[c].querySelector('.tblwrap') || cards[c];
 					wrap.parentNode.insertBefore(none, wrap.nextSibling);

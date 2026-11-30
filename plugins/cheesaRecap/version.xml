@@ -8,7 +8,7 @@
 <version>
 	<application>cheesaRecap</application>
 	<type>plugins.generic</type>
-	<release>1.0.8.0</release>
+	<release>1.0.9.0</release>
 	<date>2026-11-30</date>
 	<lazy-load>1</lazy-load>
 	<class>CheesaRecapPlugin</class>
