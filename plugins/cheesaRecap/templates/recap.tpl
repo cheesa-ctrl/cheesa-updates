@@ -131,7 +131,7 @@
 		</div>
 	{/if}
 
-	<p class="sub">Reviewer dihitung dari penugasan review; editor dari jumlah artikel yang ditugaskan. Tahun dari tanggal penugasan (atau tanggal submit bila kosong).</p>
+	<p class="sub">Reviewer dihitung hanya dari review yang diselesaikan (yang menolak/tak merespons tidak dihitung); editor dari jumlah artikel yang ditugaskan.</p>
 </div>
 </body>
 </html>

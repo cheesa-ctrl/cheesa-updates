@@ -112,12 +112,14 @@ class RecapHandler extends Handler {
 		$years = [];
 		$uids = [];
 
-		// Live reviewers: one count per review assignment.
+		// Live reviewers: only reviewers who actually submitted a review
+		// (date_completed set), so declined / no-response assignments are excluded.
 		try {
 			$rows = Capsule::table('review_assignments as ra')
 				->join('submissions as s', 's.submission_id', '=', 'ra.submission_id')
 				->where('s.context_id', (int) $contextId)
-				->get(['ra.reviewer_id as uid', 'ra.date_assigned as d1', 's.date_submitted as d2']);
+				->whereNotNull('ra.date_completed')
+				->get(['ra.reviewer_id as uid', 'ra.date_completed as d1', 's.date_submitted as d2']);
 			foreach ($rows as $r) {
 				$yr = $this->_yearOf($r->d1, $r->d2);
 				$this->_addLive($people['reviewer'], (int) $r->uid, $yr, 1);
