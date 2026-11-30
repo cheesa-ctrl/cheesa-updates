@@ -101,10 +101,42 @@
 
 <div class="wrap">
 
+	{if $cmFlash && $cmFlash.ok}<div class="note" style="background:#ecf8f1;border:1px solid #b9e4cb;color:#14532d;margin-bottom:12px">✓ {$cmFlash.ok|escape}</div>{/if}
+	{if $cmFlash && $cmFlash.err}<div class="note err" style="margin-bottom:12px">! {$cmFlash.err|escape}</div>{/if}
+
 	<div class="note warnbox">
 		⚠ <b>Kirim dengan bijak.</b> Kirim hanya ke orang yang relevan. Mengirim ke daftar besar yang tidak terkait bisa membuat server email jurnal masuk daftar spam.
 		Batas: maksimal <b>{$cmMax}</b> penerima per kirim, <b>{$cmDailyCap}</b> email/hari. Terkirim hari ini: <b id="cmToday">{$cmSentToday}</b>.
 	</div>
+
+	<details class="card" id="cmChpass" style="margin-bottom:16px">
+		<summary style="cursor:pointer;font-weight:700;color:#030271">🔑 Ganti kata sandi pembuka halaman</summary>
+		<form method="post" action="{$cmChpassUrl|escape}" id="cmChpassForm" autocomplete="off" style="margin-top:12px">
+			{csrf}
+			<input type="hidden" name="oldk" value=""><input type="hidden" name="newk" value="">
+			<div style="display:flex;flex-wrap:wrap;gap:12px">
+				<div style="flex:1;min-width:170px"><label for="cpOld">Kata sandi lama</label><input type="text" id="cpOld" autocomplete="off" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%"></div>
+				<div style="flex:1;min-width:170px"><label for="cpNew">Kata sandi baru</label><input type="text" id="cpNew" autocomplete="new-password" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%"></div>
+				<div style="flex:1;min-width:170px"><label for="cpNew2">Ulangi kata sandi baru</label><input type="text" id="cpNew2" autocomplete="new-password" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%"></div>
+			</div>
+			<p class="sub" style="margin:8px 0 0">Minimal 6 karakter. Ini kata sandi pembuka halaman Mailer, bukan password akun OJS.</p>
+			<div style="margin-top:12px"><button type="submit" class="btn">Simpan kata sandi baru</button></div>
+		</form>
+	</details>
+	{literal}<script>
+	(function(){
+		var f = document.getElementById('cmChpassForm'); if (!f) return;
+		var enc = function(v){ return btoa(unescape(encodeURIComponent(v))).replace(/\+/g,'-').replace(/\//g,'_'); };
+		f.addEventListener('submit', function(ev){
+			var o=document.getElementById('cpOld').value, n=document.getElementById('cpNew').value, n2=document.getElementById('cpNew2').value;
+			if(o.trim()===''){ev.preventDefault();alert('Isi kata sandi lama.');return;}
+			if(n.trim().length<6){ev.preventDefault();alert('Kata sandi baru minimal 6 karakter.');return;}
+			if(n!==n2){ev.preventDefault();alert('Ulangi kata sandi baru tidak cocok.');return;}
+			f.querySelector('[name=oldk]').value=enc(o); f.querySelector('[name=newk]').value=enc(n);
+			document.getElementById('cpOld').value='';document.getElementById('cpNew').value='';document.getElementById('cpNew2').value='';
+		});
+	})();
+	</script>{/literal}
 
 	<div class="card">
 		<h1>Tulis pesan</h1>

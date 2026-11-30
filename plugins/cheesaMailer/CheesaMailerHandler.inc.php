@@ -26,7 +26,7 @@ class CheesaMailerHandler extends Handler {
 		parent::__construct();
 		$this->addRoleAssignment(
 			[ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER],
-			['index', 'unlock', 'lock', 'start', 'batch', 'test', 'upload', 'download', 'users']
+			['index', 'unlock', 'lock', 'changepass', 'start', 'batch', 'test', 'upload', 'download', 'users']
 		);
 	}
 
@@ -79,6 +79,32 @@ class CheesaMailerHandler extends Handler {
 
 	/* ------------------------------------------------------------------ kunci */
 
+	/** Hash kata sandi halaman yang berlaku: override tersimpan (bila ada) atau konstanta bawaan. */
+	private function effectivePagePass() {
+		$h = (string) self::$plugin->getSetting(CONTEXT_SITE, 'pagePassHash');
+		return $h !== '' ? $h : self::PAGE_PASSWORD_HASH;
+	}
+
+	/** Ganti kata sandi pembuka halaman (lama + baru). */
+	function changepass($args, $request) {
+		$plugin = self::$plugin;
+		$session = $request->getSession();
+		$msg = ['ok' => '', 'err' => ''];
+		try {
+			if (!$this->isUnlocked($request)) throw new Exception('Halaman terkunci. Buka dulu, lalu coba lagi.');
+			if (!$request->isPost() || !$request->checkCSRF()) throw new Exception('Permintaan tidak sah.');
+			$dec = function ($k) use ($request) { $e = (string) $request->getUserVar($k); return $e !== '' ? (string) base64_decode(strtr($e, '-_', '+/'), true) : ''; };
+			$old = $dec('oldk'); $new = $dec('newk');
+			if (!password_verify(strtolower(trim($old)), $this->effectivePagePass())) throw new Exception('Kata sandi lama salah.');
+			if (strlen(trim($new)) < 6) throw new Exception('Kata sandi baru minimal 6 karakter.');
+			if (strtolower(trim($new)) === strtolower(trim($old))) throw new Exception('Kata sandi baru sama dengan yang lama.');
+			$plugin->updateSetting(CONTEXT_SITE, 'pagePassHash', password_hash(strtolower(trim($new)), PASSWORD_DEFAULT), 'string');
+			$msg['ok'] = 'Kata sandi pembuka halaman berhasil diganti.';
+		} catch (\Throwable $e) { $msg['err'] = $e->getMessage(); }
+		$session->setSessionVar('cheesaMailFlash', json_encode($msg));
+		$request->redirectUrl($plugin->pageUrl($request));
+	}
+
 	function unlock($args, $request) {
 		$session = $request->getSession();
 		$err = '';
@@ -88,7 +114,7 @@ class CheesaMailerHandler extends Handler {
 			$enc = (string) $request->getUserVar('mlk');
 			$typed = $enc !== '' ? (string) base64_decode(strtr($enc, '-_', '+/'), true) : '';
 			if ((int) $tries['n'] >= 8) $err = 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.';
-			elseif (password_verify(strtolower(trim($typed)), self::PAGE_PASSWORD_HASH)) {
+			elseif (password_verify(strtolower(trim($typed)), $this->effectivePagePass())) {
 				$session->setSessionVar('cheesaMailUnlocked', (string) time());
 				$session->unsetSessionVar('cheesaMailTries');
 			} else {
@@ -131,6 +157,8 @@ class CheesaMailerHandler extends Handler {
 		$tm->assign($this->common($request) + [
 			'cmLocked' => false,
 			'cmLockUrl' => $plugin->actionUrl($request, 'lock'),
+			'cmChpassUrl' => $plugin->actionUrl($request, 'changepass'),
+			'cmFlash' => (function () use ($request) { $s = $request->getSession(); $f = (string) $s->getSessionVar('cheesaMailFlash'); $s->unsetSessionVar('cheesaMailFlash'); return $f ? json_decode($f, true) : null; })(),
 			'cmStartUrl' => $plugin->actionUrl($request, 'start'),
 			'cmBatchUrl' => $plugin->actionUrl($request, 'batch'),
 			'cmTestUrl' => $plugin->actionUrl($request, 'test'),

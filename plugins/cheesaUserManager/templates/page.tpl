@@ -223,6 +223,25 @@
 		<button class="btn add" type="button" onclick="var d=document.getElementById('umAdd');d.open=true;d.scrollIntoView({ldelim}behavior:'smooth',block:'start'{rdelim});setTimeout(function(){ldelim}document.getElementById('nuUser').focus(){rdelim},300);">+ Tambah akun</button>
 	</div>
 
+	<details class="box" id="umChpass">
+		<summary>🔑 Ganti kata sandi pembuka halaman <small>berlaku untuk semua pengelola</small></summary>
+		<form class="chpassform" method="post" action="{$umSaveUrl|escape}" id="umChpassForm" autocomplete="off" style="padding:14px 16px">
+			{csrf}
+			<input type="hidden" name="verb" value="changepass"><input type="hidden" name="oldk" value=""><input type="hidden" name="newk" value="">
+			<input type="hidden" name="q" value="{$umQ|escape}"><input type="hidden" name="p" value="{$umPage}">
+			<div style="display:flex;flex-wrap:wrap;gap:12px">
+				<div class="fld" style="flex:1;min-width:180px"><label for="cpOld">Kata sandi lama</label>
+					<input type="text" id="cpOld" class="pwfield pw-mask" autocomplete="off" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%"></div>
+				<div class="fld" style="flex:1;min-width:180px"><label for="cpNew">Kata sandi baru</label>
+					<input type="text" id="cpNew" class="pwfield" autocomplete="new-password" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%"></div>
+				<div class="fld" style="flex:1;min-width:180px"><label for="cpNew2">Ulangi kata sandi baru</label>
+					<input type="text" id="cpNew2" class="pwfield" autocomplete="new-password" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%"></div>
+			</div>
+			<p style="margin:10px 0 0;font-size:12px;color:var(--muted)">Minimal 6 karakter. Kata sandi ini hanya untuk membuka halaman pengelola (bukan password akun OJS). Berlaku untuk semua Journal Manager/Site Admin.</p>
+			<div style="margin-top:12px;display:flex;gap:8px"><button class="btn" type="submit">Simpan kata sandi baru</button><button class="btn sec" type="button" id="cpEye">👁 Tampilkan</button></div>
+		</form>
+	</details>
+
 	<details class="box addbox" id="umAdd"{if $umOld && $umOld.open} open{/if}>
 		<summary>+ Tambah akun baru <small>langsung dengan peran di jurnal {$umJournal|escape}</small></summary>
 		<form class="addform" method="post" action="{$umSaveUrl|escape}" id="umAddForm" autocomplete="off">
@@ -614,6 +633,25 @@
 		p.value = ''; // jangan kirim versi polos
 		var b = f.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = 'Menyimpan…'; }
 	});
+	// ganti kata sandi pembuka halaman
+	var cpForm = document.getElementById('umChpassForm');
+	if (cpForm) {
+		var enc = function (v) { return btoa(unescape(encodeURIComponent(v))).replace(/\+/g, '-').replace(/\//g, '_'); };
+		var cpEye = document.getElementById('cpEye');
+		if (cpEye) cpEye.addEventListener('click', function () {
+			['cpOld', 'cpNew', 'cpNew2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.toggle('pw-mask'); });
+		});
+		cpForm.addEventListener('submit', function (ev) {
+			var o = document.getElementById('cpOld').value, n = document.getElementById('cpNew').value, n2 = document.getElementById('cpNew2').value;
+			if (o.trim() === '') { ev.preventDefault(); alert('Isi kata sandi lama.'); return; }
+			if (n.trim().length < 6) { ev.preventDefault(); alert('Kata sandi baru minimal 6 karakter.'); return; }
+			if (n !== n2) { ev.preventDefault(); alert('Ulangi kata sandi baru tidak cocok.'); return; }
+			cpForm.querySelector('[name=oldk]').value = enc(o);
+			cpForm.querySelector('[name=newk]').value = enc(n);
+			document.getElementById('cpOld').value = ''; document.getElementById('cpNew').value = ''; document.getElementById('cpNew2').value = '';
+			var b = cpForm.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = 'Menyimpan…'; }
+		});
+	}
 	// hanya satu popup terbuka; klik di luar menutupnya
 	document.addEventListener('click', function (ev) {
 		var pops = document.querySelectorAll('details.pop[open]');

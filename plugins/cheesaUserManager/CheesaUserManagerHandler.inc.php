@@ -87,6 +87,12 @@ class CheesaUserManagerHandler extends Handler {
 
 	/* ------------------------------------------------------------------ kunci kata sandi */
 
+	/** Hash kata sandi halaman yang berlaku: override tersimpan (bila ada) atau konstanta bawaan. */
+	private function effectivePagePass() {
+		$h = (string) self::$plugin->getSetting(0, 'pagePassHash');
+		return $h !== '' ? $h : self::PAGE_PASSWORD_HASH;
+	}
+
 	/** Terbuka bila kata sandi sudah dimasukkan dan belum lewat 30 menit tanpa aktivitas. */
 	private function isUnlocked($request, $touch = true) {
 		$session = $request->getSession();
@@ -109,7 +115,7 @@ class CheesaUserManagerHandler extends Handler {
 			$enc = (string) $request->getUserVar('umk');
 			$typed = $enc !== '' ? (string) base64_decode(strtr($enc, '-_', '+/'), true) : '';
 			if ($tries['n'] >= 5) $err = 'Terlalu banyak percobaan salah. Coba lagi 10 menit lagi.';
-			elseif (password_verify(strtolower(trim($typed)), self::PAGE_PASSWORD_HASH)) {
+			elseif (password_verify(strtolower(trim($typed)), $this->effectivePagePass())) {
 				$session->setSessionVar('cheesaUMUnlocked', (string) time());
 				$session->unsetSessionVar('cheesaUMTries');
 				$plugin->audit('buka halaman', 'kata sandi benar', $request);
@@ -403,6 +409,18 @@ class CheesaUserManagerHandler extends Handler {
 				$ok = $this->addUser($request, $cid);
 				$request->getSession()->setSessionVar('cheesaUM', json_encode(['ok' => $ok, 'err' => '']));
 				return $request->redirectUrl($plugin->pageUrl($request, ['q' => trim((string) $request->getUserVar('username'))]));
+			}
+			if ($verb === 'changepass') {
+				// ganti kata sandi pembuka halaman (lama + baru). Hash baru disimpan di setting (context 0).
+				$dec = function ($k) use ($request) { $e = (string) $request->getUserVar($k); return $e !== '' ? (string) base64_decode(strtr($e, '-_', '+/'), true) : ''; };
+				$oldPass = $dec('oldk'); $newPass = $dec('newk');
+				if (!password_verify(strtolower(trim($oldPass)), $this->effectivePagePass())) throw new Exception('Kata sandi lama salah.');
+				if (strlen(trim($newPass)) < 6) throw new Exception('Kata sandi baru minimal 6 karakter.');
+				if (strtolower(trim($newPass)) === strtolower(trim($oldPass))) throw new Exception('Kata sandi baru sama dengan yang lama.');
+				$plugin->updateSetting(0, 'pagePassHash', password_hash(strtolower(trim($newPass)), PASSWORD_DEFAULT), 'string');
+				$plugin->audit('ganti sandi halaman', 'kata sandi pembuka halaman diganti', $request);
+				$request->getSession()->setSessionVar('cheesaUM', json_encode(['ok' => 'Kata sandi pembuka halaman berhasil diganti. Mulai sekarang gunakan kata sandi baru untuk membuka halaman ini.', 'err' => '']));
+				return $request->redirectUrl($plugin->pageUrl($request, $back ?: null));
 			}
 			if ($verb === 'regUrls') {
 				foreach (['editor' => 'regUrlEditor', 'author' => 'regUrlAuthor'] as $k => $setting) {

@@ -20,7 +20,7 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 
 	/** Alamat update bawaan (repo GitHub cheesa-ctrl/cheesa-updates). Bisa diganti di panel. */
 	/** Hash bcrypt kata sandi bagian "Sumber update" (kata sandi tidak disimpan dalam bentuk asli). */
-	const SOURCE_PASSWORD_HASH = '$2y$11$ukFP6Lwiu9jLc7jU/eWKTeqB/q6m8y.TLYaIXOpovNocgJ2hUBNxW';
+	const SOURCE_PASSWORD_HASH = '$2y$11$M8iWNpT0ZdgnRs8HNls4U.r9KHaqX3l8IlVkVY4BZsAIJ5zAb6Zz2';
 
 	const DEFAULT_MANIFEST = 'https://raw.githubusercontent.com/cheesa-ctrl/cheesa-updates/main/manifest.json';
 
@@ -74,27 +74,15 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 	public function addBackendMenu($hookName, $args) {
 		try {
 			$request = Application::get()->getRequest();
-			$c = $request->getContext(); $u = $request->getUser();
-			if (!$c || !$u) return false;
-			$allow = Validation::isSiteAdmin();
-			if (!$allow) {
-				$ug = DAORegistry::getDAO('UserGroupDAO')->getByUserId($u->getId(), (int) $c->getId());
-				while ($ug && ($g = $ug->next())) { if (in_array((int) $g->getRoleId(), [ROLE_ID_MANAGER])) { $allow = true; break; } }
-			}
-			if (!$allow) return false;
+			if (!$request->getContext() || !$this->canUse($request)) return false;
 			$tm = TemplateManager::getManager($request);
 			$menu = $tm->getState('menu');
-			if (!is_array($menu)) return false;
-			if (!isset($menu['cheesaPlugin'])) {
-				$parent = ['name' => 'CHEESA Plugin', 'submenu' => []];
-				$new = []; $placed = false;
-				foreach ($menu as $k => $v) { $new[$k] = $v; if ($k === 'announcements') { $new['cheesaPlugin'] = $parent; $placed = true; } }
-				if (!$placed) $new['cheesaPlugin'] = $parent;
-				$menu = $new;
-			}
-			if (!isset($menu['cheesaPlugin']['submenu']) || !is_array($menu['cheesaPlugin']['submenu'])) $menu['cheesaPlugin']['submenu'] = [];
-			$menu['cheesaPlugin']['submenu']['panel'] = ['name' => 'Control Panel', 'url' => $this->pageUrl($request), 'isCurrent' => $request->getRequestedPage() === self::PAGE];
-			$tm->setState(['menu' => $menu]);
+			if (!is_array($menu) || isset($menu['cheesaPanel'])) return false;
+			$item = ['name' => 'CHEESA Panel', 'url' => $this->pageUrl($request), 'isCurrent' => $request->getRequestedPage() === self::PAGE];
+			$new = [];
+			foreach ($menu as $k => $v) { $new[$k] = $v; if ($k === 'settings') $new['cheesaPanel'] = $item; }
+			if (!isset($new['cheesaPanel'])) $new['cheesaPanel'] = $item;
+			$tm->setState(['menu' => $new]);
 		} catch (\Throwable $e) {
 			error_log('cheesaControlPanel menu: ' . $e->getMessage());
 		}
@@ -169,7 +157,6 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 				'name' => $name,
 				'label' => isset(self::KNOWN[$name]) ? self::KNOWN[$name][1] : ($pkg && !empty($pkg['label']) ? $pkg['label'] : $name),
 				'category' => $cat,
-				'strayCats' => $this->strayCats($u, $name, $cat),
 				'installed' => $installed,
 				'available' => $available,
 				'released' => $pkg && isset($pkg['released']) ? $pkg['released'] : '',
@@ -189,6 +176,12 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 		if (!$t || time() - $t > 1800) { $session->unsetSessionVar('cheesaCPUnlocked'); return false; }
 		if ($touch) $session->setSessionVar('cheesaCPUnlocked', (string) time());
 		return true;
+	}
+
+	/** Hash kata sandi panel yang berlaku: override tersimpan (bila ada) atau konstanta bawaan. */
+	private function effectiveSourcePass() {
+		$h = (string) $this->getSetting(CONTEXT_SITE, 'panelPassHash');
+		return $h !== '' ? $h : self::SOURCE_PASSWORD_HASH;
 	}
 
 	/**
@@ -211,17 +204,6 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 	}
 
 	/** Kategori paket: dari manifest, daftar bawaan, atau cadangan (bila plugin sudah dihapus). */
-	/** Kategori LAIN yang juga punya folder plugin bernama sama = salinan ganda/nyasar. */
-	private function strayCats(CheesaUpdater $u, $name, $canonical) {
-		$out = [];
-		if (!$canonical) return $out;
-		foreach (CheesaUpdater::CATEGORIES as $cat) {
-			if ($cat === $canonical) continue;
-			if ($u->installedVersion($cat, $name) !== null) $out[] = $cat;
-		}
-		return $out;
-	}
-
 	private function categoryOf(CheesaUpdater $u, $manifest, $name) {
 		if ($manifest && isset($manifest['packages'][$name])) return $manifest['packages'][$name]['category'];
 		if (isset(self::KNOWN[$name])) return self::KNOWN[$name][0];
@@ -316,7 +298,7 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 
 	public function manage($args, $request) {
 		$verb = (string) $request->getUserVar('verb');
-		if (!in_array($verb, ['panel', 'saveUrl', 'check', 'update', 'rollback', 'uninstall', 'cleanstray', 'hide', 'unhide', 'unlockSource', 'lockSource', 'unlockPanel', 'lockPanel'], true)) return parent::manage($args, $request);
+		if (!in_array($verb, ['panel', 'saveUrl', 'check', 'update', 'rollback', 'uninstall', 'hide', 'unhide', 'unlockSource', 'lockSource', 'unlockPanel', 'lockPanel'], true)) return parent::manage($args, $request);
 		if ($why = CheesaLicense::checkRequest(__DIR__)) {
 			return new JSONMessage(true, '<div style="padding:12px;border-left:4px solid #c62828;background:#fdecec">CHEESA Control Panel tidak aktif: ' . htmlspecialchars($why, ENT_QUOTES, 'UTF-8') . '. Plugin ini hanya untuk jurnal CHEESA.</div>');
 		}
@@ -349,7 +331,7 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 				if (time() - $tries['t'] > 600) $tries = ['n' => 0, 't' => time()];
 				$typed = trim($this->sourceKey($request));
 				if ($tries['n'] >= 5) $lockErr = 'Terlalu banyak percobaan salah. Coba lagi 10 menit lagi.';
-				elseif (password_verify(strtolower($typed), self::SOURCE_PASSWORD_HASH)) {
+				elseif (password_verify(strtolower($typed), $this->effectiveSourcePass())) {
 					$session->setSessionVar('cheesaCPUnlocked', (string) time());
 					$session->unsetSessionVar('cheesaCPSourceTries');
 				} else {
@@ -376,7 +358,7 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 				if (time() - $tries['t'] > 600) $tries = ['n' => 0, 't' => time()];
 				if ($tries['n'] >= 5) $err = 'Terlalu banyak percobaan salah. Coba lagi 10 menit lagi.';
 				// spasi di awal/akhir dan huruf kapital (mis. kapital otomatis di HP) diabaikan
-				elseif (password_verify(strtolower(trim($this->sourceKey($request))), self::SOURCE_PASSWORD_HASH)) {
+				elseif (password_verify(strtolower(trim($this->sourceKey($request))), $this->effectiveSourcePass())) {
 					$session->setSessionVar('cheesaCPSource', '1');
 					$session->unsetSessionVar('cheesaCPSourceTries');
 					$msg = 'Bagian Sumber update dibuka.';
@@ -391,6 +373,14 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 			} elseif ($verb === 'lockSource') {
 				$session->unsetSessionVar('cheesaCPSource');
 				$msg = 'Bagian Sumber update dikunci lagi.';
+			} elseif ($verb === 'changePass') {
+				// ganti kata sandi pembuka panel (lama + baru). Hash baru disimpan di setting.
+				$dec = function ($k) use ($request) { $e = (string) $request->getUserVar($k); return $e !== '' ? (string) base64_decode(strtr($e, '-_', '+/'), true) : ''; };
+				$oldP = $dec('oldk'); $newP = $dec('newk');
+				if (!password_verify(strtolower(trim($oldP)), $this->effectiveSourcePass())) $err = 'Kata sandi lama salah.';
+				elseif (strlen(trim($newP)) < 6) $err = 'Kata sandi baru minimal 6 karakter.';
+				elseif (strtolower(trim($newP)) === strtolower(trim($oldP))) $err = 'Kata sandi baru sama dengan yang lama.';
+				else { $this->updateSetting(CONTEXT_SITE, 'panelPassHash', password_hash(strtolower(trim($newP)), PASSWORD_DEFAULT), 'string'); $msg = 'Kata sandi pembuka panel berhasil diganti.'; }
 			} elseif ($verb === 'saveUrl' && !$this->panelUnlocked($session, false)) {
 				$err = 'Bagian Sumber update terkunci. Masukkan kata sandi dulu.';
 			} elseif ($verb === 'saveUrl') {
@@ -487,32 +477,6 @@ class CheesaControlPanelPlugin extends GenericPlugin {
 					}
 					$msg = $label . ' ' . $r['from'] . ' di-uninstall dari server. Cadangannya disimpan: klik "Kembalikan" bila ingin memasangnya lagi, atau "Hapus" untuk menghilangkannya dari daftar. Pengaturan dan data plugin di database tidak ikut dihapus.';
 				} catch (\Throwable $e) { $err = 'Uninstall gagal: ' . $e->getMessage(); }
-			}
-		} elseif (!$err && $isAdmin && $verb === 'cleanstray') {
-			$canonical = preg_match('/^[A-Za-z][A-Za-z0-9_]{1,63}$/', $name) ? $this->categoryOf($u, $manifest, $name) : null;
-			$label = isset(self::KNOWN[$name]) ? self::KNOWN[$name][1] : ($manifest && !empty($manifest['packages'][$name]['label']) ? $manifest['packages'][$name]['label'] : $name);
-			$strays = $this->strayCats($u, $name, $canonical);
-			if (!$canonical) $err = 'Paket tidak dikenal.';
-			elseif ($name === 'cheesaControlPanel') $err = 'Tidak bisa membersihkan salinan CHEESA Control Panel dari sini.';
-			elseif (!$strays) $err = 'Tidak ada salinan ganda untuk ' . $label . '.';
-			else {
-				try {
-					$done = [];
-					foreach ($strays as $sc) {
-						$r = $u->uninstall($sc, $name);
-						$versionDao = DAORegistry::getDAO('VersionDAO');
-						if (method_exists($versionDao, 'disableVersion')) $versionDao->disableVersion('plugins.' . $sc, $name);
-						$done[] = $sc . ' (v' . ($r['from'] ?: '?') . ')';
-					}
-					$this->afterInstall($request, $canonical, $name, false);
-					$code = $this->healthCheck($request);
-					if ($code >= 500) {
-						foreach ($strays as $sc) { try { $u->rollback($sc, $name); } catch (\Throwable $e) {} }
-						$this->afterInstall($request, $canonical, $name, true);
-						throw new Exception('setelah dibersihkan, beranda situs error (HTTP ' . $code . '), jadi salinan dikembalikan otomatis. Situs aman.');
-					}
-					$msg = 'Salinan ganda ' . $label . ' dihapus dari kategori: ' . implode(', ', $done) . '. Cadangan disimpan (bisa dikembalikan lewat "Kembalikan"). Salinan utama di kategori ' . $canonical . ' tidak diubah.';
-				} catch (\Throwable $e) { $err = 'Pembersihan gagal: ' . $e->getMessage(); }
 			}
 		} elseif (!$err && $verb === 'check' && $manifest) {
 			$msg = 'Daftar versi diperbarui.';
