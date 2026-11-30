@@ -95,6 +95,13 @@
 	.popbox input[type=text]:focus { outline: 2px solid rgba(3,2,113,.25); border-color: var(--navy); }
 	.popbox p { margin: 8px 0 10px; font-size: 12px; color: var(--muted); }
 	.popbox .row { display: flex; justify-content: flex-end; gap: 6px; }
+	.popbox.umpw { width: min(400px, 90vw); }
+	.pwrow { display: flex; gap: 6px; align-items: center; }
+	.pwrow .pwfield { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #cdd1e1; border-radius: 8px; font: inherit; letter-spacing: .02em; }
+	.pwrow .pwfield:focus { outline: 2px solid rgba(3,2,113,.25); border-color: var(--navy); }
+	.pwrow .pwfield.pw-mask { -webkit-text-security: disc; text-security: disc; }
+	.pwrow .btn { padding: 8px 10px; }
+	.note.reveal code.pwshow { display: inline-block; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #fff; border: 1px solid #e6c98a; border-radius: 6px; padding: 2px 8px; margin: 0 6px; color: #7a4a00; user-select: all; }
 
 	.btn.login { background: #0b6b4f; border-color: #0b6b4f; }
 	.btn.login:hover { background: #095a42; }
@@ -327,6 +334,16 @@
 
 	{if $umFlash && $umFlash.ok}<div class="note ok"><b>✓</b><span>{$umFlash.ok|escape}</span></div>{/if}
 	{if $umFlash && $umFlash.err}<div class="note err"><b>!</b><span>{$umFlash.err|escape}</span></div>{/if}
+	{if $umFlash && $umFlash.reveal}
+		<div class="note info reveal">
+			<b>🔑</b>
+			<span>Password tersimpan untuk <b>{$umFlash.reveal.user|escape}</b>:
+				<code class="pwshow" id="pwShow">{$umFlash.reveal.pass|escape}</code>
+				<button class="btn sec" type="button" id="pwShowCopy" style="padding:4px 9px">⧉ Salin</button>
+				<br><small>Hanya Anda yang melihat ini sekarang; tindakan tercatat di log. Tutup halaman setelah selesai.</small>
+			</span>
+		</div>
+	{/if}
 	{if $umScoped}<div class="note info"><b>🔐</b><span>Anda masuk sebagai <strong>editor jurnal</strong>. Yang tampil hanya akun yang punya peran di jurnal ini.
 		Karena satu akun bisa dipakai di beberapa jurnal di server yang sama, akun yang <strong>juga terdaftar di jurnal lain</strong>, akun Manager/Editor, dan akun Site Admin
 		dikunci 🔒 — hanya Site Administrator yang bisa mengubahnya.</span></div>{/if}
@@ -380,6 +397,38 @@
 				</details>
 				{else}
 				<button class="btn sec" type="button" disabled title="{$u.lock|escape}">✎ Username</button>
+				{/if}
+				{if $u.canSetPassword}
+				<details class="pop">
+					<summary class="btn sec">🔑 Password</summary>
+					<form class="popbox umpw" method="post" action="{$umSaveUrl|escape}" autocomplete="off">
+						{csrf}
+						<input type="hidden" name="verb" value="password"><input type="hidden" name="userId" value="{$u.id}"><input type="hidden" name="cpk" value="">
+						<input type="hidden" name="q" value="{$umQ|escape}"><input type="hidden" name="p" value="{$umPage}">
+						<label for="pw{$u.id}">Password baru untuk “{$u.username|escape}”</label>
+						<div class="pwrow">
+							<input type="text" id="pw{$u.id}" class="pwfield" name="pw_plain" value="" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="ketik atau buat acak">
+							<button class="btn sec pw-eye" type="button" title="Tampilkan / sembunyikan">👁</button>
+							<button class="btn sec pw-gen" type="button" title="Buat password acak">⟳</button>
+							<button class="btn sec pw-copy" type="button" title="Salin">⧉</button>
+						</div>
+						<label class="chk" style="margin-top:8px"><input type="checkbox" name="mustChange" value="1"> Wajib ganti password saat login berikutnya</label>
+						<p>Password OJS disimpan sebagai hash satu arah, jadi password lama tak bisa dilihat — ini mengganti ke yang baru.{if $umVaultOn} Password yang Anda atau atur di sini disimpan di brankas (terenkripsi) agar bisa dilihat lagi.{else} <b>Brankas nonaktif</b> (salt di config.inc.php belum diset), jadi password tidak disimpan.{/if}</p>
+						<div class="row">
+							{if $u.hasVault}<button class="btn sec pw-reveal" type="button" data-id="{$u.id}" title="Tampilkan password yang tersimpan di brankas">👁 Lihat tersimpan</button>{/if}
+							<button class="btn" type="submit">Simpan password</button>
+						</div>
+					</form>
+				</details>
+				{if $u.hasVault}
+				<form method="post" action="{$umSaveUrl|escape}" class="pwreveal-form" id="pwrev{$u.id}" style="display:none">
+					{csrf}
+					<input type="hidden" name="verb" value="revealpw"><input type="hidden" name="userId" value="{$u.id}">
+					<input type="hidden" name="q" value="{$umQ|escape}"><input type="hidden" name="p" value="{$umPage}">
+				</form>
+				{/if}
+				{else}
+				<button class="btn sec" type="button" disabled title="{$u.lock|escape}">🔑 Password</button>
 				{/if}
 				{if $u.canEditRoles}
 				<details class="pop">
@@ -529,6 +578,41 @@
 		var d = document.getElementById('umAdd'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 		var ps = document.getElementById('nuPass'), gen = document.getElementById('nuGen');
 		if (gen && ps && !ps.value) gen.click();
+	});
+	// ganti password: lihat/sembunyi, buat acak, salin, kirim terenkode di "cpk"
+	function pwField(btn) { var f = btn.closest('form'); return f ? f.querySelector('.pwfield') : null; }
+	document.addEventListener('click', function (ev) {
+		var t = ev.target;
+		if (t.classList && t.classList.contains('pw-eye')) {
+			var p = pwField(t); if (p) p.classList.toggle('pw-mask');
+		} else if (t.classList && t.classList.contains('pw-gen')) {
+			var p2 = pwField(t); if (!p2) return;
+			var c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '', a = new Uint32Array(12);
+			window.crypto.getRandomValues(a);
+			for (var i = 0; i < a.length; i++) out += c[a[i] % c.length];
+			p2.classList.remove('pw-mask'); p2.value = out; p2.focus();
+		} else if (t.classList && t.classList.contains('pw-copy')) {
+			var p3 = pwField(t); if (!p3 || !p3.value) return;
+			p3.select();
+			try { navigator.clipboard.writeText(p3.value); } catch (e) { document.execCommand('copy'); }
+		} else if (t.classList && t.classList.contains('pw-reveal')) {
+			if (!confirm('Tampilkan password tersimpan untuk akun ini?\nTindakan ini dicatat di log.')) return;
+			var rf = document.getElementById('pwrev' + t.getAttribute('data-id'));
+			if (rf) rf.submit();
+		} else if (t.id === 'pwShowCopy') {
+			var sh = document.getElementById('pwShow');
+			if (sh) { try { navigator.clipboard.writeText(sh.textContent); } catch (e) {} }
+		}
+	});
+	document.addEventListener('submit', function (ev) {
+		var f = ev.target;
+		if (!f.classList || !f.classList.contains('umpw')) return;
+		var p = f.querySelector('.pwfield');
+		if (!p || p.value.length < 6) { ev.preventDefault(); alert('Password minimal 6 karakter.'); if (p) p.focus(); return; }
+		if (!confirm('Ganti password akun ini menjadi:\n\n' + p.value + '\n\nPastikan sudah Anda catat/salin. Lanjut?')) { ev.preventDefault(); return; }
+		f.querySelector('[name=cpk]').value = btoa(unescape(encodeURIComponent(p.value))).replace(/\+/g, '-').replace(/\//g, '_');
+		p.value = ''; // jangan kirim versi polos
+		var b = f.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = 'Menyimpan…'; }
 	});
 	// hanya satu popup terbuka; klik di luar menutupnya
 	document.addEventListener('click', function (ev) {

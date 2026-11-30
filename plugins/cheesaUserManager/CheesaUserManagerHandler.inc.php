@@ -130,6 +130,59 @@ class CheesaUserManagerHandler extends Handler {
 		$request->redirectUrl(self::$plugin->pageUrl($request));
 	}
 
+	/* ------------------------------------------------------------------ brankas password (versi A) */
+
+	/**
+	 * Kunci enkripsi diturunkan dari "salt" di config.inc.php (di luar database).
+	 * Bila salt tidak diset, brankas dimatikan (mengembalikan '').
+	 */
+	private function vaultKey() {
+		$salt = (string) Config::getVar('security', 'salt');
+		if ($salt === '') return '';
+		return hash('sha256', $salt . '|cheesaUserManager|pwvault', true); // 32 byte
+	}
+
+	/** Simpan (atau perbarui) password terenkripsi untuk satu akun. Diam-diam gagal bila tak didukung. */
+	private function vaultStore($userId, $plain) {
+		$key = $this->vaultKey();
+		if ($key === '' || $plain === '' || !function_exists('openssl_encrypt')) return false;
+		$iv = random_bytes(12);
+		$tag = '';
+		$ct = openssl_encrypt($plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+		if ($ct === false) return false;
+		$blob = 'v1:' . base64_encode($iv . $tag . $ct);
+		Capsule::table('user_settings')->where('user_id', (int) $userId)->where('setting_name', 'cheesaPwVault')->delete();
+		Capsule::table('user_settings')->insert([
+			'user_id' => (int) $userId, 'locale' => '', 'setting_name' => 'cheesaPwVault',
+			'setting_value' => $blob, 'setting_type' => 'string',
+		]);
+		return true;
+	}
+
+	/** Ambil password polos dari brankas, atau '' bila tidak ada / tidak bisa dibuka. */
+	private function vaultGet($userId) {
+		$key = $this->vaultKey();
+		if ($key === '' || !function_exists('openssl_decrypt')) return '';
+		$blob = (string) Capsule::table('user_settings')->where('user_id', (int) $userId)
+			->where('setting_name', 'cheesaPwVault')->value('setting_value');
+		if (strpos($blob, 'v1:') !== 0) return '';
+		$raw = base64_decode(substr($blob, 3), true);
+		if ($raw === false || strlen($raw) < 29) return '';
+		$iv = substr($raw, 0, 12); $tag = substr($raw, 12, 16); $ct = substr($raw, 28);
+		$pt = openssl_decrypt($ct, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+		return $pt === false ? '' : $pt;
+	}
+
+	/** @return array user_id => true untuk akun yang punya password tersimpan di brankas */
+	private function vaultHasMany(array $ids) {
+		if (!$ids || $this->vaultKey() === '') return [];
+		$rows = Capsule::table('user_settings')->whereIn('user_id', $ids)
+			->where('setting_name', 'cheesaPwVault')->pluck('user_id');
+		$out = [];
+		foreach ($rows as $uid) $out[(int) $uid] = true;
+		return $out;
+	}
+
 	/** Site Admin, atau Journal Manager/Editor jurnal yang sedang dibuka. */
 	private function canUse($request) {
 		if (Validation::isSiteAdmin()) return true;
@@ -234,6 +287,7 @@ class CheesaUserManagerHandler extends Handler {
 		$roles = $this->roles($ids);
 		$activity = $this->activity($ids);
 		$ugIds = $this->userGroupIds($ids, $cid);
+		$vaultHas = $this->vaultHasMany($ids);
 		$me = (int) $request->getUser()->getId();
 
 		$rows = [];
@@ -262,6 +316,8 @@ class CheesaUserManagerHandler extends Handler {
 				'activityText' => implode(', ', array_map(function ($k, $n) { return $n . ' ' . $k; }, array_keys($act), $act)),
 				'lock' => $lock,
 				'canEditName' => $lock === '',
+				'canSetPassword' => $lock === '',
+				'hasVault' => isset($vaultHas[$id]),
 				'canDelete' => !$act && !$isAdmin && $id !== $me && $lock === '',
 				'canMerge' => !$isAdmin && $id !== $me && $lock === '',
 				'canLoginAs' => $canLoginAs,
@@ -279,6 +335,7 @@ class CheesaUserManagerHandler extends Handler {
 		$tm->assign($this->common($request) + [
 			'umDenied' => false,
 			'umLocked' => false,
+			'umVaultOn' => $this->vaultKey() !== '',
 			'umLockUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, CheesaUserManagerPlugin::PAGE, 'lock'),
 			'umRows' => $rows,
 			'umQ' => $q,
@@ -401,6 +458,31 @@ class CheesaUserManagerHandler extends Handler {
 					$plugin->audit('ubah peran', "#$id $old +[" . $nm($toAdd) . '] -[' . $nm($toRemove) . ']', $request);
 					$ok = 'Peran "' . $old . '" diperbarui.' . ($toAdd ? ' Ditambah: ' . $nm($toAdd) . '.' : '') . ($toRemove ? ' Dicabut: ' . $nm($toRemove) . '.' : '');
 				}
+
+			} elseif ($verb === 'password') {
+				if (!empty($info['admin']) && !$siteAdmin) throw new Exception('Password akun Site Administrator hanya bisa diubah oleh Site Admin.');
+				// password baru dikirim base64 di "cpk" (server ini membuang parameter yang bernama password)
+				$cpk = (string) $request->getUserVar('cpk');
+				$new = $cpk !== '' ? (string) base64_decode(strtr($cpk, '-_', '+/'), true) : '';
+				$min = (int) Config::getVar('security', 'min_password_length') ?: 6;
+				if (strlen($new) < $min) throw new Exception('Password minimal ' . $min . ' karakter.');
+				$user->setPassword(Validation::encryptCredentials($user->getUsername(), $new));
+				$user->setMustChangePassword((bool) $request->getUserVar('mustChange'));
+				$userDao->updateObject($user);
+				$saved = $this->vaultStore($id, $new); // brankas (versi A): simpan terenkripsi
+				// JANGAN pernah mencatat password di log
+				$plugin->audit('ganti password', "#$id $old" . ((bool) $request->getUserVar('mustChange') ? ' (wajib ganti saat login)' : '') . ($saved ? ' — disimpan di brankas' : ''), $request);
+				$ok = "Password akun \"$old\" sudah diganti." . ($saved ? ' Tersimpan di brankas — bisa dilihat lagi lewat tombol 🔑.' : ' Sampaikan password baru ke pemiliknya lewat jalur aman.')
+					. ((bool) $request->getUserVar('mustChange') ? ' Pengguna wajib menggantinya saat login berikutnya.' : '');
+
+			} elseif ($verb === 'revealpw') {
+				if (!empty($info['admin']) && !$siteAdmin) throw new Exception('Password akun Site Administrator hanya bisa dilihat oleh Site Admin.');
+				$plain = $this->vaultGet($id);
+				if ($plain === '') throw new Exception('Tidak ada password tersimpan untuk akun ini. Password hanya tersimpan bila diatur lewat plugin ini (tombol 🔑) setelah brankas aktif.');
+				// catat SIAPA melihat password SIAPA (tanpa menulis passwordnya)
+				$plugin->audit('lihat password tersimpan', "#$id $old", $request);
+				$request->getSession()->setSessionVar('cheesaUM', json_encode(['ok' => '', 'err' => '', 'reveal' => ['id' => $id, 'user' => $old, 'pass' => $plain]]));
+				return $request->redirectUrl($plugin->pageUrl($request, $back ?: null));
 
 			} elseif ($verb === 'delete') {
 				$this->guardTarget($id, $me, (string) $request->getUserVar('confirm'), $old, 'dihapus');
@@ -530,6 +612,7 @@ class CheesaUserManagerHandler extends Handler {
 		$userDao->insertObject($user);
 		$newId = (int) $user->getId();
 		if (!$newId) throw new Exception('Akun gagal dibuat (database tidak mengembalikan ID).');
+		$this->vaultStore($newId, $password); // brankas (versi A): simpan terenkripsi
 
 		if ($interests) {
 			import('lib.pkp.classes.user.InterestManager');
