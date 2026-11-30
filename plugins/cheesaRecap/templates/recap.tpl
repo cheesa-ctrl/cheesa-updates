@@ -10,8 +10,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{$pageTitle|escape} — {$journalName|escape}</title>
 <style>
-	body {ldelim} font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #eef1f4; color: #222; margin: 0; padding: 24px; {rdelim}
-	.wrap {ldelim} max-width: 1040px; margin: 0 auto; {rdelim}
+	body {ldelim} font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #eef1f4; color: #222; margin: 0; padding: 16px 20px; {rdelim}
+	.wrap {ldelim} max-width: none; width: 100%; margin: 0 auto; {rdelim}
 	h1 {ldelim} font-size: 1.3rem; margin: 0 0 .25rem; {rdelim}
 	.sub {ldelim} color: #666; font-size: .9rem; margin: 0 0 1rem; {rdelim}
 	.bar {ldelim} background: #fff; border: 1px solid #e0e3e6; border-radius: 8px; padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: flex-end; margin-bottom: 1.25rem; {rdelim}
@@ -30,7 +30,7 @@
 	table {ldelim} width: 100%; border-collapse: collapse; font-size: .84rem; {rdelim}
 	th, td {ldelim} padding: .4rem .6rem; border-bottom: 1px solid #f0f0f0; text-align: left; white-space: nowrap; {rdelim}
 	thead th {ldelim} position: sticky; top: 0; background: #f7f9fa; border-bottom: 1px solid #ddd; font-weight: 700; {rdelim}
-	td.num, th.num {ldelim} text-align: center; {rdelim}
+	td.num, th.num {ldelim} text-align: center; padding-left: .35rem; padding-right: .35rem; {rdelim}
 	td.total, th.total {ldelim} text-align: center; font-weight: 700; background: #fafbfc; {rdelim}
 	tr:nth-child(even) td {ldelim} background: #fcfcfd; {rdelim}
 	.src {ldelim} font-size: .72rem; color: #fff; background: #9aa7b1; border-radius: 3px; padding: .05rem .4rem; {rdelim}
