@@ -21,10 +21,10 @@
         "cheesaControlPanel": {
             "category": "generic",
             "label": "CHEESA Control Panel",
-            "version": "1.8.3.0",
-            "file": "cheesaControlPanel-1.8.3.0.tar.gz",
-            "sha256": "498afa2d52b9012ceb93c60aa744ac499274a3e5732018e2580f0bd193267a1d",
-            "size": 26541,
+            "version": "1.8.4.0",
+            "file": "cheesaControlPanel-1.8.4.0.tar.gz",
+            "sha256": "8afdb4c1d7230f58be22641f94eec5c307e6ab087ce4a4eb9c872003be7e1dab",
+            "size": 26538,
             "released": "2026-11-30"
         },
         "cheesaEditorialPick": {
@@ -154,5 +154,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-11-30T21:04:35+00:00"
+    "generated": "2026-11-30T21:12:40+00:00"
 }

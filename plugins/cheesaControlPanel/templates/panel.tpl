@@ -95,18 +95,6 @@
 			<button type="button" class="ccp-btn sec" data-cp-verb="lockPanel">🔒 Kunci panel</button>
 		</p>
 		<p class="ccp-help">Kosongkan alamat lalu Simpan untuk kembali ke alamat bawaan. Paket hanya dipasang bila tanda tangan digitalnya cocok. Versi lama dan plugin yang di-uninstall otomatis dicadangkan (3 terakhir per paket). Panel terkunci lagi otomatis setelah 30 menit tanpa aktivitas atau saat logout.</p>
-
-		<div class="ccp-field" style="margin-top:18px;border-top:1px solid var(--ccp-line);padding-top:14px">
-			<label>Ganti kata sandi pembuka panel</label>
-			<div style="display:flex;flex-wrap:wrap;gap:8px;max-width:620px">
-				<input type="text" id="cpOldPass" class="ccp-mask" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kata sandi lama" style="flex:1;min-width:150px">
-				<input type="text" id="cpNewPass" class="ccp-mask" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kata sandi baru" style="flex:1;min-width:150px">
-				<input type="text" id="cpNewPass2" class="ccp-mask" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ulangi baru" style="flex:1;min-width:150px">
-				<button type="button" class="ccp-btn sec" title="Tampilkan / sembunyikan" onclick="var a=['cpOldPass','cpNewPass','cpNewPass2'];for(var i=0;i&lt;a.length;i++){ldelim}var e=document.getElementById(a[i]);if(e)e.classList.toggle('ccp-mask');{rdelim}">👁</button>
-			</div>
-		</div>
-		<p style="margin:10px 0 0"><button type="button" class="ccp-btn" data-cp-verb="changePass">🔑 Ganti kata sandi</button></p>
-		<p class="ccp-help">Minimal 6 karakter. Ini kata sandi untuk membuka panel ini (bukan password akun OJS). Berlaku di semua jurnal.</p>
 	{else}
 		<div class="ccp-field">
 			<label for="cpSourcePass">Kata sandi</label>
@@ -120,6 +108,22 @@
 		<p style="margin:12px 0 0"><button type="button" class="ccp-btn" data-cp-verb="unlockSource">Buka</button></p>
 		<p class="ccp-help">Alamat manifest dan token GitHub disembunyikan. Pemasangan update tetap bisa dilakukan tanpa membuka bagian ini.</p>
 	{/if}
+	</div>
+</details>
+
+<details class="ccp-box">
+	<summary><span>🔑 Kata sandi panel <small>ganti kata sandi pembuka panel ini</small></span></summary>
+	<div class="ccp-box-in">
+		<div class="ccp-field" style="margin-top:4px">
+			<div style="display:flex;flex-wrap:wrap;gap:8px;max-width:620px">
+				<input type="text" id="cpOldPass" class="ccp-mask" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kata sandi lama" style="flex:1;min-width:150px">
+				<input type="text" id="cpNewPass" class="ccp-mask" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kata sandi baru" style="flex:1;min-width:150px">
+				<input type="text" id="cpNewPass2" class="ccp-mask" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ulangi baru" style="flex:1;min-width:150px">
+				<button type="button" class="ccp-btn sec" title="Tampilkan / sembunyikan" onclick="var a=['cpOldPass','cpNewPass','cpNewPass2'];for(var i=0;i&lt;a.length;i++){ldelim}var e=document.getElementById(a[i]);if(e)e.classList.toggle('ccp-mask');{rdelim}">👁</button>
+			</div>
+		</div>
+		<p style="margin:12px 0 0"><button type="button" class="ccp-btn" data-cp-verb="changePass">🔑 Ganti kata sandi</button></p>
+		<p class="ccp-help">Minimal 6 karakter. Ini kata sandi untuk membuka panel ini (bukan password akun OJS). Berlaku di semua jurnal.</p>
 	</div>
 </details>
 
