@@ -157,12 +157,14 @@ class RecapHandler extends Handler {
 		foreach (['editor', 'reviewer'] as $roleKey) {
 			$rekeyed = [];
 			foreach ($people[$roleKey] as $uid => $entry) {
-				$info = isset($names[$uid]) ? $names[$uid] : ['name' => 'User #' . $uid, 'email' => ''];
+				$info = isset($names[$uid]) ? $names[$uid] : ['name' => 'User #' . $uid, 'email' => '', 'affiliation' => '', 'country' => ''];
 				$pk = $this->_personKey($info['name'], $info['email']);
 				if (!isset($rekeyed[$pk])) {
-					$rekeyed[$pk] = ['name' => $info['name'], 'email' => $info['email'], 'years' => [], 'baru' => false, 'lama' => false];
+					$rekeyed[$pk] = ['name' => $info['name'], 'email' => $info['email'], 'affiliation' => '', 'country' => '', 'years' => [], 'baru' => false, 'lama' => false];
 				}
 				$rekeyed[$pk]['baru'] = true;
+				if (($rekeyed[$pk]['affiliation'] ?? '') === '' && !empty($info['affiliation'])) $rekeyed[$pk]['affiliation'] = $info['affiliation'];
+				if (($rekeyed[$pk]['country'] ?? '') === '' && !empty($info['country'])) $rekeyed[$pk]['country'] = $info['country'];
 				foreach ($entry['years'] as $y => $n) {
 					$rekeyed[$pk]['years'][$y] = (isset($rekeyed[$pk]['years'][$y]) ? $rekeyed[$pk]['years'][$y] : 0) + $n;
 				}
@@ -176,10 +178,12 @@ class RecapHandler extends Handler {
 			if (!isset($people[$roleKey])) continue;
 			$pk = $this->_personKey($row['name'], $row['email']);
 			if (!isset($people[$roleKey][$pk])) {
-				$people[$roleKey][$pk] = ['name' => $row['name'], 'email' => $row['email'], 'years' => [], 'baru' => false, 'lama' => false];
+				$people[$roleKey][$pk] = ['name' => $row['name'], 'email' => $row['email'], 'affiliation' => '', 'country' => '', 'years' => [], 'baru' => false, 'lama' => false];
 			}
 			$people[$roleKey][$pk]['lama'] = true;
 			if ($row['email'] !== '' && $people[$roleKey][$pk]['email'] === '') $people[$roleKey][$pk]['email'] = $row['email'];
+			if (($people[$roleKey][$pk]['affiliation'] ?? '') === '' && $row['affiliation'] !== '') $people[$roleKey][$pk]['affiliation'] = $row['affiliation'];
+			if (($people[$roleKey][$pk]['country'] ?? '') === '' && $row['country'] !== '') $people[$roleKey][$pk]['country'] = $row['country'];
 			$y = $row['year'];
 			$people[$roleKey][$pk]['years'][$y] = (isset($people[$roleKey][$pk]['years'][$y]) ? $people[$roleKey][$pk]['years'][$y] : 0) + $row['count'];
 			if ($y !== '') $years[$y] = true;
@@ -208,7 +212,12 @@ class RecapHandler extends Handler {
 			}
 			if ($total <= 0) continue;
 			$source = ($p['baru'] && $p['lama']) ? 'OJS baru + lama' : ($p['lama'] ? 'OJS lama' : 'OJS baru');
-			$rows[] = ['name' => $p['name'], 'email' => $p['email'], 'source' => $source, 'counts' => $counts, 'total' => $total];
+			$rows[] = [
+				'name' => $p['name'], 'email' => $p['email'],
+				'affiliation' => isset($p['affiliation']) ? $p['affiliation'] : '',
+				'country' => isset($p['country']) ? $p['country'] : '',
+				'source' => $source, 'counts' => $counts, 'total' => $total,
+			];
 		}
 		usort($rows, function ($a, $b) {
 			if ($b['total'] !== $a['total']) return $b['total'] - $a['total'];
@@ -252,7 +261,17 @@ class RecapHandler extends Handler {
 		$userDao = DAORegistry::getDAO('UserDAO');
 		foreach ($uids as $uid) {
 			$u = $userDao->getById((int) $uid);
-			if ($u) $out[(int) $uid] = ['name' => (string) $u->getFullName(), 'email' => (string) $u->getEmail()];
+			if (!$u) continue;
+			$aff = '';
+			if (method_exists($u, 'getLocalizedData')) $aff = (string) $u->getLocalizedData('affiliation');
+			if ($aff === '' && method_exists($u, 'getLocalizedAffiliation')) $aff = (string) $u->getLocalizedAffiliation();
+			$country = method_exists($u, 'getCountry') ? (string) $u->getCountry() : '';
+			$out[(int) $uid] = [
+				'name' => (string) $u->getFullName(),
+				'email' => (string) $u->getEmail(),
+				'affiliation' => $aff,
+				'country' => $country,
+			];
 		}
 		return $out;
 	}
@@ -285,7 +304,8 @@ class RecapHandler extends Handler {
 		foreach ($lines as $line) {
 			if (trim($line) === '') continue;
 			$c = str_getcsv($line);
-			if (count($c) < 5) continue;
+			$n = count($c);
+			if ($n < 5) continue;
 			$role = strtolower(trim($c[0]));
 			if ($role === 'role') continue; // header
 			if (strpos($role, 'review') !== false) $role = 'reviewer';
@@ -293,12 +313,20 @@ class RecapHandler extends Handler {
 			else continue;
 			$name = trim($c[1]);
 			$email = trim($c[2]);
-			$year = trim($c[3]);
-			if (!ctype_digit($year) || strlen($year) !== 4) $year = ($year === '' ? '' : $year);
-			$count = (int) trim($c[4]);
+			// Dua format didukung:
+			//  5 kolom: role,name,email,year,count
+			//  7 kolom: role,name,email,affiliation,country,year,count
+			$affiliation = '';
+			$country = '';
+			if ($n >= 7) { $affiliation = trim($c[3]); $country = trim($c[4]); }
+			$year = trim($c[$n - 2]);
+			$count = (int) trim($c[$n - 1]);
 			if ($count <= 0) $count = 1;
 			if ($name === '' && $email === '') continue;
-			$out[] = ['role' => $role, 'name' => ($name !== '' ? $name : $email), 'email' => $email, 'year' => $year, 'count' => $count];
+			$out[] = [
+				'role' => $role, 'name' => ($name !== '' ? $name : $email), 'email' => $email,
+				'affiliation' => $affiliation, 'country' => $country, 'year' => $year, 'count' => $count,
+			];
 		}
 		return $out;
 	}
@@ -313,12 +341,12 @@ class RecapHandler extends Handler {
 		header('Content-Disposition: attachment; filename="' . $fname . '"');
 		$out = fopen('php://output', 'w');
 		fprintf($out, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
-		$head = array_merge(['Peran', 'Nama', 'Email', 'Sumber'], $yearsCols, ['Total']);
+		$head = array_merge(['Peran', 'Nama', 'Email', 'Afiliasi', 'Negara', 'Sumber'], $yearsCols, ['Total']);
 		fputcsv($out, $head);
 		foreach ([['editor', $editors], ['reviewer', $reviewers]] as $pair) {
 			list($roleLabel, $rows) = $pair;
 			foreach ($rows as $r) {
-				$line = [$roleLabel, $r['name'], $r['email'], $r['source']];
+				$line = [$roleLabel, $r['name'], $r['email'], $r['affiliation'], $r['country'], $r['source']];
 				foreach ($yearsCols as $y) $line[] = $r['counts'][$y];
 				$line[] = $r['total'];
 				fputcsv($out, $line);

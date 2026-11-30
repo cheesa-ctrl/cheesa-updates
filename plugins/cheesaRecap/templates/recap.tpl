@@ -84,7 +84,7 @@
 			{if $editors}
 				<div class="tblwrap"><table>
 					<thead><tr>
-						<th>Nama</th><th>Email</th><th>Sumber</th>
+						<th>Nama</th><th>Email</th><th>Afiliasi</th><th>Negara</th><th>Sumber</th>
 						{foreach from=$yearsCols item=y}<th class="num">{$y|escape}</th>{/foreach}
 						<th class="total">Total</th>
 					</tr></thead>
@@ -93,6 +93,8 @@
 							<tr>
 								<td>{$r.name|escape}</td>
 								<td>{$r.email|escape}</td>
+								<td>{$r.affiliation|escape}</td>
+								<td>{$r.country|escape}</td>
 								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{/if}">{$r.source|escape}</span></td>
 								{foreach from=$yearsCols item=y}<td class="num">{if $r.counts[$y]}{$r.counts[$y]}{else}&middot;{/if}</td>{/foreach}
 								<td class="total">{$r.total}</td>
@@ -112,7 +114,7 @@
 			{if $reviewers}
 				<div class="tblwrap"><table>
 					<thead><tr>
-						<th>Nama</th><th>Email</th><th>Sumber</th>
+						<th>Nama</th><th>Email</th><th>Afiliasi</th><th>Negara</th><th>Sumber</th>
 						{foreach from=$yearsCols item=y}<th class="num">{$y|escape}</th>{/foreach}
 						<th class="total">Total</th>
 					</tr></thead>
@@ -121,6 +123,8 @@
 							<tr>
 								<td>{$r.name|escape}</td>
 								<td>{$r.email|escape}</td>
+								<td>{$r.affiliation|escape}</td>
+								<td>{$r.country|escape}</td>
 								<td><span class="src{if $r.source eq 'OJS lama'} lama{elseif $r.source eq 'OJS baru + lama'} both{/if}">{$r.source|escape}</span></td>
 								{foreach from=$yearsCols item=y}<td class="num">{if $r.counts[$y]}{$r.counts[$y]}{else}&middot;{/if}</td>{/foreach}
 								<td class="total">{$r.total}</td>
