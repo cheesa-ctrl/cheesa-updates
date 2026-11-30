@@ -134,7 +134,19 @@ class CheesaUserManagerHandler extends Handler {
 	private function canUse($request) {
 		if (Validation::isSiteAdmin()) return true;
 		$c = $request->getContext(); $u = $request->getUser();
-		return $c && $u && $u->hasRole([ROLE_ID_MANAGER], (int) $c->getId());
+		if (!$c || !$u) return false;
+		// Hanya grup "Journal manager". Di OJS, "Journal editor" memakai role-id
+		// Manager yang sama, jadi role-id saja tidak cukup — kami juga cek nama
+		// grupnya mengandung "manager/manajer/pengelola". Journal editor,
+		// Section editor, dan peran lain dengan demikian dikecualikan.
+		$ugDao = DAORegistry::getDAO('UserGroupDAO');
+		$groups = $ugDao->getByUserId($u->getId(), (int) $c->getId());
+		while ($groups && ($g = $groups->next())) {
+			if ((int) $g->getRoleId() !== ROLE_ID_MANAGER) continue;
+			$name = method_exists($g, 'getLocalizedName') ? (string) $g->getLocalizedName() : '';
+			if (preg_match('/manager|manajer|pengelola/i', $name)) return true;
+		}
+		return false;
 	}
 
 	/** Subquery: user_id yang punya peran di jurnal $cid. */
