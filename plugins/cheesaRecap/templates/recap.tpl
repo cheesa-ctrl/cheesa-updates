@@ -69,7 +69,10 @@
 				<option value="reviewer"{if $role eq 'reviewer'} selected{/if}>Reviewer saja</option>
 			</select>
 		</div>
-		<div class="spacer"></div>
+		<div style="flex:1;min-width:180px;">
+			<label for="searchName">Cari nama</label>
+			<input type="text" id="searchName" placeholder="Ketik nama atau email&hellip;" autocomplete="off" style="width:100%;font:inherit;padding:.35rem .5rem;border:1px solid #c7ccd1;border-radius:5px;">
+		</div>
 		<div>
 			<a class="btn sec" href="{$baseUrl|escape}?format=csv&amp;year={$selectedYear|escape:'url'}&amp;role={$role|escape:'url'}">Ekspor CSV</a>
 		</div>
@@ -133,5 +136,46 @@
 
 	<p class="sub">Reviewer dihitung hanya dari review yang diselesaikan (yang menolak/tak merespons tidak dihitung); editor dari jumlah artikel yang ditugaskan.</p>
 </div>
+{literal}
+<script>
+(function(){
+	var inp = document.getElementById('searchName');
+	if (!inp) return;
+	function norm(s){ return (s||'').toLowerCase(); }
+	// Jangan submit form saat menekan Enter di kotak cari.
+	inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') e.preventDefault(); });
+	inp.addEventListener('input', function(){
+		var q = norm(inp.value).trim();
+		var cards = document.querySelectorAll('.card');
+		for (var c = 0; c < cards.length; c++){
+			var rows = cards[c].querySelectorAll('tbody tr');
+			var shown = 0;
+			for (var i = 0; i < rows.length; i++){
+				var tds = rows[i].querySelectorAll('td');
+				var name = tds[0] ? norm(tds[0].textContent) : '';
+				var email = tds[1] ? norm(tds[1].textContent) : '';
+				var match = !q || name.indexOf(q) > -1 || email.indexOf(q) > -1;
+				rows[i].style.display = match ? '' : 'none';
+				if (match) shown++;
+			}
+			var none = cards[c].querySelector('.nomatch');
+			if (shown === 0 && q){
+				if (!none){
+					none = document.createElement('div');
+					none.className = 'nomatch';
+					none.style.cssText = 'padding:.75rem 1rem;color:#888;font-size:.85rem;';
+					none.textContent = 'Tidak ada yang cocok dengan pencarian.';
+					var wrap = cards[c].querySelector('.tblwrap') || cards[c];
+					wrap.parentNode.insertBefore(none, wrap.nextSibling);
+				}
+				none.style.display = '';
+			} else if (none){
+				none.style.display = 'none';
+			}
+		}
+	});
+})();
+</script>
+{/literal}
 </body>
 </html>
