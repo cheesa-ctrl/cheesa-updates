@@ -86,13 +86,17 @@ class CheesaGuidePlugin extends GenericPlugin {
 			$email = mb_strtolower((string) $user->getEmail());
 			if (!isset($targets[$username]) && !isset($targets[$email])) return $output;
 
-			// Sekali per sesi login, kecuali "tampilkan setiap kunjungan" aktif.
+			// Sekali per LOGIN, kecuali "tampilkan setiap kunjungan" aktif.
+			// Diikat ke waktu login terakhir akun (berubah tiap login) agar tetap
+			// muncul lagi pada login berikutnya, walau OJS memakai ulang sesi.
 			$everyVisit = (bool) $this->getSetting($contextId, 'everyVisit');
 			if (!$everyVisit) {
 				$session = $request->getSession();
 				if ($session) {
-					if ($session->getSessionVar('cheesaGuideShown')) return $output;
-					$session->setSessionVar('cheesaGuideShown', 1);
+					$loginKey = (string) $user->getDateLastLogin();
+					if ($loginKey === '') $loginKey = 'session';
+					if ((string) $session->getSessionVar('cheesaGuideShownFor') === $loginKey) return $output;
+					$session->setSessionVar('cheesaGuideShownFor', $loginKey);
 				}
 			}
 
