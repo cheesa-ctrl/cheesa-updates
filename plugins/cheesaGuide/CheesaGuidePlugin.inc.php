@@ -66,13 +66,25 @@ class CheesaGuidePlugin extends GenericPlugin {
 	public function outputFilter($output, $templateMgr = null) {
 		try {
 			if (!is_string($output) || strpos($output, '</body>') === false) return $output; // halaman penuh saja
-			if (strpos($output, 'id="cheesaGuideOverlay"') !== false) return $output; // jangan dobel
 
 			$request = Application::get()->getRequest();
 			$user = $request->getUser();
-			if (!$user) return $output;
 			$context = $request->getContext();
 			$contextId = $context ? (int) $context->getId() : CONTEXT_ID_NONE;
+
+			// Tidak login (mis. setelah logout / halaman login): reset penanda
+			// agar popup muncul lagi pada login berikutnya. Ini kunci keandalannya,
+			// karena OJS memakai ulang sesi yang sama antar-login.
+			if (!$user) {
+				if (strpos($output, 'cheesaGuideReset') === false
+						&& trim((string) $this->getSetting($contextId, 'accounts')) !== '') {
+					$reset = '<script id="cheesaGuideReset">try{document.cookie="cheesaGuideShown=;path=/;max-age=0";}catch(e){}</script>';
+					$output = str_replace('</body>', $reset . "\n</body>", $output);
+				}
+				return $output;
+			}
+
+			if (strpos($output, 'id="cheesaGuideOverlay"') !== false) return $output; // jangan dobel
 
 			$accountsRaw = (string) $this->getSetting($contextId, 'accounts');
 			if (trim($accountsRaw) === '') return $output;
@@ -87,20 +99,15 @@ class CheesaGuidePlugin extends GenericPlugin {
 			if (!isset($targets[$username]) && !isset($targets[$email])) return $output;
 
 			$everyVisit = (bool) $this->getSetting($contextId, 'everyVisit');
-
 			$title = (string) $this->getSetting($contextId, 'guideTitle');
 			if (trim($title) === '') $title = 'Panduan';
 			$content = (string) $this->getSetting($contextId, 'guideContent');
 			if (trim($content) === '') return $output;
 
-			// Token yang berubah tiap login (ID sesi di-regenerasi OJS saat login,
-			// plus waktu login). Dedup "sekali per login" dilakukan di sisi klien
-			// (sessionStorage) memakai token ini — andal walau OJS memakai ulang sesi.
-			$session = $request->getSession();
-			$sid = ($session && method_exists($session, 'getId')) ? (string) $session->getId() : '';
-			$token = substr(md5($sid . '|' . (string) $user->getDateLastLogin() . '|' . (string) $user->getId()), 0, 20);
-
-			$output = str_replace('</body>', $this->_modalHtml($title, $content, $token, $everyVisit) . "\n</body>", $output);
+			// Dedup "sekali per login" via cookie sesi di sisi klien. Penanda
+			// di-reset pada halaman tanpa login (lihat di atas), jadi setiap login
+			// baru pasti memunculkannya lagi.
+			$output = str_replace('</body>', $this->_modalHtml($title, $content, $everyVisit) . "\n</body>", $output);
 		} catch (\Throwable $e) {
 			error_log('cheesaGuide: ' . $e->getMessage());
 		}
@@ -113,9 +120,8 @@ class CheesaGuidePlugin extends GenericPlugin {
 	 * @param $content string HTML yang diisi manajer
 	 * @return string
 	 */
-	protected function _modalHtml($title, $content, $token = '', $everyVisit = false) {
+	protected function _modalHtml($title, $content, $everyVisit = false) {
 		$t = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
-		$tok = htmlspecialchars((string) $token, ENT_QUOTES, 'UTF-8');
 		$every = $everyVisit ? '1' : '0';
 		$css = '#cheesaGuideOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:none;align-items:center;justify-content:center;padding:20px;}'
 			. '#cheesaGuideOverlay.cg-show{display:flex;}'
@@ -130,8 +136,9 @@ class CheesaGuidePlugin extends GenericPlugin {
 			. '#cheesaGuideBox .cg-ok{background:#006798;color:#fff;border:0;border-radius:6px;padding:.5rem 1.1rem;font-size:.95rem;cursor:pointer;}';
 		$js = "(function(){var o=document.getElementById('cheesaGuideOverlay');if(!o)return;"
 			. "function close(){if(o&&o.parentNode)o.parentNode.removeChild(o);}"
-			. "var every='" . $every . "'==='1';var tok='" . $tok . "';var KEY='cheesaGuideKey';"
-			. "if(!every){try{if(sessionStorage.getItem(KEY)===tok){close();return;}sessionStorage.setItem(KEY,tok);}catch(e){}}"
+			. "var every='" . $every . "'==='1';"
+			. "if(!every){if(/(^|;\\s*)cheesaGuideShown=1(;|$)/.test(document.cookie)){close();return;}"
+			. "try{document.cookie='cheesaGuideShown=1;path=/';}catch(e){}}"
 			. "o.className='cg-show';"
 			. "o.addEventListener('click',function(e){if(e.target===o)close();});"
 			. "var x=document.getElementById('cheesaGuideX');if(x)x.addEventListener('click',close);"
