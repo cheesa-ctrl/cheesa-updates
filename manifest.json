@@ -57,10 +57,10 @@
         "cheesaGuide": {
             "category": "generic",
             "label": "Cheesa Guide",
-            "version": "1.0.2.0",
-            "file": "cheesaGuide-1.0.2.0.tar.gz",
-            "sha256": "46751345d95ae90741e0c0ddd40d7ce80e018b5542e09f642b2654a132c02bdb",
-            "size": 4704,
+            "version": "1.0.3.0",
+            "file": "cheesaGuide-1.0.3.0.tar.gz",
+            "sha256": "675b381fe96f5021d92ee525ecc06e0c1475274d93863882ea7a121446860d7a",
+            "size": 4874,
             "released": "2026-11-30"
         },
         "cheesaMailer": {
@@ -154,5 +154,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-11-30T07:34:20+00:00"
+    "generated": "2026-11-30T08:20:16+00:00"
 }

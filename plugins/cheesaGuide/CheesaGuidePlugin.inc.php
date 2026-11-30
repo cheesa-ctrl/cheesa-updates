@@ -86,26 +86,21 @@ class CheesaGuidePlugin extends GenericPlugin {
 			$email = mb_strtolower((string) $user->getEmail());
 			if (!isset($targets[$username]) && !isset($targets[$email])) return $output;
 
-			// Sekali per LOGIN, kecuali "tampilkan setiap kunjungan" aktif.
-			// Diikat ke waktu login terakhir akun (berubah tiap login) agar tetap
-			// muncul lagi pada login berikutnya, walau OJS memakai ulang sesi.
 			$everyVisit = (bool) $this->getSetting($contextId, 'everyVisit');
-			if (!$everyVisit) {
-				$session = $request->getSession();
-				if ($session) {
-					$loginKey = (string) $user->getDateLastLogin();
-					if ($loginKey === '') $loginKey = 'session';
-					if ((string) $session->getSessionVar('cheesaGuideShownFor') === $loginKey) return $output;
-					$session->setSessionVar('cheesaGuideShownFor', $loginKey);
-				}
-			}
 
 			$title = (string) $this->getSetting($contextId, 'guideTitle');
 			if (trim($title) === '') $title = 'Panduan';
 			$content = (string) $this->getSetting($contextId, 'guideContent');
 			if (trim($content) === '') return $output;
 
-			$output = str_replace('</body>', $this->_modalHtml($title, $content) . "\n</body>", $output);
+			// Token yang berubah tiap login (ID sesi di-regenerasi OJS saat login,
+			// plus waktu login). Dedup "sekali per login" dilakukan di sisi klien
+			// (sessionStorage) memakai token ini — andal walau OJS memakai ulang sesi.
+			$session = $request->getSession();
+			$sid = ($session && method_exists($session, 'getId')) ? (string) $session->getId() : '';
+			$token = substr(md5($sid . '|' . (string) $user->getDateLastLogin() . '|' . (string) $user->getId()), 0, 20);
+
+			$output = str_replace('</body>', $this->_modalHtml($title, $content, $token, $everyVisit) . "\n</body>", $output);
 		} catch (\Throwable $e) {
 			error_log('cheesaGuide: ' . $e->getMessage());
 		}
@@ -118,9 +113,12 @@ class CheesaGuidePlugin extends GenericPlugin {
 	 * @param $content string HTML yang diisi manajer
 	 * @return string
 	 */
-	protected function _modalHtml($title, $content) {
+	protected function _modalHtml($title, $content, $token = '', $everyVisit = false) {
 		$t = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
-		$css = '#cheesaGuideOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;}'
+		$tok = htmlspecialchars((string) $token, ENT_QUOTES, 'UTF-8');
+		$every = $everyVisit ? '1' : '0';
+		$css = '#cheesaGuideOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:none;align-items:center;justify-content:center;padding:20px;}'
+			. '#cheesaGuideOverlay.cg-show{display:flex;}'
 			. '#cheesaGuideOverlay *{box-sizing:border-box;}'
 			. '#cheesaGuideBox{background:#fff;max-width:720px;width:100%;max-height:88vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}'
 			. '#cheesaGuideBox .cg-hd{display:flex;align-items:center;gap:.5rem;padding:16px 20px;background:#006798;color:#fff;}'
@@ -130,8 +128,11 @@ class CheesaGuidePlugin extends GenericPlugin {
 			. '#cheesaGuideBox .cg-bd img{max-width:100%;height:auto;}'
 			. '#cheesaGuideBox .cg-ft{padding:12px 20px;border-top:1px solid #eee;text-align:right;}'
 			. '#cheesaGuideBox .cg-ok{background:#006798;color:#fff;border:0;border-radius:6px;padding:.5rem 1.1rem;font-size:.95rem;cursor:pointer;}';
-		$js = "(function(){function close(){var o=document.getElementById('cheesaGuideOverlay');if(o&&o.parentNode)o.parentNode.removeChild(o);}"
-			. "var o=document.getElementById('cheesaGuideOverlay');if(!o)return;"
+		$js = "(function(){var o=document.getElementById('cheesaGuideOverlay');if(!o)return;"
+			. "function close(){if(o&&o.parentNode)o.parentNode.removeChild(o);}"
+			. "var every='" . $every . "'==='1';var tok='" . $tok . "';var KEY='cheesaGuideKey';"
+			. "if(!every){try{if(sessionStorage.getItem(KEY)===tok){close();return;}sessionStorage.setItem(KEY,tok);}catch(e){}}"
+			. "o.className='cg-show';"
 			. "o.addEventListener('click',function(e){if(e.target===o)close();});"
 			. "var x=document.getElementById('cheesaGuideX');if(x)x.addEventListener('click',close);"
 			. "var k=document.getElementById('cheesaGuideOk');if(k)k.addEventListener('click',close);"
