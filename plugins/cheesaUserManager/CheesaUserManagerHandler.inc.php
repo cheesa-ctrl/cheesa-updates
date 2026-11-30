@@ -160,7 +160,9 @@ class CheesaUserManagerHandler extends Handler {
 			$paths = Capsule::table('journals')->whereIn('journal_id', $others)->pluck('path')->all();
 			return 'Akun ini juga terdaftar di jurnal lain (' . implode(', ', $paths) . ') — hanya Site Admin yang bisa mengubahnya.';
 		}
-		if (in_array($cid, isset($info['managerIn']) ? $info['managerIn'] : [], true)) return 'Akun Manager/Editor jurnal ini — hanya Site Admin yang bisa mengubahnya.';
+		// Journal Manager kini BOLEH mengelola akun Manager/Editor yang hanya
+		// terdaftar di jurnal ini. Akun Site Administrator dan akun lintas-jurnal
+		// tetap dilindungi oleh dua aturan di atas.
 		return '';
 	}
 
