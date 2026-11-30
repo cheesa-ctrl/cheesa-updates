@@ -1,0 +1,170 @@
+<?php
+
+/**
+ * @file plugins/generic/cheesaGuide/CheesaGuidePlugin.inc.php
+ *
+ * Distributed under the GNU GPL v3.
+ *
+ * @class CheesaGuidePlugin
+ * @ingroup plugins_generic_cheesaGuide
+ *
+ * @brief Menampilkan popup panduan untuk akun tertentu (mis. asesor akreditasi)
+ *        saat login. Akun yang dituju, judul, dan isi panduan diatur di
+ *        pengaturan plugin. Popup muncul sekali per sesi login.
+ */
+
+import('lib.pkp.classes.plugins.GenericPlugin');
+
+class CheesaGuidePlugin extends GenericPlugin {
+
+	/**
+	 * @copydoc Plugin::register()
+	 */
+	public function register($category, $path, $mainContextId = null) {
+		$success = parent::register($category, $path, $mainContextId);
+		if (!Config::getVar('general', 'installed') || defined('RUNNING_UPGRADE')) return $success;
+		if ($success && $this->getEnabled($mainContextId)) {
+			HookRegistry::register('TemplateManager::display', [$this, 'injectGuide']);
+		}
+		return $success;
+	}
+
+	public function getDisplayName() {
+		return 'CHEESA Assessor Guide';
+	}
+
+	public function getDescription() {
+		return 'Popup panduan untuk akun tertentu (mis. asesor akreditasi) saat login. Akun, judul, dan isi panduan diatur di pengaturan plugin.';
+	}
+
+	/**
+	 * Inject the guide modal into full backend pages for targeted accounts.
+	 * @param $hookName string
+	 * @param $args array [&$templateMgr, &$template, &$output]
+	 * @return boolean
+	 */
+	public function injectGuide($hookName, $args) {
+		try {
+			$output =& $args[2];
+			if (!is_string($output) || strpos($output, '</body>') === false) return false; // full pages only
+			if (strpos($output, 'id="cheesaGuideOverlay"') !== false) return false; // jangan dobel
+
+			$request = Application::get()->getRequest();
+			$user = $request->getUser();
+			if (!$user) return false;
+			$context = $request->getContext();
+			$contextId = $context ? (int) $context->getId() : CONTEXT_ID_NONE;
+
+			$accountsRaw = (string) $this->getSetting($contextId, 'accounts');
+			if (trim($accountsRaw) === '') return false;
+
+			$targets = [];
+			foreach (preg_split('/[\s,;]+/', mb_strtolower($accountsRaw)) as $t) {
+				$t = trim($t);
+				if ($t !== '') $targets[$t] = true;
+			}
+			$username = mb_strtolower((string) $user->getUsername());
+			$email = mb_strtolower((string) $user->getEmail());
+			if (!isset($targets[$username]) && !isset($targets[$email])) return false;
+
+			// Sekali per sesi login, kecuali "tampilkan setiap kunjungan" aktif.
+			$everyVisit = (bool) $this->getSetting($contextId, 'everyVisit');
+			if (!$everyVisit) {
+				$session = $request->getSession();
+				if ($session) {
+					if ($session->getSessionVar('cheesaGuideShown')) return false;
+					$session->setSessionVar('cheesaGuideShown', 1);
+				}
+			}
+
+			$title = (string) $this->getSetting($contextId, 'guideTitle');
+			if (trim($title) === '') $title = 'Panduan';
+			$content = (string) $this->getSetting($contextId, 'guideContent');
+			if (trim($content) === '') return false;
+
+			$output = str_replace('</body>', $this->_modalHtml($title, $content) . "\n</body>", $output);
+		} catch (\Throwable $e) {
+			error_log('cheesaGuide: ' . $e->getMessage());
+		}
+		return false;
+	}
+
+	/**
+	 * Build the self-contained modal markup (HTML + CSS + JS).
+	 * @param $title string
+	 * @param $content string HTML yang diisi manajer
+	 * @return string
+	 */
+	protected function _modalHtml($title, $content) {
+		$t = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+		$css = '#cheesaGuideOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;}'
+			. '#cheesaGuideOverlay *{box-sizing:border-box;}'
+			. '#cheesaGuideBox{background:#fff;max-width:720px;width:100%;max-height:88vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}'
+			. '#cheesaGuideBox .cg-hd{display:flex;align-items:center;gap:.5rem;padding:16px 20px;background:#006798;color:#fff;}'
+			. '#cheesaGuideBox .cg-hd h3{margin:0;font-size:1.05rem;flex:1;}'
+			. '#cheesaGuideBox .cg-x{background:transparent;border:0;color:#fff;font-size:1.5rem;line-height:1;cursor:pointer;padding:0 4px;}'
+			. '#cheesaGuideBox .cg-bd{padding:20px;overflow:auto;line-height:1.6;color:#222;font-size:.95rem;}'
+			. '#cheesaGuideBox .cg-bd img{max-width:100%;height:auto;}'
+			. '#cheesaGuideBox .cg-ft{padding:12px 20px;border-top:1px solid #eee;text-align:right;}'
+			. '#cheesaGuideBox .cg-ok{background:#006798;color:#fff;border:0;border-radius:6px;padding:.5rem 1.1rem;font-size:.95rem;cursor:pointer;}';
+		$js = "(function(){function close(){var o=document.getElementById('cheesaGuideOverlay');if(o&&o.parentNode)o.parentNode.removeChild(o);}"
+			. "var o=document.getElementById('cheesaGuideOverlay');if(!o)return;"
+			. "o.addEventListener('click',function(e){if(e.target===o)close();});"
+			. "var x=document.getElementById('cheesaGuideX');if(x)x.addEventListener('click',close);"
+			. "var k=document.getElementById('cheesaGuideOk');if(k)k.addEventListener('click',close);"
+			. "document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();";
+		return '<div id="cheesaGuideOverlay"><style>' . $css . '</style>'
+			. '<div id="cheesaGuideBox" role="dialog" aria-modal="true" aria-label="' . $t . '">'
+			. '<div class="cg-hd"><h3>' . $t . '</h3><button type="button" id="cheesaGuideX" class="cg-x" aria-label="Tutup">&times;</button></div>'
+			. '<div class="cg-bd">' . $content . '</div>'
+			. '<div class="cg-ft"><button type="button" id="cheesaGuideOk" class="cg-ok">Mengerti</button></div>'
+			. '</div><script>' . $js . '</script></div>';
+	}
+
+	//
+	// Settings
+	//
+	/**
+	 * @copydoc Plugin::getActions()
+	 */
+	public function getActions($request, $actionArgs) {
+		$actions = parent::getActions($request, $actionArgs);
+		if (!$this->getEnabled()) return $actions;
+		$router = $request->getRouter();
+		import('lib.pkp.classes.linkAction.LinkAction');
+		import('lib.pkp.classes.linkAction.request.AjaxModal');
+		array_unshift($actions, new LinkAction(
+			'settings',
+			new AjaxModal(
+				$router->url($request, null, null, 'manage', null, ['verb' => 'settings', 'plugin' => $this->getName(), 'category' => 'generic']),
+				$this->getDisplayName()
+			),
+			'Pengaturan panduan',
+			null
+		));
+		return $actions;
+	}
+
+	/**
+	 * @copydoc Plugin::manage()
+	 */
+	public function manage($args, $request) {
+		if ($request->getUserVar('verb') === 'settings') {
+			import('lib.pkp.classes.core.JSONMessage');
+			$context = $request->getContext();
+			$this->import('CheesaGuideSettingsForm');
+			$form = new CheesaGuideSettingsForm($this, $context ? $context->getId() : CONTEXT_ID_NONE);
+			if ($request->getUserVar('save')) {
+				$form->readInputData();
+				if ($form->validate()) {
+					$form->execute();
+					return new JSONMessage(true);
+				}
+			} else {
+				$form->initData();
+			}
+			return new JSONMessage(true, $form->fetch($request));
+		}
+		return parent::manage($args, $request);
+	}
+}
