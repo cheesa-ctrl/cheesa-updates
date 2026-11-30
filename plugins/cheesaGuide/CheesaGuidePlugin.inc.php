@@ -24,9 +24,28 @@ class CheesaGuidePlugin extends GenericPlugin {
 		$success = parent::register($category, $path, $mainContextId);
 		if (!Config::getVar('general', 'installed') || defined('RUNNING_UPGRADE')) return $success;
 		if ($success && $this->getEnabled($mainContextId)) {
-			HookRegistry::register('TemplateManager::display', [$this, 'injectGuide']);
+			// Daftarkan output filter saat TemplateManager pertama dipakai.
+			HookRegistry::register('TemplateManager::display', [$this, 'registerOutputFilter']);
 		}
 		return $success;
+	}
+
+	/** @var boolean */
+	private $_filterRegistered = false;
+
+	/**
+	 * Pasang output filter Smarty sekali, agar bisa menyuntik HTML ke halaman.
+	 * (Memodifikasi $output di hook display tidak berpengaruh karena OJS
+	 * merender ulang; output filter adalah cara yang andal.)
+	 */
+	public function registerOutputFilter($hookName, $args) {
+		if ($this->_filterRegistered) return false;
+		$templateMgr = $args[0];
+		if ($templateMgr && method_exists($templateMgr, 'registerFilter')) {
+			$templateMgr->registerFilter('output', [$this, 'outputFilter']);
+			$this->_filterRegistered = true;
+		}
+		return false;
 	}
 
 	public function getDisplayName() {
@@ -38,25 +57,25 @@ class CheesaGuidePlugin extends GenericPlugin {
 	}
 
 	/**
-	 * Inject the guide modal into full backend pages for targeted accounts.
-	 * @param $hookName string
-	 * @param $args array [&$templateMgr, &$template, &$output]
-	 * @return boolean
+	 * Smarty output filter: suntik modal panduan ke halaman penuh (ada </body>)
+	 * untuk akun sasaran.
+	 * @param $output string
+	 * @param $templateMgr object (tidak dipakai)
+	 * @return string
 	 */
-	public function injectGuide($hookName, $args) {
+	public function outputFilter($output, $templateMgr = null) {
 		try {
-			$output =& $args[2];
-			if (!is_string($output) || strpos($output, '</body>') === false) return false; // full pages only
-			if (strpos($output, 'id="cheesaGuideOverlay"') !== false) return false; // jangan dobel
+			if (!is_string($output) || strpos($output, '</body>') === false) return $output; // halaman penuh saja
+			if (strpos($output, 'id="cheesaGuideOverlay"') !== false) return $output; // jangan dobel
 
 			$request = Application::get()->getRequest();
 			$user = $request->getUser();
-			if (!$user) return false;
+			if (!$user) return $output;
 			$context = $request->getContext();
 			$contextId = $context ? (int) $context->getId() : CONTEXT_ID_NONE;
 
 			$accountsRaw = (string) $this->getSetting($contextId, 'accounts');
-			if (trim($accountsRaw) === '') return false;
+			if (trim($accountsRaw) === '') return $output;
 
 			$targets = [];
 			foreach (preg_split('/[\s,;]+/', mb_strtolower($accountsRaw)) as $t) {
@@ -65,14 +84,14 @@ class CheesaGuidePlugin extends GenericPlugin {
 			}
 			$username = mb_strtolower((string) $user->getUsername());
 			$email = mb_strtolower((string) $user->getEmail());
-			if (!isset($targets[$username]) && !isset($targets[$email])) return false;
+			if (!isset($targets[$username]) && !isset($targets[$email])) return $output;
 
 			// Sekali per sesi login, kecuali "tampilkan setiap kunjungan" aktif.
 			$everyVisit = (bool) $this->getSetting($contextId, 'everyVisit');
 			if (!$everyVisit) {
 				$session = $request->getSession();
 				if ($session) {
-					if ($session->getSessionVar('cheesaGuideShown')) return false;
+					if ($session->getSessionVar('cheesaGuideShown')) return $output;
 					$session->setSessionVar('cheesaGuideShown', 1);
 				}
 			}
@@ -80,13 +99,13 @@ class CheesaGuidePlugin extends GenericPlugin {
 			$title = (string) $this->getSetting($contextId, 'guideTitle');
 			if (trim($title) === '') $title = 'Panduan';
 			$content = (string) $this->getSetting($contextId, 'guideContent');
-			if (trim($content) === '') return false;
+			if (trim($content) === '') return $output;
 
 			$output = str_replace('</body>', $this->_modalHtml($title, $content) . "\n</body>", $output);
 		} catch (\Throwable $e) {
 			error_log('cheesaGuide: ' . $e->getMessage());
 		}
-		return false;
+		return $output;
 	}
 
 	/**
