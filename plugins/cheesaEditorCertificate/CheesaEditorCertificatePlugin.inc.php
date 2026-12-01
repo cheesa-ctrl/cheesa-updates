@@ -93,12 +93,15 @@ class CheesaEditorCertificatePlugin extends GenericPlugin {
 				$menu['cheesaPlugin']['submenu']['editorCertManage'] = ['name' => 'Editor Certificates', 'url' => $this->pageUrl($request), 'isCurrent' => $cur && $request->getRequestedOp() !== 'mine'];
 			}
 
-			// (2) "My Editor Certificate" -> nav atas, tepat di bawah "My Certificates" (plugin reviewer).
+			// (2) "My Editor Certificate" -> nav atas, tepat SEBELUM "Issues" (item inti OJS,
+			// namanya stabil) sehingga jatuh persis di bawah "My Certificates" reviewer.
 			$mineItem = ['name' => 'My Editor Certificate', 'url' => $this->pageUrl($request, 'mine'), 'isCurrent' => $cur && $request->getRequestedOp() === 'mine'];
 			$new = []; $placed = false;
 			foreach ($menu as $k => $v) {
+				if (!$placed && $k !== 'editorCertMine' && ($k === 'issues' || (is_array($v) && isset($v['name']) && strcasecmp(trim((string) $v['name']), 'Issues') === 0))) {
+					$new['editorCertMine'] = $mineItem; $placed = true;
+				}
 				$new[$k] = $v;
-				if (!$placed && $k !== 'editorCertMine' && is_array($v) && isset($v['name']) && strcasecmp(trim((string) $v['name']), 'My Certificates') === 0) { $new['editorCertMine'] = $mineItem; $placed = true; }
 			}
 			if (!$placed) {
 				// fallback: tepat setelah "Submissions"
