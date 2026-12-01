@@ -29,6 +29,9 @@ class EditorCertHandler extends Handler {
 
 	const BULAN = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
+	/** Zona waktu untuk format tanggal (diisi dari pengaturan saat doc()/verify()). */
+	private $tzName = 'Asia/Jakarta';
+
 	public function __construct() {
 		parent::__construct();
 		$this->addRoleAssignment(
@@ -38,11 +41,9 @@ class EditorCertHandler extends Handler {
 	}
 
 	public function authorize($request, &$args, $roleAssignments) {
-		// "verify" bersifat publik (tanpa login) — hanya perlu konteks jurnal.
+		// "verify" bersifat publik (tanpa login) — lewati semua kebijakan.
 		if ($request->getRequestedOp() === 'verify') {
-			import('lib.pkp.classes.security.authorization.ContextRequiredPolicy');
-			$this->addPolicy(new ContextRequiredPolicy($request));
-			return parent::authorize($request, $args, $roleAssignments);
+			return true;
 		}
 		import('lib.pkp.classes.security.authorization.ContextAccessPolicy');
 		$this->addPolicy(new ContextAccessPolicy($request, $roleAssignments));
@@ -55,9 +56,7 @@ class EditorCertHandler extends Handler {
 
 	private function tanggalID($ts = null) {
 		$ts = $ts ?: time();
-		$tz = (string) self::$plugin->conf(0, 'timezone', '');
-		if ($tz === '') $tz = (string) Config::getVar('general', 'time_zone');
-		if ($tz === '') $tz = 'Asia/Jakarta';
+		$tz = $this->tzName ?: 'Asia/Jakarta';
 		try {
 			$d = new DateTime('@' . (int) $ts);
 			$d->setTimezone(new DateTimeZone($tz));
@@ -68,6 +67,13 @@ class EditorCertHandler extends Handler {
 	}
 
 	private function roleLabel($roleId) { return ((int) $roleId === self::R_SECTION) ? 'Section Editor' : 'Editor'; }
+
+	/** Kode verifikasi berformat EC-<tahun>-XXXX-XXXX-XXXX (tanpa huruf/angka ambigu). */
+	private function makeCode() {
+		$al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+		$seg = function () use ($al) { $s = ''; for ($i = 0; $i < 4; $i++) $s .= $al[random_int(0, strlen($al) - 1)]; return $s; };
+		return 'EC-' . date('Y') . '-' . $seg() . '-' . $seg() . '-' . $seg();
+	}
 
 	/** Nama negara dari kode ISO (ringkas; selain daftar ini tampil kodenya). */
 	private function countryName($code) {
@@ -287,7 +293,7 @@ class EditorCertHandler extends Handler {
 			if (!$this->isAssignedEditor($cid, $sid, $uid)) throw new Exception('Pengguna ini bukan editor artikel tersebut.');
 			if ($on) {
 				$no = $this->makeNumber($cid, $sid, $uid);
-				$code = strtoupper(bin2hex(random_bytes(5))); // 10 karakter heksadesimal
+				$code = $this->makeCode();
 				$plugin->setApproval($cid, $sid, $uid, ['by' => $request->getUser()->getUsername(), 'at' => date('Y-m-d H:i:s'), 'ts' => time(), 'no' => $no, 'code' => $code]);
 				$ok = 'Disetujui. Nomor: ' . $no;
 			} else {
@@ -335,7 +341,7 @@ class EditorCertHandler extends Handler {
 		try {
 			if (!$request->checkCSRF()) throw new Exception('Permintaan tidak sah.');
 			if (!$plugin->isApprover($request)) throw new Exception('Hanya editor utama yang bisa mengubah pengaturan.');
-			foreach (['sigName', 'sigNidn', 'sigJabatan', 'kota', 'numFormat', 'logoUrl', 'signatureUrl', 'kop', 'certTitle', 'certIntro', 'certBody'] as $k) {
+			foreach (['sigName', 'sigNidn', 'sigJabatan', 'kota', 'numFormat', 'logoUrl', 'signatureUrl', 'kop', 'certTitle', 'certIntro', 'certBody', 'timezone'] as $k) {
 				$plugin->updateSetting($cid, $k, (string) $request->getUserVar($k), 'string');
 			}
 			// unggah gambar (logo & tanda tangan) -> simpan ke public files jurnal
@@ -368,6 +374,7 @@ class EditorCertHandler extends Handler {
 			'ecSigNidn' => $c->conf($cid, 'sigNidn', '0723049102'),
 			'ecSigJabatan' => $c->conf($cid, 'sigJabatan', 'Editor in Chief'),
 			'ecKota' => $c->conf($cid, 'kota', 'Madiun'),
+			'ecTimezone' => $c->conf($cid, 'timezone', 'Asia/Jakarta'),
 			'ecNumFormat' => $c->conf($cid, 'numFormat', 'ART/{articleId}/{seq}/CHEESA/{year}'),
 			'ecLogoUrl' => $c->conf($cid, 'logoUrl', ''),
 			'ecSignatureUrl' => $c->conf($cid, 'signatureUrl', ''),
@@ -392,6 +399,7 @@ class EditorCertHandler extends Handler {
 		$me = (int) $request->getUser()->getId();
 		$isApprover = $plugin->isApprover($request);
 
+		$this->tzName = (string) $plugin->conf($cid, 'timezone', 'Asia/Jakarta');
 		if (!$sid || !$uid) return $request->redirectUrl($plugin->pageUrl($request, 'mine'));
 		if (!$isApprover && $uid !== $me) return $request->redirectUrl($plugin->pageUrl($request, 'mine'));
 		if (!$this->isAssignedEditor($cid, $sid, $uid)) return $request->redirectUrl($plugin->pageUrl($request, 'mine'));
@@ -422,7 +430,7 @@ class EditorCertHandler extends Handler {
 		if ($ap) {
 			$code = (string) ($ap['code'] ?? '');
 			if ($code === '') {
-				$code = strtoupper(bin2hex(random_bytes(5)));
+				$code = $this->makeCode();
 				$ap['code'] = $code;
 				$plugin->setApproval($cid, $sid, $uid, $ap);
 			}
@@ -470,10 +478,12 @@ class EditorCertHandler extends Handler {
 		$this->setupTemplate($request);
 		$cid = $this->cid($request);
 		$context = $request->getContext();
+		$this->tzName = (string) $plugin->conf($cid, 'timezone', 'Asia/Jakarta');
 		$code = strtoupper(trim((string) $request->getUserVar('code')));
+		$code = preg_replace('/\s+/', '', $code);
 
 		$result = null;
-		if ($code !== '' && preg_match('/^[A-F0-9]{6,20}$/', $code)) {
+		if ($code !== '' && preg_match('/^[A-Z0-9\-]{6,40}$/', $code)) {
 			foreach ($plugin->approvals($cid) as $key => $ap) {
 				if (empty($ap['code']) || !hash_equals(strtoupper((string) $ap['code']), $code)) continue;
 				$parts = explode(':', $key);

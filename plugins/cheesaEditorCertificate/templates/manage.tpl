@@ -84,6 +84,7 @@
 					<div class="fld"><label>NIDN</label><input name="sigNidn" value="{$ecSigNidn|escape}"></div>
 					<div class="fld"><label>Jabatan</label><input name="sigJabatan" value="{$ecSigJabatan|escape}"></div>
 					<div class="fld"><label>Kota (tanda tangan)</label><input name="kota" value="{$ecKota|escape}"></div>
+					<div class="fld"><label>Zona waktu (tanggal dokumen)</label><input name="timezone" value="{$ecTimezone|escape}" placeholder="Asia/Jakarta"></div>
 					<div class="fld"><label>Format nomor</label><input name="numFormat" value="{$ecNumFormat|escape}"></div>
 				</div>
 
