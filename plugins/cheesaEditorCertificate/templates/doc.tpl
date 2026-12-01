@@ -51,6 +51,7 @@
 	.cert-body .arttitle { font-style: italic; font-weight: 700; font-size: 16px; max-width: 580px; margin: 0 auto 8px; }
 	.cert-body .injournal { font-size: 15px; margin: 0 0 6px; }
 	.sheet.cert .sign { justify-content: center; margin-top: 40px; }
+	.verify { margin-top: 30px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 10.5px; color: #777; font-family: "Noto Sans", system-ui, sans-serif; text-align: center; }
 	@media print { body { background: #fff; } .toolbar { display: none; } .sheet { box-shadow: none; margin: 0; width: auto; min-height: auto; padding: 0; } .sheet.cert { padding: 0; } .sheet.cert .frame { min-height: auto; } }
 </style>
 {/literal}
@@ -117,6 +118,10 @@
 			<div class="ttd">{if $ecSignatureUrl}<img src="{$ecSignatureUrl|escape}" alt="">{/if}</div>
 			<div class="nm">{$ecSigName|escape}</div>
 		</div></div>
+	{/if}
+
+	{if $docCode}
+		<div class="verify">Verifikasi keaslian dokumen: <b>{$docVerifyUrl|escape}</b> &middot; kode: <b>{$docCode|escape}</b></div>
 	{/if}
 </div>
 </body>

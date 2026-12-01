@@ -38,6 +38,12 @@ class EditorCertHandler extends Handler {
 	}
 
 	public function authorize($request, &$args, $roleAssignments) {
+		// "verify" bersifat publik (tanpa login) — hanya perlu konteks jurnal.
+		if ($request->getRequestedOp() === 'verify') {
+			import('lib.pkp.classes.security.authorization.ContextRequiredPolicy');
+			$this->addPolicy(new ContextRequiredPolicy($request));
+			return parent::authorize($request, $args, $roleAssignments);
+		}
 		import('lib.pkp.classes.security.authorization.ContextAccessPolicy');
 		$this->addPolicy(new ContextAccessPolicy($request, $roleAssignments));
 		return parent::authorize($request, $args, $roleAssignments);
@@ -49,7 +55,16 @@ class EditorCertHandler extends Handler {
 
 	private function tanggalID($ts = null) {
 		$ts = $ts ?: time();
-		return (int) date('j', $ts) . ' ' . self::BULAN[(int) date('n', $ts)] . ' ' . date('Y', $ts);
+		$tz = (string) self::$plugin->conf(0, 'timezone', '');
+		if ($tz === '') $tz = (string) Config::getVar('general', 'time_zone');
+		if ($tz === '') $tz = 'Asia/Jakarta';
+		try {
+			$d = new DateTime('@' . (int) $ts);
+			$d->setTimezone(new DateTimeZone($tz));
+		} catch (\Throwable $e) {
+			$d = new DateTime('@' . (int) $ts);
+		}
+		return (int) $d->format('j') . ' ' . self::BULAN[(int) $d->format('n')] . ' ' . $d->format('Y');
 	}
 
 	private function roleLabel($roleId) { return ((int) $roleId === self::R_SECTION) ? 'Section Editor' : 'Editor'; }
@@ -272,7 +287,8 @@ class EditorCertHandler extends Handler {
 			if (!$this->isAssignedEditor($cid, $sid, $uid)) throw new Exception('Pengguna ini bukan editor artikel tersebut.');
 			if ($on) {
 				$no = $this->makeNumber($cid, $sid, $uid);
-				$plugin->setApproval($cid, $sid, $uid, ['by' => $request->getUser()->getUsername(), 'at' => date('Y-m-d H:i:s'), 'ts' => time(), 'no' => $no]);
+				$code = strtoupper(bin2hex(random_bytes(5))); // 10 karakter heksadesimal
+				$plugin->setApproval($cid, $sid, $uid, ['by' => $request->getUser()->getUsername(), 'at' => date('Y-m-d H:i:s'), 'ts' => time(), 'no' => $no, 'code' => $code]);
 				$ok = 'Disetujui. Nomor: ' . $no;
 			} else {
 				$plugin->setApproval($cid, $sid, $uid, null);
@@ -401,6 +417,18 @@ class EditorCertHandler extends Handler {
 		$no = $ap['no'] ?? $this->makeNumber($cid, $sid, $uid); // pratinjau bila belum approve (hanya approver)
 		$ts = isset($ap['ts']) ? (int) $ap['ts'] : time();
 
+		// kode verifikasi (lengkapi untuk persetujuan lama yang belum punya)
+		$code = '';
+		if ($ap) {
+			$code = (string) ($ap['code'] ?? '');
+			if ($code === '') {
+				$code = strtoupper(bin2hex(random_bytes(5)));
+				$ap['code'] = $code;
+				$plugin->setApproval($cid, $sid, $uid, $ap);
+			}
+		}
+		$verifyUrl = $request->getDispatcher()->url($request, ROUTE_PAGE, null, CheesaEditorCertificatePlugin::PAGE, 'verify');
+
 		$tm = TemplateManager::getManager($request);
 		$tm->assign(array_merge($this->settingVars($cid), [
 			'docBackUrl' => $isApprover ? $plugin->pageUrl($request) : $plugin->pageUrl($request, 'mine'),
@@ -416,6 +444,9 @@ class EditorCertHandler extends Handler {
 			'docTitle' => $titles[$sid] ?? ('Artikel #' . $sid),
 			'docJournal' => $context->getLocalizedName(),
 			'docCertBody' => str_replace('{role}', $this->roleLabel($roleId), (string) $plugin->conf($cid, 'certBody', 'in sincere appreciation and acknowledgment of the valuable contribution and dedication as {role} for the article entitled')),
+			'docCode' => $code,
+			'docVerifyUrl' => $verifyUrl,
+			'docVerifyFull' => $code ? ($verifyUrl . '?code=' . $code) : '',
 		]));
 		// kop sebagai array baris + kelas gaya (dihitung di sini, bukan di template)
 		$kopLines = [];
@@ -429,6 +460,55 @@ class EditorCertHandler extends Handler {
 		}
 		$tm->assign('docKopLines', $kopLines);
 		return $tm->display($plugin->getTemplateResource('doc.tpl'));
+	}
+
+	/* ------------------------------------------------------------------ verifikasi publik */
+
+	public function verify($args, $request) {
+		$plugin = self::$plugin;
+		$tm = TemplateManager::getManager($request);
+		$this->setupTemplate($request);
+		$cid = $this->cid($request);
+		$context = $request->getContext();
+		$code = strtoupper(trim((string) $request->getUserVar('code')));
+
+		$result = null;
+		if ($code !== '' && preg_match('/^[A-F0-9]{6,20}$/', $code)) {
+			foreach ($plugin->approvals($cid) as $key => $ap) {
+				if (empty($ap['code']) || !hash_equals(strtoupper((string) $ap['code']), $code)) continue;
+				$parts = explode(':', $key);
+				$sid = (int) ($parts[0] ?? 0); $uid = (int) ($parts[1] ?? 0);
+				if (!$sid || !$uid || !$this->isAssignedEditor($cid, $sid, $uid)) break;
+				$info = $this->editorInfo($uid);
+				$roleId = (int) Capsule::table('stage_assignments as sa')
+					->join('user_groups as ug', 'ug.user_group_id', '=', 'sa.user_group_id')
+					->where('sa.submission_id', $sid)->where('sa.user_id', $uid)
+					->where('ug.context_id', $cid)->whereIn('ug.role_id', [self::R_EDITOR, self::R_SECTION])
+					->orderByRaw("CASE WHEN ug.role_id = " . self::R_EDITOR . " THEN 0 ELSE 1 END")
+					->value('ug.role_id');
+				$titles = $this->titles([$sid], $context->getPrimaryLocale());
+				$result = [
+					'valid' => true,
+					'no' => $ap['no'] ?? '',
+					'name' => $info['name'],
+					'instansi' => $info['instansi'],
+					'role' => $this->roleLabel($roleId),
+					'docType' => $info['isID'] ? 'Surat Tugas' : 'Certificate of Appreciation',
+					'title' => $titles[$sid] ?? ('Artikel #' . $sid),
+					'date' => $this->tanggalID(isset($ap['ts']) ? (int) $ap['ts'] : null),
+				];
+				break;
+			}
+		}
+
+		$tm->assign([
+			'ecJournal' => $context ? $context->getLocalizedName() : '',
+			'ecCode' => $code,
+			'ecResult' => $result,
+			'ecSubmitted' => $code !== '',
+			'ecVerifyUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, CheesaEditorCertificatePlugin::PAGE, 'verify'),
+		]);
+		return $tm->display($plugin->getTemplateResource('verify.tpl'));
 	}
 
 	/* ------------------------------------------------------------------ umum */
