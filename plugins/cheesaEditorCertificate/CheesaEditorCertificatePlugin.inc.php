@@ -87,9 +87,9 @@ class CheesaEditorCertificatePlugin extends GenericPlugin {
 			if (!isset($menu['cheesaPlugin']['submenu']) || !is_array($menu['cheesaPlugin']['submenu'])) $menu['cheesaPlugin']['submenu'] = [];
 			$cur = $request->getRequestedPage() === self::PAGE;
 			if ($isApprover) {
-				$menu['cheesaPlugin']['submenu']['editorCertManage'] = ['name' => 'Surat Tugas Editor', 'url' => $this->pageUrl($request), 'isCurrent' => $cur && $request->getRequestedOp() !== 'mine'];
+				$menu['cheesaPlugin']['submenu']['editorCertManage'] = ['name' => 'Editor Certificates', 'url' => $this->pageUrl($request), 'isCurrent' => $cur && $request->getRequestedOp() !== 'mine'];
 			}
-			$menu['cheesaPlugin']['submenu']['editorCertMine'] = ['name' => 'Surat Tugas Saya', 'url' => $this->pageUrl($request, 'mine'), 'isCurrent' => $cur && $request->getRequestedOp() === 'mine'];
+			$menu['cheesaPlugin']['submenu']['editorCertMine'] = ['name' => 'My Editor Certificate', 'url' => $this->pageUrl($request, 'mine'), 'isCurrent' => $cur && $request->getRequestedOp() === 'mine'];
 			$tm->setState(['menu' => $menu]);
 		} catch (\Throwable $e) {
 			error_log('cheesaEditorCertificate menu: ' . $e->getMessage());

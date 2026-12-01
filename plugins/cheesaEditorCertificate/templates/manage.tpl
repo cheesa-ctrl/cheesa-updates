@@ -37,6 +37,7 @@
 	.fld input,.fld textarea{width:100%;font:inherit;font-size:13px;padding:8px 10px;border:1px solid #cdd1e1;border-radius:8px;}
 	.fld textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;}
 	.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;} @media(max-width:620px){.grid2{grid-template-columns:1fr;}}
+	.prev{display:flex;align-items:center;gap:8px;margin-top:6px;} .prev img{max-height:46px;max-width:140px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff;}
 	.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff!important;font-weight:600;font-size:13px;cursor:pointer;text-decoration:none!important;white-space:nowrap;}
 	.btn:hover{background:var(--navy-2);}
 	.btn.sec{background:#fff;color:var(--navy)!important;border-color:#c9cde3;} .btn.sec:hover{border-color:var(--navy);}
@@ -76,7 +77,7 @@
 	<details class="box">
 		<summary>⚙ Pengaturan kop &amp; penanda tangan</summary>
 		<div class="in">
-			<form method="post" action="{$ecSaveSettingsUrl|escape}">
+			<form method="post" action="{$ecSaveSettingsUrl|escape}" enctype="multipart/form-data">
 				{csrf}
 				<div class="grid2">
 					<div class="fld"><label>Nama penanda tangan</label><input name="sigName" value="{$ecSigName|escape}"></div>
@@ -84,10 +85,28 @@
 					<div class="fld"><label>Jabatan</label><input name="sigJabatan" value="{$ecSigJabatan|escape}"></div>
 					<div class="fld"><label>Kota (tanda tangan)</label><input name="kota" value="{$ecKota|escape}"></div>
 					<div class="fld"><label>Format nomor</label><input name="numFormat" value="{$ecNumFormat|escape}"></div>
-					<div class="fld"><label>URL logo (kop, opsional)</label><input name="logoUrl" value="{$ecLogoUrl|escape}" placeholder="https://…/logo.png"></div>
-					<div class="fld"><label>URL tanda tangan/stempel (opsional)</label><input name="signatureUrl" value="{$ecSignatureUrl|escape}" placeholder="https://…/ttd.png"></div>
 				</div>
+
+				<div class="grid2">
+					<div class="fld">
+						<label>Logo kop (unggah gambar)</label>
+						<input type="file" name="logoFile" accept="image/*">
+						{if $ecLogoUrl}<div class="prev"><img src="{$ecLogoUrl|escape}" alt="logo"> <span class="muted">logo saat ini</span></div>{/if}
+					</div>
+					<div class="fld">
+						<label>Tanda tangan / stempel (unggah gambar)</label>
+						<input type="file" name="signatureFile" accept="image/*">
+						{if $ecSignatureUrl}<div class="prev"><img src="{$ecSignatureUrl|escape}" alt="ttd"> <span class="muted">TTD saat ini</span></div>{/if}
+					</div>
+				</div>
+				<p class="muted" style="font-size:12px;margin:0 0 10px">Atau tempel URL langsung: logo <input name="logoUrl" value="{$ecLogoUrl|escape}" placeholder="https://…/logo.png" style="width:100%;margin-top:4px"> &nbsp; TTD <input name="signatureUrl" value="{$ecSignatureUrl|escape}" placeholder="https://…/ttd.png" style="width:100%;margin-top:4px"></p>
+
 				<div class="fld"><label>Kop surat (satu baris = satu baris di dokumen)</label><textarea name="kop">{$ecKop|escape}</textarea></div>
+
+				<div class="fld" style="border-top:1px solid var(--line);padding-top:12px"><label>Certificate of Appreciation — judul (editor luar negeri)</label><input name="certTitle" value="{$ecCertTitle|escape}"></div>
+				<div class="fld"><label>Kalimat pembuka sertifikat</label><input name="certIntro" value="{$ecCertIntro|escape}"></div>
+				<div class="fld"><label>Kalimat isi sertifikat (gunakan {ldelim}role{rdelim} untuk peran)</label><input name="certBody" value="{$ecCertBody|escape}"></div>
+
 				<p class="muted" style="font-size:12px;margin:.2rem 0 .8rem">Placeholder nomor: <code>{ldelim}articleId{rdelim}</code> (ID artikel), <code>{ldelim}seq{rdelim}</code> (urutan editor), <code>{ldelim}year{rdelim}</code>, <code>{ldelim}userId{rdelim}</code>.</p>
 				<button class="btn" type="submit">Simpan pengaturan</button>
 			</form>

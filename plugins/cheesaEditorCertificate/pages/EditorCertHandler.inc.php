@@ -319,13 +319,30 @@ class EditorCertHandler extends Handler {
 		try {
 			if (!$request->checkCSRF()) throw new Exception('Permintaan tidak sah.');
 			if (!$plugin->isApprover($request)) throw new Exception('Hanya editor utama yang bisa mengubah pengaturan.');
-			foreach (['sigName', 'sigNidn', 'sigJabatan', 'kota', 'numFormat', 'logoUrl', 'signatureUrl', 'kop'] as $k) {
+			foreach (['sigName', 'sigNidn', 'sigJabatan', 'kota', 'numFormat', 'logoUrl', 'signatureUrl', 'kop', 'certTitle', 'certIntro', 'certBody'] as $k) {
 				$plugin->updateSetting($cid, $k, (string) $request->getUserVar($k), 'string');
 			}
-			$ok = 'Pengaturan disimpan.';
+			// unggah gambar (logo & tanda tangan) -> simpan ke public files jurnal
+			$upLogo = $this->saveUpload($request, $cid, 'logoFile', 'cheesaEcLogo');
+			if ($upLogo) $plugin->updateSetting($cid, 'logoUrl', $upLogo, 'string');
+			$upSig = $this->saveUpload($request, $cid, 'signatureFile', 'cheesaEcSign');
+			if ($upSig) $plugin->updateSetting($cid, 'signatureUrl', $upSig, 'string');
+			$ok = 'Pengaturan disimpan.' . (($upLogo || $upSig) ? ' Gambar terunggah.' : '');
 		} catch (\Throwable $e) { $err = $e->getMessage(); }
 		$request->getSession()->setSessionVar('cheesaEcFlash', json_encode(['ok' => $ok, 'err' => $err]));
 		return $request->redirectUrl($plugin->pageUrl($request));
+	}
+
+	/** Simpan gambar terunggah ke public files jurnal; kembalikan URL publiknya, atau '' bila tidak ada. */
+	private function saveUpload($request, $cid, $field, $baseName) {
+		if (empty($_FILES[$field]) || !is_uploaded_file($_FILES[$field]['tmp_name'] ?? '')) return '';
+		import('classes.file.PublicFileManager');
+		$pfm = new PublicFileManager();
+		$ext = $pfm->getImageExtension($_FILES[$field]['type']); // .png/.jpe/.jpg/.gif/.svg atau false
+		if (!$ext) throw new Exception('Berkas harus berupa gambar (PNG/JPG/GIF/SVG).');
+		$name = $baseName . $ext;
+		if (!$pfm->copyContextFile($cid, $_FILES[$field]['tmp_name'], $name)) throw new Exception('Gagal menyimpan gambar.');
+		return $request->getBaseUrl() . '/' . $pfm->getContextFilesPath($cid) . '/' . $name . '?v=' . time();
 	}
 
 	private function settingVars($cid) {
@@ -339,6 +356,9 @@ class EditorCertHandler extends Handler {
 			'ecLogoUrl' => $c->conf($cid, 'logoUrl', ''),
 			'ecSignatureUrl' => $c->conf($cid, 'signatureUrl', ''),
 			'ecKop' => $c->conf($cid, 'kop', $this->defaultKop()),
+			'ecCertTitle' => $c->conf($cid, 'certTitle', 'CERTIFICATE OF APPRECIATION'),
+			'ecCertIntro' => $c->conf($cid, 'certIntro', 'This certificate is proudly presented to'),
+			'ecCertBody' => $c->conf($cid, 'certBody', 'in sincere appreciation and acknowledgment of the valuable contribution and dedication as {role} for the article entitled'),
 		];
 	}
 
@@ -383,6 +403,7 @@ class EditorCertHandler extends Handler {
 
 		$tm = TemplateManager::getManager($request);
 		$tm->assign(array_merge($this->settingVars($cid), [
+			'docBackUrl' => $isApprover ? $plugin->pageUrl($request) : $plugin->pageUrl($request, 'mine'),
 			'docIsID' => $info['isID'],
 			'docNo' => $no,
 			'docDraft' => $ap ? false : true,
@@ -394,6 +415,7 @@ class EditorCertHandler extends Handler {
 			'docRole' => $this->roleLabel($roleId),
 			'docTitle' => $titles[$sid] ?? ('Artikel #' . $sid),
 			'docJournal' => $context->getLocalizedName(),
+			'docCertBody' => str_replace('{role}', $this->roleLabel($roleId), (string) $plugin->conf($cid, 'certBody', 'in sincere appreciation and acknowledgment of the valuable contribution and dedication as {role} for the article entitled')),
 		]));
 		// kop sebagai array baris + kelas gaya (dihitung di sini, bukan di template)
 		$kopLines = [];

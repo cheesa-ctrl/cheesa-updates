@@ -40,18 +40,25 @@
 	.sign .in .ttd { height: 80px; display: flex; align-items: center; justify-content: center; }
 	.sign .in .ttd img { max-height: 80px; }
 	.sign .in .nm { font-weight: 700; text-decoration: underline; }
-	.cert .body { text-align: center; }
-	.cert .recip { font-size: 22px; font-weight: 700; margin: 10px 0 2px; }
-	.cert .aff { font-size: 14px; color: #333; margin-bottom: 18px; }
-	.cert .arttitle { font-style: italic; font-weight: 700; }
-	@media print { body { background: #fff; } .toolbar { display: none; } .sheet { box-shadow: none; margin: 0; width: auto; min-height: auto; padding: 0; } }
+	.sheet.cert { border: 3px solid #1a2a6c; outline: 1px solid #ed991f; outline-offset: -8px; }
+	.cert-title { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 3px; color: #1a2a6c; margin: 26px 0 2px; }
+	.cert-no { text-align: center; font-size: 13px; color: #555; margin-bottom: 30px; }
+	.cert-body { text-align: center; }
+	.cert-body .intro { font-size: 15px; color: #444; margin: 0 0 8px; }
+	.cert-body .recip { font-size: 30px; font-weight: 700; color: #111; margin: 6px 0 2px; font-family: Georgia, "Times New Roman", serif; }
+	.cert-body .aff { font-size: 14px; color: #444; margin-bottom: 22px; }
+	.cert-body .cite { font-size: 15px; line-height: 1.7; max-width: 560px; margin: 0 auto 10px; }
+	.cert-body .arttitle { font-style: italic; font-weight: 700; font-size: 16px; max-width: 580px; margin: 0 auto 8px; }
+	.cert-body .injournal { font-size: 15px; margin: 0 0 6px; }
+	.sheet.cert .sign { justify-content: center; margin-top: 40px; }
+	@media print { body { background: #fff; } .toolbar { display: none; } .sheet { box-shadow: none; margin: 0; width: auto; min-height: auto; padding: 0; } .sheet.cert { padding: 0; } .sheet.cert .frame { min-height: auto; } }
 </style>
 {/literal}
 </head>
 <body>
 <div class="toolbar">
 	<button type="button" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
-	<a class="sec" href="javascript:history.back()">← Kembali</a>
+	<a class="sec" href="{$docBackUrl|escape}">← Kembali</a>
 </div>
 
 <div class="sheet {if !$docIsID}cert{/if}">
@@ -93,19 +100,16 @@
 			<div class="nm">{$ecSigName|escape}</div>
 		</div></div>
 	{else}
-		{* ---------------- CERTIFICATE (non-Indonesia) ---------------- *}
-		<div class="title">
-			<h1>CERTIFICATE</h1>
-			<div class="no">No: {$docNo|escape}</div>
-		</div>
-		<div class="body">
-			<p>This is to certify that</p>
+		{* ---------------- CERTIFICATE OF APPRECIATION (non-Indonesia) ---------------- *}
+		<div class="cert-title">{$ecCertTitle|escape}</div>
+		<div class="cert-no">No: {$docNo|escape}</div>
+		<div class="cert-body">
+			<p class="intro">{$ecCertIntro|escape}</p>
 			<div class="recip">{$docEditorName|escape}</div>
 			<div class="aff">{$docInstansi|escape}</div>
-			<p>has served as <span class="strong">{$docRole|escape}</span> for the article entitled<br>
-			<span class="arttitle">&ldquo;{$docTitle|escape}&rdquo;</span><br>
-			in <span class="strong">{$docJournal|escape}</span>.</p>
-			<p>We sincerely appreciate the valuable contribution and dedication.</p>
+			<p class="cite">{$docCertBody|escape}</p>
+			<p class="arttitle">&ldquo;{$docTitle|escape}&rdquo;</p>
+			<p class="injournal">published in <span class="strong">{$docJournal|escape}</span>.</p>
 		</div>
 		<div class="sign"><div class="in">
 			<div>{$docKota|escape}, {$docTanggal|escape}</div>
