@@ -47,10 +47,16 @@ class CheesaUserManagerPlugin extends GenericPlugin {
 			$request = Application::get()->getRequest();
 			$c = $request->getContext(); $u = $request->getUser();
 			if (!$c || !$u) return false;
+			// Tampilkan hanya untuk yang benar-benar bisa memakainya: Site Admin atau Journal Manager
+			// (bukan Journal editor / Section editor), selaras dengan canUse() di handler.
 			$allow = Validation::isSiteAdmin();
 			if (!$allow) {
 				$ug = DAORegistry::getDAO('UserGroupDAO')->getByUserId($u->getId(), (int) $c->getId());
-				while ($ug && ($g = $ug->next())) { if (in_array((int) $g->getRoleId(), [ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR])) { $allow = true; break; } }
+				while ($ug && ($g = $ug->next())) {
+					if ((int) $g->getRoleId() !== ROLE_ID_MANAGER) continue;
+					$name = method_exists($g, 'getLocalizedName') ? (string) $g->getLocalizedName() : '';
+					if (preg_match('/manager|manajer|pengelola/i', $name)) { $allow = true; break; }
+				}
 			}
 			if (!$allow) return false;
 			$tm = TemplateManager::getManager($request);

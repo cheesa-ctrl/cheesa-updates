@@ -77,19 +77,34 @@ class CheesaEditorCertificatePlugin extends GenericPlugin {
 			$tm = TemplateManager::getManager($request);
 			$menu = $tm->getState('menu');
 			if (!is_array($menu)) return false;
-			if (!isset($menu['cheesaPlugin'])) {
-				$parent = ['name' => 'CHEESA Plugin', 'submenu' => []];
-				$new = []; $placed = false;
-				foreach ($menu as $k => $v) { $new[$k] = $v; if ($k === 'announcements') { $new['cheesaPlugin'] = $parent; $placed = true; } }
-				if (!$placed) $new['cheesaPlugin'] = $parent;
-				$menu = $new;
-			}
-			if (!isset($menu['cheesaPlugin']['submenu']) || !is_array($menu['cheesaPlugin']['submenu'])) $menu['cheesaPlugin']['submenu'] = [];
 			$cur = $request->getRequestedPage() === self::PAGE;
+
+			// (1) "Editor Certificates" (kelola) -> submenu grup "CHEESA Plugin", hanya editor utama.
 			if ($isApprover) {
+				if (!isset($menu['cheesaPlugin'])) {
+					$parent = ['name' => 'CHEESA Plugin', 'submenu' => []];
+					$new = []; $placed = false;
+					foreach ($menu as $k => $v) { $new[$k] = $v; if ($k === 'announcements') { $new['cheesaPlugin'] = $parent; $placed = true; } }
+					if (!$placed) $new['cheesaPlugin'] = $parent;
+					$menu = $new;
+				}
+				if (!isset($menu['cheesaPlugin']['submenu']) || !is_array($menu['cheesaPlugin']['submenu'])) $menu['cheesaPlugin']['submenu'] = [];
 				$menu['cheesaPlugin']['submenu']['editorCertManage'] = ['name' => 'Editor Certificates', 'url' => $this->pageUrl($request), 'isCurrent' => $cur && $request->getRequestedOp() !== 'mine'];
 			}
-			$menu['cheesaPlugin']['submenu']['editorCertMine'] = ['name' => 'My Editor Certificate', 'url' => $this->pageUrl($request, 'mine'), 'isCurrent' => $cur && $request->getRequestedOp() === 'mine'];
+
+			// (2) "My Editor Certificate" -> nav atas, tepat di bawah "My Certificates" (plugin reviewer).
+			$mineItem = ['name' => 'My Editor Certificate', 'url' => $this->pageUrl($request, 'mine'), 'isCurrent' => $cur && $request->getRequestedOp() === 'mine'];
+			$new = []; $placed = false;
+			foreach ($menu as $k => $v) {
+				$new[$k] = $v;
+				if (!$placed && $k !== 'editorCertMine' && is_array($v) && isset($v['name']) && $v['name'] === 'My Certificates') { $new['editorCertMine'] = $mineItem; $placed = true; }
+			}
+			if (!$placed) {
+				// fallback: tepat setelah "Submissions"
+				$new = []; foreach ($menu as $k => $v) { $new[$k] = $v; if (!$placed && $k === 'submissions') { $new['editorCertMine'] = $mineItem; $placed = true; } }
+				if (!$placed) $new['editorCertMine'] = $mineItem;
+			}
+			$menu = $new;
 			$tm->setState(['menu' => $menu]);
 		} catch (\Throwable $e) {
 			error_log('cheesaEditorCertificate menu: ' . $e->getMessage());

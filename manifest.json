@@ -30,10 +30,10 @@
         "cheesaEditorCertificate": {
             "category": "generic",
             "label": "Cheesa Editor Certificate",
-            "version": "1.1.1.0",
-            "file": "cheesaEditorCertificate-1.1.1.0.tar.gz",
-            "sha256": "7040cf9a839e2662dfbc076285f577c01b30980925ca239f6cfdaeb56aa33bc9",
-            "size": 13450,
+            "version": "1.1.2.0",
+            "file": "cheesaEditorCertificate-1.1.2.0.tar.gz",
+            "sha256": "99d357cc899b310b218f6d34807103e1517a29e4037551adfc9f06f0f656ff2e",
+            "size": 13636,
             "released": "2026-12-01"
         },
         "cheesaEditorialPick": {
@@ -102,11 +102,11 @@
         "cheesaUserManager": {
             "category": "generic",
             "label": "Cheesa User Manager",
-            "version": "1.14.0.0",
-            "file": "cheesaUserManager-1.14.0.0.tar.gz",
-            "sha256": "0bb5c349d2d143e1f73ef61314b48fd4d410973cc5e119fb46a3a9f4e00ac259",
-            "size": 27213,
-            "released": "2026-11-30"
+            "version": "1.15.0.0",
+            "file": "cheesaUserManager-1.15.0.0.tar.gz",
+            "sha256": "57879e452c1fffc8944c32e2f77cc6668a48392ed36d8656a2e4f27c3ddec98b",
+            "size": 27317,
+            "released": "2026-12-01"
         },
         "countryStats": {
             "category": "generic",
@@ -163,5 +163,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-12-01T21:54:23+00:00"
+    "generated": "2026-12-01T22:06:07+00:00"
 }
