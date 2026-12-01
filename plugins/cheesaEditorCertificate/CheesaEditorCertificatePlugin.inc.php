@@ -19,7 +19,8 @@ class CheesaEditorCertificatePlugin extends GenericPlugin {
 		$success = parent::register($category, $path, $mainContextId);
 		if ($success && $this->getEnabled($mainContextId)) {
 			HookRegistry::register('LoadHandler', [$this, 'loadPageHandler']);
-			HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addBackendMenu']);
+			// jalankan paling akhir agar menu plugin lain (mis. "My Certificates" reviewer) sudah ada
+			HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addBackendMenu'], defined('HOOK_SEQUENCE_LAST') ? HOOK_SEQUENCE_LAST : 0x300);
 		}
 		return $success;
 	}
@@ -97,7 +98,7 @@ class CheesaEditorCertificatePlugin extends GenericPlugin {
 			$new = []; $placed = false;
 			foreach ($menu as $k => $v) {
 				$new[$k] = $v;
-				if (!$placed && $k !== 'editorCertMine' && is_array($v) && isset($v['name']) && $v['name'] === 'My Certificates') { $new['editorCertMine'] = $mineItem; $placed = true; }
+				if (!$placed && $k !== 'editorCertMine' && is_array($v) && isset($v['name']) && strcasecmp(trim((string) $v['name']), 'My Certificates') === 0) { $new['editorCertMine'] = $mineItem; $placed = true; }
 			}
 			if (!$placed) {
 				// fallback: tepat setelah "Submissions"
