@@ -21,6 +21,8 @@ class CheesaEditorCertificatePlugin extends GenericPlugin {
 			HookRegistry::register('LoadHandler', [$this, 'loadPageHandler']);
 			// jalankan paling akhir agar menu plugin lain (mis. "My Certificates" reviewer) sudah ada
 			HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addBackendMenu'], defined('HOOK_SEQUENCE_LAST') ? HOOK_SEQUENCE_LAST : 0x300);
+			// tata ulang posisi saat display (fase paling akhir) — plugin reviewer memakai hook ini juga
+			HookRegistry::register('TemplateManager::display', [$this, 'reorderMenu'], defined('HOOK_SEQUENCE_LAST') ? HOOK_SEQUENCE_LAST : 0x300);
 		}
 		return $success;
 	}
@@ -112,6 +114,39 @@ class CheesaEditorCertificatePlugin extends GenericPlugin {
 			$tm->setState(['menu' => $menu]);
 		} catch (\Throwable $e) {
 			error_log('cheesaEditorCertificate menu: ' . $e->getMessage());
+		}
+		return false;
+	}
+
+	/**
+	 * Tata ulang posisi "My Editor Certificate" di fase display (paling akhir),
+	 * agar menang atas plugin lain yang juga memakai hook display.
+	 * Target: tepat sebelum "Issues" (sehingga jatuh di bawah "My Certificates").
+	 */
+	public function reorderMenu($hookName, $args) {
+		try {
+			$tm = $args[0];
+			if (!is_object($tm) || !method_exists($tm, 'getState')) return false;
+			$menu = $tm->getState('menu');
+			if (!is_array($menu) || !isset($menu['editorCertMine'])) return false;
+
+			// Pisahkan ke dalam kelompok, lalu susun ulang:
+			// Submissions -> Issues -> Announcements -> (semua sertifikat) -> sisanya.
+			$subs = []; $iss = []; $ann = []; $pay = []; $certs = []; $mine = []; $rest = [];
+			foreach ($menu as $k => $v) {
+				$name = (is_array($v) && isset($v['name'])) ? strtolower(trim((string) $v['name'])) : '';
+				if ($k === 'submissions' || $name === 'submissions') $subs[$k] = $v;
+				elseif ($k === 'issues' || $name === 'issues') $iss[$k] = $v;
+				elseif ($k === 'announcements' || $name === 'announcements') $ann[$k] = $v;
+				elseif ($k === 'payments' || $name === 'payments') $pay[$k] = $v;
+				elseif ($k === 'editorCertMine') $mine[$k] = $v;
+				elseif (strpos($name, 'certificate') !== false) $certs[$k] = $v; // Review/My Certificates
+				else $rest[$k] = $v;
+			}
+			$new = $subs + $iss + $ann + $pay + $certs + $mine + $rest;
+			$tm->setState(['menu' => $new]);
+		} catch (\Throwable $e) {
+			error_log('cheesaEditorCertificate reorderMenu: ' . $e->getMessage());
 		}
 		return false;
 	}

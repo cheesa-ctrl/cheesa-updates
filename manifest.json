@@ -30,10 +30,10 @@
         "cheesaEditorCertificate": {
             "category": "generic",
             "label": "Cheesa Editor Certificate",
-            "version": "1.1.4.0",
-            "file": "cheesaEditorCertificate-1.1.4.0.tar.gz",
-            "sha256": "c31f762d769ada551e7fed1480045d607a067482076d8154345cb6edae3ce48b",
-            "size": 13824,
+            "version": "1.1.7.0",
+            "file": "cheesaEditorCertificate-1.1.7.0.tar.gz",
+            "sha256": "b989f2752173e7810dfcf68268c9b6095f4d13076bc3781f2616fe6f5c7b1280",
+            "size": 14216,
             "released": "2026-12-01"
         },
         "cheesaEditorialPick": {
@@ -163,5 +163,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-12-01T22:24:06+00:00"
+    "generated": "2026-12-01T22:33:11+00:00"
 }
