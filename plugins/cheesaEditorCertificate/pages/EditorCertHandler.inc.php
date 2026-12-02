@@ -41,8 +41,8 @@ class EditorCertHandler extends Handler {
 	}
 
 	public function authorize($request, &$args, $roleAssignments) {
-		// "verify" bersifat publik (tanpa login) — lewati semua kebijakan.
-		if ($request->getRequestedOp() === 'verify') {
+		// "verify" & "menu" bersifat publik (tanpa login) — lewati semua kebijakan.
+		if (in_array($request->getRequestedOp(), ['verify', 'menu'], true)) {
 			return true;
 		}
 		import('lib.pkp.classes.security.authorization.ContextAccessPolicy');
@@ -341,7 +341,7 @@ class EditorCertHandler extends Handler {
 		try {
 			if (!$request->checkCSRF()) throw new Exception('Permintaan tidak sah.');
 			if (!$plugin->isApprover($request)) throw new Exception('Hanya editor utama yang bisa mengubah pengaturan.');
-			foreach (['sigName', 'sigNidn', 'sigJabatan', 'kota', 'numFormat', 'logoUrl', 'signatureUrl', 'kop', 'certTitle', 'certIntro', 'certBody', 'timezone'] as $k) {
+			foreach (['sigName', 'sigNidn', 'sigJabatan', 'kota', 'numFormat', 'logoUrl', 'signatureUrl', 'kop', 'certTitle', 'certIntro', 'certBody', 'timezone', 'reviewerVerifyUrl'] as $k) {
 				$plugin->updateSetting($cid, $k, (string) $request->getUserVar($k), 'string');
 			}
 			// unggah gambar (logo & tanda tangan) -> simpan ke public files jurnal
@@ -382,6 +382,7 @@ class EditorCertHandler extends Handler {
 			'ecCertTitle' => $c->conf($cid, 'certTitle', 'CERTIFICATE OF APPRECIATION'),
 			'ecCertIntro' => $c->conf($cid, 'certIntro', 'This certificate is proudly presented to'),
 			'ecCertBody' => $c->conf($cid, 'certBody', 'in sincere appreciation and acknowledgment of the valuable contribution and dedication as {role} for the article entitled'),
+			'ecReviewerVerifyUrl' => $c->conf($cid, 'reviewerVerifyUrl', ''),
 		];
 	}
 
@@ -469,6 +470,27 @@ class EditorCertHandler extends Handler {
 		}
 		$tm->assign('docKopLines', $kopLines);
 		return $tm->display($plugin->getTemplateResource('doc.tpl'));
+	}
+
+	/* ------------------------------------------------------------------ halaman hub (publik) */
+
+	public function menu($args, $request) {
+		$plugin = self::$plugin;
+		$tm = TemplateManager::getManager($request);
+		$cid = $this->cid($request);
+		$context = $request->getContext();
+		$d = $request->getDispatcher();
+
+		$reviewerUrl = (string) $plugin->conf($cid, 'reviewerVerifyUrl', '');
+		if ($reviewerUrl === '') $reviewerUrl = $d->url($request, ROUTE_PAGE, null, 'certificate', 'verify');
+		$editorUrl = $d->url($request, ROUTE_PAGE, null, CheesaEditorCertificatePlugin::PAGE, 'verify');
+
+		$tm->assign([
+			'ecJournal' => $context ? $context->getLocalizedName() : '',
+			'ecReviewerUrl' => $reviewerUrl,
+			'ecEditorUrl' => $editorUrl,
+		]);
+		return $tm->display($plugin->getTemplateResource('hub.tpl'));
 	}
 
 	/* ------------------------------------------------------------------ verifikasi publik */

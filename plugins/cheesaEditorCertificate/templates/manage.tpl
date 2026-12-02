@@ -107,6 +107,7 @@
 				<div class="fld" style="border-top:1px solid var(--line);padding-top:12px"><label>Certificate of Appreciation — judul (editor luar negeri)</label><input name="certTitle" value="{$ecCertTitle|escape}"></div>
 				<div class="fld"><label>Kalimat pembuka sertifikat</label><input name="certIntro" value="{$ecCertIntro|escape}"></div>
 				<div class="fld"><label>Kalimat isi sertifikat (gunakan {ldelim}role{rdelim} untuk peran)</label><input name="certBody" value="{$ecCertBody|escape}"></div>
+				<div class="fld" style="border-top:1px solid var(--line);padding-top:12px"><label>URL verify reviewer (untuk halaman menu <code>…/cheesaeditorcert/menu</code>; kosongkan = otomatis)</label><input name="reviewerVerifyUrl" value="{$ecReviewerVerifyUrl|escape}" placeholder="https://…/cheesa/certificate/verify"></div>
 
 				<p class="muted" style="font-size:12px;margin:.2rem 0 .8rem">Placeholder nomor: <code>{ldelim}articleId{rdelim}</code> (ID artikel), <code>{ldelim}seq{rdelim}</code> (urutan editor), <code>{ldelim}year{rdelim}</code>, <code>{ldelim}userId{rdelim}</code>.</p>
 				<button class="btn" type="submit">Simpan pengaturan</button>
