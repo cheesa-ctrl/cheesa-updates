@@ -518,6 +518,9 @@ class EditorCertHandler extends Handler {
 			'ecResult' => $result,
 			'ecSubmitted' => $code !== '',
 			'ecVerifyUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, CheesaEditorCertificatePlugin::PAGE, 'verify'),
+			'ecCapA' => $capA = random_int(2, 9),
+			'ecCapB' => $capB = random_int(2, 9),
+			'ecCapSum' => $capA + $capB,
 		]);
 		return $tm->display($plugin->getTemplateResource('verify.tpl'));
 	}

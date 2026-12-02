@@ -1,67 +1,84 @@
 {**
  * plugins/generic/cheesaEditorCertificate/templates/verify.tpl
- * Halaman verifikasi publik (tanpa login).
+ * Halaman verifikasi publik — ditampilkan di dalam tema jurnal (frontend).
  *}
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verifikasi Dokumen Editor — {$ecJournal|escape}</title>
-{literal}
-<style>
-	:root { --navy:#030271; --navy-2:#1b1a8f; --accent:#ed991f; --ok:#1f8a4c; --red:#c62828; --line:#e4e7f0; --muted:#5e6580; --ink:#1d2140; }
-	*{box-sizing:border-box;} html,body{margin:0;}
-	body{min-height:100vh;background:#eef0f7;color:var(--ink);font:15px/1.6 "Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;}
-	.card{background:#fff;border:1px solid var(--line);border-radius:14px;max-width:620px;width:100%;overflow:hidden;box-shadow:0 6px 24px rgba(3,2,113,.08);}
-	.hd{padding:18px 22px;color:#fff;background:linear-gradient(135deg,var(--navy),var(--navy-2));display:flex;align-items:center;gap:12px;}
-	.hd .logo{width:40px;height:40px;border-radius:10px;background:var(--accent);display:grid;place-items:center;font-weight:800;}
-	.hd h1{margin:0;font-size:17px;} .hd p{margin:2px 0 0;font-size:12px;color:rgba(255,255,255,.8);}
-	.bd{padding:22px;}
-	form{display:flex;gap:8px;margin:0 0 6px;flex-wrap:wrap;}
-	input{flex:1;min-width:180px;font:inherit;padding:10px 12px;border:1px solid #cdd1e1;border-radius:9px;letter-spacing:1px;text-transform:uppercase;}
-	button{padding:10px 18px;border:0;border-radius:9px;background:var(--navy);color:#fff;font-weight:700;cursor:pointer;}
-	.res{margin-top:18px;border-radius:12px;padding:16px 18px;}
-	.res.ok{background:#ecf8f1;border:1px solid #b9e4cb;}
-	.res.no{background:#fdecec;border:1px solid #f3c0c0;color:#7f1d1d;}
-	.res h2{margin:0 0 10px;font-size:16px;}
-	.res.ok h2{color:var(--ok);}
-	table{width:100%;border-collapse:collapse;font-size:14px;}
-	td{padding:5px 0;vertical-align:top;} td.k{width:120px;color:var(--muted);}
-	.muted{color:var(--muted);font-size:13px;}
-	.badge{display:inline-block;background:var(--ok);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:6px;}
-</style>
-{/literal}
-</head>
-<body>
-<div class="card">
-	<div class="hd"><div class="logo">C</div><div><h1>Verifikasi Dokumen Editor</h1><p>{$ecJournal|escape}</p></div></div>
-	<div class="bd">
-		<form method="get" action="{$ecVerifyUrl|escape}">
-			<input type="text" name="code" value="{$ecCode|escape}" placeholder="Masukkan kode verifikasi" autocomplete="off" autocapitalize="characters">
-			<button type="submit">Verifikasi</button>
-		</form>
-		<p class="muted">Masukkan kode yang tertera di bagian bawah Surat Tugas / Certificate.</p>
+{include file="frontend/components/header.tpl" pageTitleTranslated="Verify Editor Certificate"}
+
+<div class="page page_verify_editor">
+	<div class="container">
+		<h1>Verify Editor Certificate</h1>
+		<p>Enter the code printed on an editor's Surat Tugas / Certificate to check that it is authentic.</p>
 
 		{if $ecSubmitted}
 			{if $ecResult}
-				<div class="res ok">
-					<h2>✓ Dokumen sah <span class="badge">VALID</span></h2>
-					<table>
-						<tr><td class="k">Jenis</td><td>{$ecResult.docType|escape}</td></tr>
-						<tr><td class="k">Nomor</td><td>{$ecResult.no|escape}</td></tr>
-						<tr><td class="k">Nama</td><td><b>{$ecResult.name|escape}</b></td></tr>
-						<tr><td class="k">Instansi</td><td>{$ecResult.instansi|escape}</td></tr>
-						<tr><td class="k">Peran</td><td>{$ecResult.role|escape}</td></tr>
-						<tr><td class="k">Artikel</td><td>{$ecResult.title|escape}</td></tr>
-						<tr><td class="k">Tanggal</td><td>{$ecResult.date|escape}</td></tr>
+				<div class="cec-result cec-ok">
+					<h2>&#10003; This document is valid</h2>
+					<table class="cec-table">
+						<tr><td class="cec-k">Document type</td><td>{$ecResult.docType|escape}</td></tr>
+						<tr><td class="cec-k">Certificate code</td><td>{$ecCode|escape}</td></tr>
+						<tr><td class="cec-k">Number</td><td>{$ecResult.no|escape}</td></tr>
+						<tr><td class="cec-k">Name</td><td><strong>{$ecResult.name|escape}</strong></td></tr>
+						<tr><td class="cec-k">Affiliation</td><td>{$ecResult.instansi|escape}</td></tr>
+						<tr><td class="cec-k">Role</td><td>{$ecResult.role|escape}</td></tr>
+						<tr><td class="cec-k">Journal</td><td>{$ecJournal|escape}</td></tr>
+						<tr><td class="cec-k">Article</td><td>{$ecResult.title|escape}</td></tr>
+						<tr><td class="cec-k">Date</td><td>{$ecResult.date|escape}</td></tr>
 					</table>
 				</div>
 			{else}
-				<div class="res no"><h2>✗ Tidak ditemukan</h2><p style="margin:0">Kode <b>{$ecCode|escape}</b> tidak cocok dengan dokumen mana pun di jurnal ini. Periksa kembali kodenya.</p></div>
+				<div class="cec-result cec-no">
+					<h2>&#10007; Not found</h2>
+					<p>The code <strong>{$ecCode|escape}</strong> does not match any document in this journal. Please check the code.</p>
+				</div>
 			{/if}
 		{/if}
+
+		<form method="get" action="{$ecVerifyUrl|escape}" id="cecVerifyForm">
+			<div class="cec-field">
+				<label for="code">Certificate code</label>
+				<input type="text" id="code" name="code" value="{$ecCode|escape}" class="form-control" placeholder="EC-2026-XXXX-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase">
+			</div>
+			<div class="cec-field">
+				<label for="cecCaptcha">Security question: how much is {$ecCapA} + {$ecCapB}?</label>
+				<input type="text" id="cecCaptcha" class="form-control" inputmode="numeric" autocomplete="off" data-sum="{$ecCapSum}" style="max-width:120px">
+			</div>
+			<button type="submit" class="btn btn-primary">Verify</button>
+		</form>
 	</div>
 </div>
-</body>
-</html>
+
+{literal}
+<style>
+	.page_verify_editor .container { max-width: 760px; }
+	.page_verify_editor h1 { margin-bottom: .3em; }
+	.cec-field { margin: 0 0 16px; }
+	.cec-field label { display: block; font-weight: 700; margin: 0 0 6px; }
+	.cec-field .form-control { max-width: 460px; }
+	.cec-result { border-radius: 8px; padding: 18px 20px; margin: 18px 0 24px; }
+	.cec-result h2 { margin: 0 0 12px; font-size: 20px; }
+	.cec-ok { background: #ecf8f1; border: 1px solid #b9e4cb; }
+	.cec-ok h2 { color: #1f8a4c; }
+	.cec-no { background: #fdecec; border: 1px solid #f3c0c0; }
+	.cec-no h2 { color: #c62828; }
+	.cec-table { width: 100%; border-collapse: collapse; }
+	.cec-table td { padding: 6px 0; vertical-align: top; border-bottom: 1px solid rgba(0,0,0,.06); }
+	.cec-table td.cec-k { width: 160px; color: #5e6580; }
+</style>
+<script>
+(function(){
+	var f = document.getElementById('cecVerifyForm'); if (!f) return;
+	f.addEventListener('submit', function(e){
+		var cap = document.getElementById('cecCaptcha');
+		var code = document.getElementById('code');
+		if (code) code.value = code.value.trim().toUpperCase();
+		if (cap && parseInt(cap.value, 10) !== parseInt(cap.getAttribute('data-sum'), 10)) {
+			e.preventDefault();
+			alert('Security answer is incorrect. Please try again.');
+			cap.focus();
+		}
+	});
+})();
+</script>
+{/literal}
+
+{include file="frontend/components/footer.tpl"}
