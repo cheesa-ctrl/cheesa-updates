@@ -425,11 +425,12 @@ class EditorCertHandler extends Handler {
 		$no = $ap['no'] ?? $this->makeNumber($cid, $sid, $uid); // pratinjau bila belum approve (hanya approver)
 		$ts = isset($ap['ts']) ? (int) $ap['ts'] : time();
 
-		// kode verifikasi (lengkapi untuk persetujuan lama yang belum punya)
+		// kode verifikasi: buat/upgrade ke format EC-<tahun>-XXXX-XXXX-XXXX
+		// (persetujuan lama berformat heksadesimal otomatis diperbarui).
 		$code = '';
 		if ($ap) {
 			$code = (string) ($ap['code'] ?? '');
-			if ($code === '') {
+			if ($code === '' || strpos($code, 'EC-') !== 0) {
 				$code = $this->makeCode();
 				$ap['code'] = $code;
 				$plugin->setApproval($cid, $sid, $uid, $ap);
@@ -521,6 +522,7 @@ class EditorCertHandler extends Handler {
 			'ecCapA' => $capA = random_int(2, 9),
 			'ecCapB' => $capB = random_int(2, 9),
 			'ecCapSum' => $capA + $capB,
+			'ecYear' => date('Y'),
 		]);
 		return $tm->display($plugin->getTemplateResource('verify.tpl'));
 	}

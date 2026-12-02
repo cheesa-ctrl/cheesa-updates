@@ -36,7 +36,7 @@
 		<form method="get" action="{$ecVerifyUrl|escape}" id="cecVerifyForm">
 			<div class="cec-field">
 				<label for="code">Certificate code</label>
-				<input type="text" id="code" name="code" value="{$ecCode|escape}" class="form-control" placeholder="EC-2026-XXXX-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase">
+				<input type="text" id="code" name="code" value="{$ecCode|escape}" class="form-control" size="24" placeholder="EC-{$ecYear}-XXXX-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase;max-width:360px;letter-spacing:.5px">
 			</div>
 			<div class="cec-field">
 				<label for="cecCaptcha">Security question: how much is {$ecCapA} + {$ecCapB}?</label>
