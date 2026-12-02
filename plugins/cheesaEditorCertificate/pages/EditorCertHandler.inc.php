@@ -475,10 +475,11 @@ class EditorCertHandler extends Handler {
 	public function verify($args, $request) {
 		$plugin = self::$plugin;
 		$tm = TemplateManager::getManager($request);
-		$this->setupTemplate($request);
+		// CATATAN: jangan panggil setupTemplate() di sini — halaman publik tanpa login.
 		$cid = $this->cid($request);
 		$context = $request->getContext();
 		$this->tzName = (string) $plugin->conf($cid, 'timezone', 'Asia/Jakarta');
+		$primaryLocale = $context ? $context->getPrimaryLocale() : AppLocale::getLocale();
 		$code = strtoupper(trim((string) $request->getUserVar('code')));
 		$code = preg_replace('/\s+/', '', $code);
 
@@ -496,7 +497,7 @@ class EditorCertHandler extends Handler {
 					->where('ug.context_id', $cid)->whereIn('ug.role_id', [self::R_EDITOR, self::R_SECTION])
 					->orderByRaw("CASE WHEN ug.role_id = " . self::R_EDITOR . " THEN 0 ELSE 1 END")
 					->value('ug.role_id');
-				$titles = $this->titles([$sid], $context->getPrimaryLocale());
+				$titles = $this->titles([$sid], $primaryLocale);
 				$result = [
 					'valid' => true,
 					'no' => $ap['no'] ?? '',
