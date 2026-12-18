@@ -167,16 +167,25 @@ class FullTextHandler extends Handler {
 		$r = ($active || $preview) ? $plugin->renderGenerated($request, $cid, $sid) : null;
 
 		if (!$r) {
-			$tm->assign(['ftNotFound' => true, 'ftJournal' => $context ? $context->getLocalizedName() : '']);
+			$tm->assign(['ftNotFound' => true, 'ftJournal' => $context ? $context->getLocalizedName() : '', 'ftBaseUrl' => $request->getBaseUrl()]);
 			return $tm->display($plugin->getTemplateResource('read.tpl'));
 		}
-		$plugin->addAssetsPublic($request);
 		$articleUrl = $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'article', 'view', [$sid]);
+		$stats = [];
+		if (!empty($r['figures'])) $stats[] = $r['figures'] . ' figure' . ($r['figures'] > 1 ? 's' : '');
+		if (!empty($r['tables'])) $stats[] = $r['tables'] . ' table' . ($r['tables'] > 1 ? 's' : '');
+		if (!empty($r['refs'])) $stats[] = $r['refs'] . ' reference' . ($r['refs'] > 1 ? 's' : '');
+		$pluginBase = $request->getBaseUrl() . '/' . $plugin->getPluginPath();
 		$tm->assign([
 			'ftJournal' => $context ? $context->getLocalizedName() : '',
 			'ftTitle' => $this->titleOf($sid, $primary),
-			'ftHtml' => $plugin->wrapPublic($r, null),
+			'ftContent' => $r['html'],
+			'ftToc' => $r['toc'],
+			'ftHasTex' => !empty($r['hasTex']),
+			'ftStats' => implode(' · ', $stats),
+			'ftCssUrl' => $pluginBase . '/css/fulltext.css',
 			'ftArticleUrl' => $articleUrl,
+			'ftBaseUrl' => $request->getBaseUrl(),
 			'ftPreview' => $preview && !$active,
 		]);
 		return $tm->display($plugin->getTemplateResource('read.tpl'));

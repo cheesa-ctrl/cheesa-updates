@@ -175,9 +175,16 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$request = $args[0];
 		$publication = $args[3] ?? null;
 		$article = $args[2] ?? null;
-		if ($publication && $this->xmlGalley($publication)) { $this->addAssets($request); return false; }
+		if ($publication && $this->xmlGalley($publication)) {
+			$this->addAssets($request);
+			$this->injectSidebarButton($request, '#cft-fulltext');
+			return false;
+		}
 		$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
-		if ($cid && $article && $this->genActive($cid, $article->getId())) $this->addAssets($request);
+		if ($cid && $article && $this->genActive($cid, $article->getId())) {
+			$this->addAssets($request);
+			$this->injectSidebarButton($request, $this->genPageUrl($request, 'read', [$article->getId()]));
+		}
 		return false;
 	}
 
@@ -324,6 +331,32 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$base = $request->getBaseUrl() . '/' . $this->getPluginPath();
 		$tm->addStyleSheet('cheesaFullText', $base . '/css/fulltext.css' . (preg_match('#<release>\\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $vm) ? '?v=' . $vm[1] : ''), ['contexts' => 'frontend', 'priority' => defined('STYLE_SEQUENCE_LAST') ? STYLE_SEQUENCE_LAST : 15]);
 		$tm->addJavaScript('cheesaFullText', $base . '/js/fulltext.js' . (preg_match('#<release>\\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $vm) ? '?v=' . $vm[1] : ''), ['contexts' => 'frontend', 'priority' => defined('STYLE_SEQUENCE_LAST') ? STYLE_SEQUENCE_LAST : 15]);
+	}
+
+	/**
+	 * Sisipkan tombol "Read Full Text" di sidebar artikel, tepat di bawah tombol Download PDF.
+	 * Memakai JS karena tema jurnal ini kustom (tidak selalu memanggil hook template sidebar).
+	 */
+	private function injectSidebarButton($request, $url) {
+		$tm = TemplateManager::getManager($request);
+		$u = htmlspecialchars($url, ENT_QUOTES);
+		$js = '<script>(function(){'
+			. 'var URL=' . json_encode($url) . ';'
+			. 'function findPdf(){var as=document.querySelectorAll("a");for(var i=0;i<as.length;i++){var a=as[i];var t=(a.textContent||"").replace(/\s+/g," ").trim().toLowerCase();if(t.indexOf("download pdf")>-1)return a;}'
+			. 'for(var j=0;j<as.length;j++){var b=as[j];var tb=(b.textContent||"").toLowerCase();if(tb.indexOf("pdf")>-1&&/\/article\/view\//.test(b.href||""))return b;}return null;}'
+			. 'function ins(){if(document.getElementById("cft-sidebar-btn"))return true;var pdf=findPdf();if(!pdf)return false;'
+			. 'var btn=document.createElement("a");btn.id="cft-sidebar-btn";btn.href=URL;btn.setAttribute("data-cft","1");'
+			. 'btn.innerHTML="\u{1F4D6}&nbsp;Read Full Text";'
+			. 'if(pdf.className)btn.className=pdf.className;'
+			. 'btn.style.marginTop=getComputedStyle(pdf).marginTop||"8px";btn.style.display=pdf.style.display||getComputedStyle(pdf).display;'
+			. 'var ref=pdf;if(pdf.parentNode&&pdf.parentNode.children.length===1&&pdf.parentNode!==document.body){ref=pdf.parentNode;}'
+			. 'var holder=ref.parentNode;if(!holder)return true;'
+			. 'if(ref===pdf.parentNode){var wrap=ref.cloneNode(false);wrap.removeAttribute("id");wrap.appendChild(btn);holder.insertBefore(wrap,ref.nextSibling);}'
+			. 'else{holder.insertBefore(btn,ref.nextSibling);}return true;}'
+			. 'function run(){if(ins())return;var n=0,t=setInterval(function(){n++;if(ins()||n>20)clearInterval(t);},300);}'
+			. 'if(document.readyState!=="loading")run();else document.addEventListener("DOMContentLoaded",run);'
+			. '})();</script>';
+		$tm->addHeader('cheesaFtSidebarBtn', $js, ['contexts' => 'frontend']);
 	}
 
 	private function pdfUrl($request, $article, $publication) {
