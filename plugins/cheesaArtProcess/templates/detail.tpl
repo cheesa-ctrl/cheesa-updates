@@ -13,8 +13,8 @@
 		{else}
 			<div class="ap-head">
 				<span class="ap-head-id">#{$apId}</span>
-				<h1>{$apTitle|escape}</h1>
-				{if $apIssue}<p class="ap-issue-line">Published in {$apIssue|escape}</p>{/if}
+				<h1>{if $apArticleUrl}<a class="ap-title-link" href="{$apArticleUrl|escape}">{$apTitle|escape}</a>{else}{$apTitle|escape}{/if}</h1>
+				{if $apIssue}<p class="ap-issue-line">Published in {if $apIssueUrl}<a href="{$apIssueUrl|escape}">{$apIssue|escape}</a>{else}{$apIssue|escape}{/if}</p>{/if}
 			</div>
 
 			{if $apDeclined}<div class="ap-note ap-note-no">This submission was declined.</div>{/if}
@@ -22,17 +22,17 @@
 
 			<div class="ap-card">
 				<div class="ap-card-h">Progress</div>
-				<ol class="ap-steps">
+				<div class="ap-steps">
 					{foreach from=$apSteps item=s name=st}
-						<li class="ap-step ap-{$s.state}{if $smarty.foreach.st.last} ap-last{/if}">
+						<div class="ap-step ap-{$s.state}{if $smarty.foreach.st.last} ap-last{/if}">
 							<span class="ap-dot">{if $s.state == 'done'}&#10003;{elseif $s.state == 'declined'}&#10007;{else}{$s.num}{/if}</span>
 							<span class="ap-body">
 								<span class="ap-label">{$s.label|escape}</span>
 								{if $s.detail}<span class="ap-detail">{$s.detail|escape}</span>{/if}
 							</span>
-						</li>
+						</div>
 					{/foreach}
-				</ol>
+				</div>
 			</div>
 		{/if}
 	</div>
@@ -45,7 +45,10 @@
 	.ap-head { margin: 0 0 16px; }
 	.ap-head-id { display: inline-block; background: #030271; color: #fff; border-radius: 6px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
 	.ap-head h1 { margin: 8px 0 0; font-size: 22px; line-height: 1.3; }
+	.ap-title-link { color: inherit; text-decoration: none; }
+	.ap-title-link:hover { text-decoration: underline; }
 	.ap-issue-line { margin: 6px 0 0; color: #5e6580; font-size: 14px; font-weight: 600; }
+	.ap-issue-line a { color: #030271; }
 	.ap-note { border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 14px; }
 	.ap-note-ok { background: #ecf8f1; border: 1px solid #b9e4cb; color: #14532d; }
 	.ap-note-no { background: #fdecec; border: 1px solid #f3c0c0; color: #7f1d1d; }

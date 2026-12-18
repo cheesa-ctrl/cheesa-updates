@@ -85,7 +85,7 @@ class ArtProcessHandler extends Handler {
 		return $out;
 	}
 
-	/** Label terbitan "Vol. X No. Y (Year)" per submission (hanya yang punya issue). */
+	/** Info terbitan per submission: sid => ['label'=>'Vol. X No. Y (Year)', 'id'=>issueId]. */
 	private function issueLabels(array $ids) {
 		if (!$ids) return [];
 		$rows = null;
@@ -94,7 +94,7 @@ class ArtProcessHandler extends Handler {
 				->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
 				->join('issues as i', 'i.issue_id', '=', 'p.issue_id')
 				->whereIn('s.submission_id', $ids)
-				->get(['s.submission_id', 'i.volume', 'i.number', 'i.year']);
+				->get(['s.submission_id', 'i.issue_id', 'i.volume', 'i.number', 'i.year']);
 		} catch (\Throwable $e) {
 			// fallback: issueId tersimpan di publication_settings (varian OJS tertentu)
 			try {
@@ -103,7 +103,7 @@ class ArtProcessHandler extends Handler {
 					->join('issues as i', 'i.issue_id', '=', 'ps.setting_value')
 					->where('ps.setting_name', 'issueId')
 					->whereIn('s.submission_id', $ids)
-					->get(['s.submission_id', 'i.volume', 'i.number', 'i.year']);
+					->get(['s.submission_id', 'i.issue_id', 'i.volume', 'i.number', 'i.year']);
 			} catch (\Throwable $e2) { return []; }
 		}
 		$out = [];
@@ -113,7 +113,7 @@ class ArtProcessHandler extends Handler {
 			if (trim((string) $r->number) !== '') $parts[] = 'No. ' . $r->number;
 			$label = implode(' ', $parts);
 			if (trim((string) $r->year) !== '') $label .= ($label !== '' ? ' ' : '') . '(' . $r->year . ')';
-			if ($label !== '') $out[(int) $r->submission_id] = $label;
+			if ($label !== '') $out[(int) $r->submission_id] = ['label' => $label, 'id' => (int) $r->issue_id];
 		}
 		return $out;
 	}
@@ -242,6 +242,7 @@ class ArtProcessHandler extends Handler {
 		$turn = $plugin->dataMap($cid, 'turnitin');
 		$files = $plugin->dataMap($cid, 'turnitinFile');
 		$issues = $this->issueLabels($slice);
+		$d = $request->getDispatcher();
 		$rows = [];
 		if ($slice) {
 			$meta = Capsule::table('submissions')->whereIn('submission_id', $slice)
@@ -250,12 +251,15 @@ class ArtProcessHandler extends Handler {
 				$m = $meta[$sid] ?? null;
 				if (!$m) continue;
 				$pr = $this->progress($cid, $m);
+				$ii = ($pr['published'] && !empty($issues[$sid])) ? $issues[$sid] : null;
 				$rows[] = [
 					'id' => $sid,
 					'title' => $titles[$sid] ?? ('Artikel #' . $sid),
 					'label' => $pr['label'],
 					'cls' => $this->stageLabelClass($pr['label']),
-					'issue' => ($pr['published'] && !empty($issues[$sid])) ? $issues[$sid] : '',
+					'issue' => $ii ? $ii['label'] : '',
+					'issueUrl' => $ii ? $d->url($request, ROUTE_PAGE, null, 'issue', 'view', [$ii['id']]) : '',
+					'articleUrl' => $pr['published'] ? $d->url($request, ROUTE_PAGE, null, 'article', 'view', [$sid]) : '',
 					'turnitin' => !empty($turn[(string) $sid]) ? $turn[(string) $sid] : '',
 					'reportUrl' => !empty($files[(string) $sid]) ? $files[(string) $sid] : '',
 					'url' => $plugin->pageUrl($request, 'view', [$sid]),
@@ -296,6 +300,8 @@ class ArtProcessHandler extends Handler {
 		$pr = $this->progress($cid, $m);
 		$turn = $plugin->dataMap($cid, 'turnitin');
 		$files = $plugin->dataMap($cid, 'turnitinFile');
+		$il = $this->issueLabels([$sid]);
+		$ii = ($pr['published'] && !empty($il[$sid])) ? $il[$sid] : null;
 
 		$tm->assign([
 			'apJournal' => $context ? $context->getLocalizedName() : '',
@@ -308,7 +314,9 @@ class ArtProcessHandler extends Handler {
 			'apDeclined' => $pr['declined'],
 			'apTurnitin' => !empty($turn[(string) $sid]) ? $turn[(string) $sid] : '',
 			'apReportUrl' => !empty($files[(string) $sid]) ? $files[(string) $sid] : '',
-			'apIssue' => $pr['published'] ? (($il = $this->issueLabels([$sid])) ? ($il[$sid] ?? '') : '') : '',
+			'apIssue' => $ii ? $ii['label'] : '',
+			'apIssueUrl' => $ii ? $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'issue', 'view', [$ii['id']]) : '',
+			'apArticleUrl' => $pr['published'] ? $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'article', 'view', [$sid]) : '',
 			'apBaseUrl' => $plugin->pageUrl($request),
 		]);
 		return $tm->display($plugin->getTemplateResource('detail.tpl'));

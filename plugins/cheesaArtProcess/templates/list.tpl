@@ -23,7 +23,7 @@
 				{foreach from=$apRows item=r}
 					<tr>
 						<td class="ap-id"><a href="{$r.url|escape}">{$r.id}</a></td>
-						<td><a class="ap-title" href="{$r.url|escape}">{$r.title|escape}</a>{if $r.issue}<span class="ap-issue">{$r.issue|escape}</span>{/if}</td>
+						<td><a class="ap-title" href="{$r.url|escape}">{$r.title|escape}</a>{if $r.issue}<span class="ap-issue">{if $r.issueUrl}<a href="{$r.issueUrl|escape}">{$r.issue|escape}</a>{else}{$r.issue|escape}{/if}</span>{/if}</td>
 						<td><span class="ap-badge ap-{$r.cls}">{$r.label|escape}</span></td>
 						<td>{if $r.turnitin}<span class="ap-turn">{$r.turnitin|escape}%</span>{else}<span class="ap-dash">—</span>{/if}{if $r.reportUrl} <a class="ap-report" href="{$r.reportUrl|escape}" target="_blank" title="Plagiarism report">📄</a>{/if}</td>
 					</tr>
