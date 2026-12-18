@@ -29,6 +29,7 @@
 .cft-toc ol { margin: 0; padding: 0; list-style: none; columns: 2 220px; column-gap: 24px; }
 .cft-toc li { margin: 0; padding: 3px 0; break-inside: avoid; font: 500 .86rem/1.4 Inter, system-ui, sans-serif; }
 .cft-toc li.cft-toc-l3 { padding-left: 14px; font-size: .8rem; }
+.cft-toc li.cft-toc-l4 { padding-left: 28px; font-size: .78rem; }
 .cft-toc a { color: #2a2f4d !important; text-decoration: none !important; border-bottom: 1px solid transparent; }
 .cft-toc a:hover, .cft-toc a.is-active { color: var(--cft-navy) !important; border-bottom-color: var(--cft-accent); }
 .cft-toc a.is-active { font-weight: 700; }

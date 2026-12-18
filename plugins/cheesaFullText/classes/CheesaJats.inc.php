@@ -13,7 +13,7 @@
 
 class CheesaJats {
 
-	const VERSION = '1.0';
+	const VERSION = '1.1';
 	const XLINK = 'http://www.w3.org/1999/xlink';
 
 	/** @var callable|null function(string $href): ?string — URL gambar dari nama berkas di <graphic xlink:href> */
@@ -165,7 +165,7 @@ class CheesaJats {
 		$plain = trim(($label ? $label->textContent . ' ' : '') . ($title ? $title->textContent : $defaultTitle));
 		$id = $this->id($sec->getAttribute('id') ?: $this->slug($plain ?: 'section'), 'cft-');
 		$h = min(6, max(2, $level));
-		if ($plain !== '' && $h <= 3) $this->toc[] = [$id, $plain, $h];
+		if ($plain !== '' && $h <= 4) $this->toc[] = [$id, $plain, $h];
 		$head = $t !== '' ? '<h' . $h . '>' . ($label ? '<span class="cft-num">' . $this->esc(trim($label->textContent)) . '</span> ' : '') . $t . '</h' . $h . '>' : '';
 		return '<section class="' . $cls . '" id="' . $id . '">' . $head . $this->renderChildren($sec, $level + 1, ['title', 'label']) . '</section>';
 	}

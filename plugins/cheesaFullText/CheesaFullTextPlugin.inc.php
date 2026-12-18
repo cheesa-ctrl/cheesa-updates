@@ -28,6 +28,7 @@ class CheesaFullTextPlugin extends GenericPlugin {
 			HookRegistry::register('ArticleHandler::view::galley', [$this, 'onGalleyView']);
 			HookRegistry::register('LoadHandler', [$this, 'loadPageHandler']);
 			HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addBackendMenu']);
+			HookRegistry::register('TemplateManager::display', [$this, 'addCardButtons']);
 		}
 		return $success;
 	}
@@ -357,6 +358,51 @@ class CheesaFullTextPlugin extends GenericPlugin {
 			. 'if(document.readyState!=="loading")run();else document.addEventListener("DOMContentLoaded",run);'
 			. '})();</script>';
 		$tm->addHeader('cheesaFtSidebarBtn', $js, ['contexts' => 'frontend']);
+	}
+
+	/**
+	 * Tombol "Full Text" di sebelah "Download PDF" pada kartu artikel (daftar isi terbitan, beranda, arsip, pencarian).
+	 * Daftar artikel yang full text-nya aktif dikirim sekali sebagai data kecil di header, jadi tidak ada unduhan tambahan.
+	 */
+	public function addCardButtons($hookName, $args) {
+		static $done = false;
+		if ($done) return false;
+		try {
+			$request = Application::get()->getRequest();
+			$context = $request->getContext();
+			if (!$context || $request->getRequestedPage() === self::GEN_PAGE) return false;
+			$cid = (int) $context->getId();
+			$ids = [];
+			foreach ($this->genMap($cid) as $sid => $rec) if (!empty($rec['active'])) $ids[] = (int) $sid;
+			if (!$ids) return false;
+			$done = true;
+			$map = [];
+			foreach ($ids as $sid) $map[(string) $sid] = $this->genPageUrl($request, 'read', [$sid]);
+			// artikel yang memakai URL path khusus (mis. /article/view/judul-artikel)
+			try {
+				$rows = \Illuminate\Database\Capsule\Manager::table('publications')->whereIn('submission_id', $ids)
+					->whereNotNull('url_path')->where('url_path', '!=', '')->get(['submission_id', 'url_path']);
+				foreach ($rows as $r) $map[(string) $r->url_path] = $map[(string) $r->submission_id];
+			} catch (\Throwable $e) {}
+
+			$js = '<style>.galleys_links .obj_galley_link.cft-card-ft::before{content:none!important;display:none!important}'
+				. '.galleys_links .obj_galley_link.cft-card-ft{display:inline-flex;align-items:center;gap:6px}'
+				. '.galleys_links .obj_galley_link.cft-card-ft svg{width:14px;height:14px;flex:none}'
+				. '.galleys_links:has(.cft-card-ft){display:flex;flex-wrap:wrap;gap:8px}.galleys_links:has(.cft-card-ft) li{margin:0}</style>'
+				. '<script>(function(){var M=' . json_encode($map, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . ';'
+				. 'var I=\'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 6.5C10.3 5.3 7.9 4.7 3 5v13c4.9-.3 7.3.3 9 1.5 1.7-1.2 4.1-1.8 9-1.5V5c-4.9-.3-7.3.3-9 1.5zM11 17.1c-1.6-.7-3.6-1.1-6-1.1V7c2.6 0 4.6.5 6 1.3v8.8zM19 16c-2.4 0-4.4.4-6 1.1V8.3c1.4-.8 3.4-1.3 6-1.3v9z"/></svg>\';'
+				. 'function run(){var cs=document.querySelectorAll(".obj_article_summary");for(var i=0;i<cs.length;i++){var c=cs[i];if(c.querySelector(".cft-card-ft"))continue;'
+				. 'var t=c.querySelector(".title a");if(!t)continue;var m=(t.getAttribute("href")||"").match(/\/article\/view\/([^\/?#]+)/);if(!m)continue;'
+				. 'var u=M[decodeURIComponent(m[1])];if(!u)continue;var ul=c.querySelector(".galleys_links");'
+				. 'if(!ul){ul=document.createElement("ul");ul.className="galleys_links";c.appendChild(ul);}'
+				. 'var li=document.createElement("li"),a=document.createElement("a");a.className="obj_galley_link cft-card-ft";a.href=u;'
+				. 'a.innerHTML=I+"<span>Full Text</span>";if(t.id)a.setAttribute("aria-describedby",t.id);li.appendChild(a);ul.appendChild(li);}}'
+				. 'if(document.readyState!=="loading")run();else document.addEventListener("DOMContentLoaded",run);'
+				. 'window.addEventListener("load",function(){setTimeout(run,300);});'
+				. '})();</script>';
+			TemplateManager::getManager($request)->addHeader('cheesaFtCardButtons', $js, ['contexts' => 'frontend']);
+		} catch (\Throwable $e) { error_log('cheesaFullText card buttons: ' . $e->getMessage()); }
+		return false;
 	}
 
 	private function pdfUrl($request, $article, $publication) {

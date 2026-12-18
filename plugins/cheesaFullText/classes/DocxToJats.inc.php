@@ -75,18 +75,19 @@ class DocxToJats {
 			if ($list) { $parentNow()->appendChild($list); $list = null; $listType = null; }
 		};
 
-		foreach ($this->childrenNs($body, self::W) as $node) {
+		foreach ($this->blockNodes($body) as $node) {
 			$ln = $node->localName;
 			if ($ln === 'p') {
 				$info = $this->paragraph($node);
+				if ($refList && $info['heading'] > 0 && $info['guessed'] && !$this->isBackMatterTitle($info['text'])) $info['heading'] = 0; // "1. Smith..." di daftar pustaka bukan judul
 				if ($info['heading'] > 0) {
 					$flushList();
 					$refList = null;
 					$lvl = $info['heading'];
 					while ($stack && end($stack)['level'] >= $lvl) array_pop($stack);
-					$titleText = trim($info['text']);
+					$titleText = $this->norm($info['text']);
 					if ($this->title === '' && $lvl === 1) $this->title = $titleText;
-					if (preg_match('/^(references|bibliography|daftar\s*pustaka|referensi)\b/i', $titleText)) {
+					if (preg_match('/^(?:\d+(?:\.\d+)*\.?\s+)?(references|bibliography|daftar\s*pustaka|referensi|literature\s+cited)\b/i', $titleText)) {
 						$rl = $this->out->createElement('ref-list');
 						$t = $this->out->createElement('title'); $t->appendChild($this->out->createTextNode($titleText)); $rl->appendChild($t);
 						($stack ? end($stack)['el'] : $jbody)->appendChild($rl);
@@ -95,7 +96,7 @@ class DocxToJats {
 					} else {
 						$sec = $this->out->createElement('sec');
 						$t = $this->out->createElement('title');
-						$this->appendRuns($t, $info['runs']);
+						$this->appendRuns($t, $this->normRuns($info['runs']));
 						$sec->appendChild($t);
 						($stack ? end($stack)['el'] : $jbody)->appendChild($sec);
 						$stack[] = ['level' => $lvl, 'el' => $sec];
@@ -118,7 +119,7 @@ class DocxToJats {
 					}
 					continue;
 				}
-				if ($info['list'] !== null) {
+				if ($info['list'] !== null && !$refList) {
 					$type = $info['list'];
 					if ($list && $listType !== $type) $flushList();
 					if (!$list) { $list = $this->out->createElement('list'); $list->setAttribute('list-type', $type); $listType = $type; }
@@ -132,7 +133,13 @@ class DocxToJats {
 				if (trim($info['text']) === '') continue;
 				if ($refList) {
 					$ref = $this->out->createElement('ref');
-					$mc = $this->out->createElement('mixed-citation'); $this->appendRuns($mc, $info['runs']); $ref->appendChild($mc);
+					$runs = $info['runs'];
+					// nomor rujukan yang diketik ("[1]", "1.", "1)") jadi <label>, supaya tidak dobel dengan nomor otomatis
+					if (preg_match('/^\s*(\[\d+\]|\d+[.)])\s*/u', $info['text'], $lm)) {
+						$lab = $this->out->createElement('label'); $lab->appendChild($this->out->createTextNode(trim($lm[1]))); $ref->appendChild($lab);
+						$runs = $this->dropPrefix($runs, mb_strlen($lm[0]));
+					}
+					$mc = $this->out->createElement('mixed-citation'); $this->appendRuns($mc, $runs); $ref->appendChild($mc);
 					$refList->appendChild($ref);
 				} else {
 					$p = $this->out->createElement('p'); $this->appendRuns($p, $info['runs']);
@@ -186,24 +193,162 @@ class DocxToJats {
 			}
 			// daftar via style (mis. "List Bullet"/"List Number") — penomoran ada di definisi style
 			if ($listType === null && $styleId !== '' && isset($this->styleList[$styleId])) $listType = $this->styleList[$styleId];
-		}
-		$runs = []; $text = ''; $images = [];
-		foreach ($this->childrenNs($p, self::W) as $r) {
-			if ($r->localName === 'r') {
-				$fmt = $this->runFormat($r);
-				foreach ($this->childrenNs($r, self::W) as $c) {
-					if ($c->localName === 't') { $runs[] = ['t' => $c->textContent, 'f' => $fmt]; $text .= $c->textContent; }
-					elseif ($c->localName === 'br' || $c->localName === 'cr') { $runs[] = ['br' => true]; }
-					elseif ($c->localName === 'tab') { $runs[] = ['t' => ' ', 'f' => $fmt]; $text .= ' '; }
-					elseif ($c->localName === 'drawing' || $c->localName === 'pict' || $c->localName === 'object') {
-						$img = $this->extractImage($c); if ($img) $images[] = $img;
-					}
-				}
-			} elseif ($r->localName === 'hyperlink') {
-				foreach ($r->getElementsByTagNameNS(self::W, 't') as $t) { $runs[] = ['t' => $t->textContent, 'f' => []]; $text .= $t->textContent; }
+			// tingkat kerangka (outline level) langsung di paragraf
+			if (!$heading) {
+				$ol = $this->first($pPr, 'outlineLvl');
+				$ov = $ol ? (int) $ol->getAttributeNS(self::W, 'val') : 9;
+				if ($ol && $ol->parentNode === $pPr && $ov >= 0 && $ov <= 2) $heading = $ov + 1;
 			}
 		}
-		return ['heading' => $heading, 'list' => $listType, 'runs' => $runs, 'text' => $text, 'images' => $images];
+		$runs = []; $text = ''; $images = [];
+		$this->collectRuns($p, $runs, $text, $images);
+
+		// Judul bagian yang diketik sebagai paragraf biasa ("1. Introduction", "2.1 Simulation basis", "Conclusion")
+		$guessed = false;
+		if (!$heading && !$images) {
+			$g = $this->guessHeading($text, $listType !== null);
+			if ($g) { $heading = $g; $guessed = true; $listType = null; }
+		}
+		return ['heading' => $heading, 'guessed' => $guessed, 'list' => $listType, 'runs' => $runs, 'text' => $text, 'images' => $images];
+	}
+
+	/**
+	 * Kumpulkan teks dari paragraf, termasuk yang ada di dalam content control (w:sdt — dipakai Mendeley Cite),
+	 * field sederhana (w:fldSimple — dipakai Zotero/Mendeley lama), hyperlink, tracked insertion, smartTag, customXml.
+	 * Teks yang dihapus (w:del) dan kode field (w:instrText) tidak ikut.
+	 */
+	private function collectRuns($node, array &$runs, &$text, array &$images) {
+		foreach ($node->childNodes as $c) {
+			if ($c->nodeType !== XML_ELEMENT_NODE) continue;
+			$ln = $c->localName;
+			if ($c->namespaceURI !== self::W) {
+				// mc:AlternateContent -> ambil isi mc:Choice pertama saja (Fallback biasanya salinan yang sama)
+				if ($ln === 'AlternateContent') {
+					foreach ($c->childNodes as $alt) if ($alt->nodeType === XML_ELEMENT_NODE && $alt->localName === 'Choice') { $this->collectRuns($alt, $runs, $text, $images); break; }
+				}
+				continue;
+			}
+			switch ($ln) {
+				case 'r':
+					$this->collectRun($c, $runs, $text, $images);
+					break;
+				case 'sdt':
+					$sc = $this->first($c, 'sdtContent');
+					if ($sc && $sc->parentNode === $c) $this->collectRuns($sc, $runs, $text, $images);
+					break;
+				case 'hyperlink': case 'fldSimple': case 'ins': case 'moveTo': case 'smartTag':
+				case 'customXml': case 'dir': case 'bdo': case 'sdtContent':
+					$this->collectRuns($c, $runs, $text, $images);
+					break;
+				// del, moveFrom, pPr, bookmarkStart, proofErr, dll. diabaikan
+			}
+		}
+	}
+
+	private function collectRun($r, array &$runs, &$text, array &$images) {
+		$fmt = $this->runFormat($r);
+		foreach ($r->childNodes as $c) {
+			if ($c->nodeType !== XML_ELEMENT_NODE) continue;
+			$ln = $c->localName;
+			if ($c->namespaceURI !== self::W) {
+				if ($ln === 'AlternateContent') {
+					foreach ($c->childNodes as $alt) if ($alt->nodeType === XML_ELEMENT_NODE && $alt->localName === 'Choice') {
+						foreach ($alt->getElementsByTagNameNS(self::W, 'drawing') as $d) { $img = $this->extractImage($d); if ($img) $images[] = $img; }
+						break;
+					}
+				}
+				continue;
+			}
+			if ($ln === 't') { $runs[] = ['t' => $c->textContent, 'f' => $fmt]; $text .= $c->textContent; }
+			elseif ($ln === 'br' || $ln === 'cr') { $type = $c->getAttributeNS(self::W, 'type'); if ($type !== 'page' && $type !== 'column') $runs[] = ['br' => true]; else { $runs[] = ['t' => ' ', 'f' => $fmt]; $text .= ' '; } }
+			elseif ($ln === 'tab' || $ln === 'ptab') { $runs[] = ['t' => ' ', 'f' => $fmt]; $text .= ' '; }
+			elseif ($ln === 'noBreakHyphen') { $runs[] = ['t' => '-', 'f' => $fmt]; $text .= '-'; }
+			elseif ($ln === 'sym') {
+				$ch = $c->getAttributeNS(self::W, 'char');
+				if (preg_match('/^[0-9A-Fa-f]{4}$/', $ch)) {
+					$cp = hexdec($ch); if ($cp >= 0xF000) $cp -= 0xF000; // font simbol memetakan ke area pribadi
+					if ($cp >= 0x20) { $s = mb_chr($cp, 'UTF-8'); $runs[] = ['t' => $s, 'f' => $fmt]; $text .= $s; }
+				}
+			}
+			elseif ($ln === 'drawing' || $ln === 'pict' || $ln === 'object') {
+				$img = $this->extractImage($c); if ($img) $images[] = $img;
+			}
+		}
+	}
+
+	const BACK_TITLES = '(?:abstract|abstrak|introduction|pendahuluan|methods?|methodology|materials?\s+and\s+methods?|research\s+methods?|metode(?:\s+penelitian)?|results?|results?\s+and\s+discussions?|discussions?|hasil(?:\s+dan\s+pembahasan)?|pembahasan|conclusions?|conclusions?\s+and\s+(?:recommendations?|suggestions?)|kesimpulan(?:\s+dan\s+saran)?|simpulan|penutup|acknowledge?ments?|ucapan\s+terima\s+kasih|references|bibliography|daftar\s+pustaka|referensi|literature\s+cited|appendix|appendices|lampiran|nomenclature|abbreviations?|ai\s+usage\s+statement|declaration\s+of\s+(?:competing\s+interests?|generative\s+ai.*)|conflicts?\s+of\s+interests?|competing\s+interests?|credit\s+authorship(?:\s+contribution)?\s+statement|author\s+contributions?|authors?\'?\s+contributions?|data\s+availability(?:\s+statement)?|funding|ethics(?:\s+statement)?|ethical\s+approval)';
+
+	private function isBackMatterTitle($text) {
+		$t = rtrim($this->norm($text), ' :');
+		return (bool) preg_match('/^(?:\d+(?:\.\d+)*\.?\s+)?' . self::BACK_TITLES . '$/iu', $t);
+	}
+
+	/**
+	 * Tebak judul bagian dari teks paragraf (untuk naskah yang tidak memakai style Heading).
+	 * @return int 0 bila bukan judul, atau tingkat 1..3
+	 */
+	private function guessHeading($text, $isList) {
+		$t = rtrim($this->norm($text), ' :');
+		if ($t === '' || mb_strlen($t) > 120) return 0;
+		// judul bagian standar tanpa nomor
+		if (preg_match('/^' . self::BACK_TITLES . '$/iu', $t)) return 1;
+		if ($isList) return 0;
+		// judul bernomor: 1. / 2.1 / 2.1.1 / II. / A.
+		if (preg_match('/^(\d+(?:\.\d+){0,2})\.?\s+(\S.*)$/u', $t, $m)) {
+			$words = preg_split('/\s+/u', $m[2]);
+			if (count($words) > 14) return 0;
+			if (preg_match('/[.;,]$/u', $m[2])) return 0;              // kalimat biasa, bukan judul
+			if (!preg_match('/^[\p{Lu}\p{N}]/u', $m[2])) return 0;     // judul diawali huruf besar
+			if ((int) explode('.', $m[1])[0] > 30) return 0;           // angka besar: kemungkinan data, bukan nomor bab
+			return min(3, substr_count($m[1], '.') + 1);
+		}
+		return 0;
+	}
+
+	/** Buang $n karakter pertama dari rangkaian runs */
+	private function dropPrefix(array $runs, $n) {
+		$out = [];
+		foreach ($runs as $r) {
+			if ($n > 0 && isset($r['t'])) {
+				$len = mb_strlen($r['t']);
+				if ($len <= $n) { $n -= $len; continue; }
+				$r['t'] = mb_substr($r['t'], $n); $n = 0;
+			}
+			$out[] = $r;
+		}
+		return $out;
+	}
+
+	/** Rapikan spasi (tab/spasi ganda dari penomoran manual) */
+	private function norm($s) {
+		return trim(preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}]+/u', ' ', (string) $s));
+	}
+
+	private function normRuns(array $runs) {
+		$out = []; $prevSpace = true;
+		foreach ($runs as $r) {
+			if (!empty($r['br'])) continue;
+			$t = preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}]+/u', ' ', (string) ($r['t'] ?? ''));
+			if ($prevSpace) $t = ltrim($t);
+			if ($t === '') continue;
+			$prevSpace = substr($t, -1) === ' ';
+			$f = $r['f'] ?? []; unset($f['b']); // judul sudah tebal
+			$out[] = ['t' => $t, 'f' => $f];
+		}
+		if ($out) { $last = count($out) - 1; $out[$last]['t'] = rtrim($out[$last]['t']); }
+		return $out;
+	}
+
+	/** Anak blok dari body/sel: p dan tbl, termasuk yang dibungkus content control (w:sdt) atau customXml */
+	private function blockNodes($el) {
+		$out = [];
+		foreach ($this->childrenNs($el, self::W) as $c) {
+			$ln = $c->localName;
+			if ($ln === 'p' || $ln === 'tbl') $out[] = $c;
+			elseif ($ln === 'sdt') { $sc = $this->first($c, 'sdtContent'); if ($sc && $sc->parentNode === $c) foreach ($this->blockNodes($sc) as $x) $out[] = $x; }
+			elseif ($ln === 'customXml' || $ln === 'ins' || $ln === 'moveTo') foreach ($this->blockNodes($c) as $x) $out[] = $x;
+		}
+		return $out;
 	}
 
 	private function runFormat($r) {
@@ -282,7 +427,7 @@ class DocxToJats {
 			foreach ($this->childrenNs($tr, self::W) as $tc) {
 				if ($tc->localName !== 'tc') continue;
 				$td = $this->out->createElement('td');
-				foreach ($this->childrenNs($tc, self::W) as $cp) {
+				foreach ($this->blockNodes($tc) as $cp) {
 					if ($cp->localName === 'p') {
 						$info = $this->paragraph($cp);
 						if (trim($info['text']) !== '') { $pp = $this->out->createElement('p'); $this->appendRuns($pp, $info['runs']); $td->appendChild($pp); }
@@ -318,14 +463,24 @@ class DocxToJats {
 		if (!$xml) return;
 		$d = new DOMDocument();
 		if (!@$d->loadXML($xml)) return;
+		$basedOn = []; $own = [];
 		foreach ($d->getElementsByTagNameNS(self::W, 'style') as $s) {
 			$id = $s->getAttributeNS(self::W, 'styleId');
-			$nameEl = null;
-			foreach ($s->childNodes as $c) if ($c->nodeType === XML_ELEMENT_NODE && $c->localName === 'name') { $nameEl = $c; break; }
+			$nameEl = null; $bo = null; $ppr = null;
+			foreach ($s->childNodes as $c) if ($c->nodeType === XML_ELEMENT_NODE) {
+				if ($c->localName === 'name') $nameEl = $c;
+				elseif ($c->localName === 'basedOn') $bo = $c->getAttributeNS(self::W, 'val');
+				elseif ($c->localName === 'pPr') $ppr = $c;
+			}
+			if ($bo) $basedOn[$id] = $bo;
 			$name = $nameEl ? strtolower($nameEl->getAttributeNS(self::W, 'val')) : strtolower($id);
-			// heading level
+			// heading level: dari nama style, atau outline level di definisi style
 			if (preg_match('/heading\s*([1-6])/', $name, $m) || preg_match('/heading([1-6])/', strtolower($id), $m)) {
-				$lv = (int) $m[1]; if ($lv >= 1 && $lv <= 3) $this->styleLevel[$id] = $lv;
+				$lv = (int) $m[1]; if ($lv >= 1 && $lv <= 3) $own[$id] = $lv;
+			} elseif ($ppr) {
+				foreach ($ppr->childNodes as $c) if ($c->nodeType === XML_ELEMENT_NODE && $c->localName === 'outlineLvl') {
+					$v = (int) $c->getAttributeNS(self::W, 'val'); if ($v >= 0 && $v <= 2) $own[$id] = $v + 1;
+				}
 			}
 			// style daftar: numId pada definisi style -> tipe; atau dari nama
 			$numId = '';
@@ -333,6 +488,15 @@ class DocxToJats {
 			if ($numId !== '' && isset($this->numType[$numId])) $this->styleList[$id] = $this->numType[$numId];
 			elseif (strpos($name, 'list number') !== false || strpos($name, 'list continue') !== false) $this->styleList[$id] = 'order';
 			elseif (strpos($name, 'list bullet') !== false) $this->styleList[$id] = 'bullet';
+		}
+		// style turunan (mis. "Judul Bab" basedOn Heading1) ikut dianggap judul
+		foreach (array_keys($basedOn + $own) as $id) {
+			$cur = $id; $seen = [];
+			while ($cur !== null && !isset($seen[$cur])) {
+				$seen[$cur] = true;
+				if (isset($own[$cur])) { $this->styleLevel[$id] = $own[$cur]; break; }
+				$cur = $basedOn[$cur] ?? null;
+			}
 		}
 	}
 

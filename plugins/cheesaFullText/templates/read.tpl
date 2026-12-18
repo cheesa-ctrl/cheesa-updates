@@ -32,6 +32,7 @@
 	.ftnav a.on{background:#eef0fb;border-left-color:var(--accent);color:var(--navy);font-weight:600;}
 	.ftnav .l2{padding-left:22px;font-size:13px;}
 	.ftnav .l3{padding-left:34px;font-size:12.5px;color:var(--muted);}
+	.ftnav .l4{padding-left:46px;font-size:12px;color:var(--muted);}
 	.ftmain{flex:1;overflow-y:auto;scroll-behavior:smooth;}
 	.ftpage{max-width:50rem;margin:0 auto;padding:30px 28px 120px;background:#fff;min-height:100%;box-shadow:0 0 24px rgba(3,2,113,.05);}
 	.ftpage h1.doc{font:700 26px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--navy);margin:0 0 6px;}
