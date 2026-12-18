@@ -1,0 +1,380 @@
+<?php
+
+/**
+ * @file plugins/generic/cheesaArtProcess/pages/ArtProcessHandler.inc.php
+ *
+ * /index.php/<jurnal>/artprocess
+ *   index        : daftar publik (ID, judul, tahap, Turnitin utk terbit)
+ *   view/<id>    : detail progres 8 tahap (stepper)
+ *   manage       : halaman pengelola (isi Turnitin & tandai payment) — perlu login
+ *   save         : POST simpan data pengelola
+ */
+
+import('classes.handler.Handler');
+
+use Illuminate\Database\Capsule\Manager as Capsule;
+
+class ArtProcessHandler extends Handler {
+
+	/** @var CheesaArtProcessPlugin */
+	public static $plugin;
+
+	const PER_PAGE = 30;
+
+	// status submission OJS
+	const ST_QUEUED = 1;
+	const ST_PUBLISHED = 3;
+	const ST_DECLINED = 4;
+	const ST_SCHEDULED = 5;
+
+	// workflow stage
+	const STG_SUBMISSION = 1;
+	const STG_INTERNAL = 2;
+	const STG_EXTERNAL = 3;
+	const STG_EDITING = 4;
+	const STG_PRODUCTION = 5;
+
+	// peran editor
+	const R_EDITOR = 16;
+	const R_SECTION = 17;
+
+	// review round status (OJS 3.3)
+	const RR_REVISIONS_REQUESTED = 1;
+	const RR_RESUBMIT_FOR_REVIEW = 2;
+
+	const STEPS = ['Submission', 'Editor Assignment', 'Peer Review', 'Revision', 'Payment', 'Editing', 'Production', 'Published'];
+
+	public function __construct() {
+		parent::__construct();
+		$this->addRoleAssignment([ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR], ['manage', 'save']);
+	}
+
+	public function authorize($request, &$args, $roleAssignments) {
+		// index & view publik (tanpa login)
+		if (in_array($request->getRequestedOp(), ['index', 'view'], true)) return true;
+		import('lib.pkp.classes.security.authorization.ContextAccessPolicy');
+		$this->addPolicy(new ContextAccessPolicy($request, $roleAssignments));
+		return parent::authorize($request, $args, $roleAssignments);
+	}
+
+	/* ------------------------------------------------------------------ util data */
+
+	private function cid($request) { $c = $request->getContext(); return $c ? (int) $c->getId() : 0; }
+
+	private function titleOf($sid, $primaryLocale) {
+		$rows = Capsule::table('submissions as s')
+			->join('publication_settings as ps', 'ps.publication_id', '=', 's.current_publication_id')
+			->where('s.submission_id', (int) $sid)->where('ps.setting_name', 'title')
+			->get(['ps.locale', 'ps.setting_value']);
+		$t = '';
+		foreach ($rows as $r) { if ($t === '' || $r->locale === $primaryLocale) $t = (string) $r->setting_value; }
+		return $t !== '' ? $t : ('Artikel #' . (int) $sid);
+	}
+
+	private function titlesFor(array $ids, $primaryLocale) {
+		if (!$ids) return [];
+		$rows = Capsule::table('submissions as s')
+			->join('publication_settings as ps', 'ps.publication_id', '=', 's.current_publication_id')
+			->whereIn('s.submission_id', $ids)->where('ps.setting_name', 'title')
+			->get(['s.submission_id', 'ps.locale', 'ps.setting_value']);
+		$out = [];
+		foreach ($rows as $r) {
+			$sid = (int) $r->submission_id;
+			if (!isset($out[$sid]) || $r->locale === $primaryLocale) $out[$sid] = (string) $r->setting_value;
+		}
+		return $out;
+	}
+
+	private function hasEditor($cid, $sid) {
+		return Capsule::table('stage_assignments as sa')
+			->join('user_groups as ug', 'ug.user_group_id', '=', 'sa.user_group_id')
+			->where('sa.submission_id', (int) $sid)->where('ug.context_id', $cid)
+			->whereIn('ug.role_id', [self::R_EDITOR, self::R_SECTION])->exists();
+	}
+
+	/** Info ronde review terakhir: [roundNum, total, completed, status]. */
+	private function reviewInfo($sid) {
+		$round = Capsule::table('review_rounds')->where('submission_id', (int) $sid)
+			->orderBy('round', 'desc')->first();
+		if (!$round) return null;
+		$rid = (int) $round->review_round_id;
+		$total = (int) Capsule::table('review_assignments')->where('review_round_id', $rid)
+			->where('declined', 0)->where('cancelled', 0)->count();
+		$completed = (int) Capsule::table('review_assignments')->where('review_round_id', $rid)
+			->where('declined', 0)->where('cancelled', 0)->whereNotNull('date_completed')->count();
+		return ['round' => (int) $round->round, 'total' => $total, 'completed' => $completed, 'status' => (int) ($round->status ?? 0)];
+	}
+
+	private function paymentDone($cid, $sid) {
+		// 1) ditandai editor
+		$manual = self::$plugin->dataMap($cid, 'paymentDone');
+		if (!empty($manual[(string) $sid])) return true;
+		// 2) pembayaran OJS yang tercatat untuk submission ini
+		try {
+			return Capsule::table('completed_payments')->where('context_id', $cid)->where('assoc_id', (int) $sid)->exists();
+		} catch (\Throwable $e) { return false; }
+	}
+
+	/**
+	 * Hitung progres 8 tahap. Mengembalikan:
+	 *   ['current'=>1..8, 'declined'=>bool, 'steps'=>[['num','label','state','detail'],...], 'label'=>current label]
+	 */
+	private function progress($cid, $row) {
+		$sid = (int) $row->submission_id;
+		$status = (int) $row->status;
+		$stage = (int) $row->stage_id;
+		$submitted = !empty($row->date_submitted);
+		$published = ($status === self::ST_PUBLISHED);
+		$declined = ($status === self::ST_DECLINED);
+
+		$details = array_fill(1, 8, '');
+		if ($this->hasEditor($cid, $sid)) $details[2] = 'Assigned';
+
+		$rv = $this->reviewInfo($sid);
+		if ($rv) $details[3] = 'Round ' . $rv['round'] . ': ' . $rv['completed'] . ' of ' . $rv['total'] . ' reviews completed';
+
+		// tentukan tahap saat ini
+		if ($published) {
+			$cur = 8;
+		} elseif ($stage >= self::STG_PRODUCTION || $status === self::ST_SCHEDULED) {
+			$cur = 7;
+		} elseif ($stage === self::STG_EDITING) {
+			$cur = $this->paymentDone($cid, $sid) ? 6 : 5;
+		} elseif ($stage === self::STG_EXTERNAL || $stage === self::STG_INTERNAL) {
+			if ($rv && in_array($rv['status'], [self::RR_REVISIONS_REQUESTED, self::RR_RESUBMIT_FOR_REVIEW], true)) {
+				$cur = 4;
+				$details[4] = 'Waiting for the revision, round ' . $rv['round'];
+			} elseif ($rv && $rv['total'] > 0 && $rv['completed'] >= $rv['total']) {
+				$cur = 3; // review selesai, menunggu keputusan editor
+			} else {
+				$cur = 3;
+			}
+		} elseif ($stage === self::STG_SUBMISSION) {
+			$cur = $this->hasEditor($cid, $sid) ? 3 : ($submitted ? 2 : 1);
+		} else {
+			$cur = $submitted ? 2 : 1;
+		}
+
+		$steps = [];
+		for ($i = 1; $i <= 8; $i++) {
+			$state = ($i < $cur) ? 'done' : (($i === $cur) ? 'current' : 'pending');
+			if ($published && $i === 8) $state = 'done';
+			if ($declined && $i === $cur) $state = 'declined';
+			$steps[] = ['num' => $i, 'label' => self::STEPS[$i - 1], 'state' => $state, 'detail' => $details[$i]];
+		}
+
+		$label = $published ? 'Published' : ($declined ? 'Declined' : self::STEPS[$cur - 1]);
+		return ['current' => $cur, 'declined' => $declined, 'published' => $published, 'steps' => $steps, 'label' => $label];
+	}
+
+	private function stageLabelClass($label) {
+		$map = [
+			'Submission' => 'g', 'Editor Assignment' => 'g', 'Peer Review' => 'b', 'Revision' => 'o',
+			'Payment' => 'o', 'Editing' => 'p', 'Production' => 'p', 'Published' => 'ok', 'Declined' => 'no',
+		];
+		return $map[$label] ?? 'g';
+	}
+
+	/* ------------------------------------------------------------------ daftar publik */
+
+	public function index($args, $request) {
+		$plugin = self::$plugin;
+		$tm = TemplateManager::getManager($request);
+		$cid = $this->cid($request);
+		$context = $request->getContext();
+		$primary = $context ? $context->getPrimaryLocale() : AppLocale::getLocale();
+
+		$q = trim((string) $request->getUserVar('q'));
+		$page = max(1, (int) $request->getUserVar('p'));
+
+		$base = Capsule::table('submissions')->where('context_id', $cid);
+		// semua submission termasuk ditolak; kecualikan yang masih draft belum submit
+		$base->whereNotNull('date_submitted');
+
+		$ids = $base->orderBy('submission_id', 'desc')->pluck('submission_id')->map(function ($v) { return (int) $v; })->all();
+		$titles = $this->titlesFor($ids, $primary);
+
+		if ($q !== '') {
+			$needle = mb_strtolower($q);
+			$ids = array_values(array_filter($ids, function ($sid) use ($needle, $titles) {
+				return ((string) $sid === $needle) || (mb_strpos(mb_strtolower($titles[$sid] ?? ''), $needle) !== false);
+			}));
+		}
+
+		$total = count($ids);
+		$pages = max(1, (int) ceil($total / self::PER_PAGE));
+		$page = min($page, $pages);
+		$slice = array_slice($ids, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+
+		$turn = $plugin->dataMap($cid, 'turnitin');
+		$rows = [];
+		if ($slice) {
+			$meta = Capsule::table('submissions')->whereIn('submission_id', $slice)
+				->get(['submission_id', 'status', 'stage_id', 'date_submitted'])->keyBy('submission_id');
+			foreach ($slice as $sid) {
+				$m = $meta[$sid] ?? null;
+				if (!$m) continue;
+				$pr = $this->progress($cid, $m);
+				$rows[] = [
+					'id' => $sid,
+					'title' => $titles[$sid] ?? ('Artikel #' . $sid),
+					'label' => $pr['label'],
+					'cls' => $this->stageLabelClass($pr['label']),
+					'turnitin' => ($pr['published'] && !empty($turn[(string) $sid])) ? $turn[(string) $sid] : '',
+					'url' => $plugin->pageUrl($request, 'view', [$sid]),
+				];
+			}
+		}
+
+		$tm->assign([
+			'apJournal' => $context ? $context->getLocalizedName() : '',
+			'apRows' => $rows,
+			'apQ' => $q,
+			'apPage' => $page,
+			'apPages' => $pages,
+			'apTotal' => $total,
+			'apBaseUrl' => $plugin->pageUrl($request),
+		]);
+		return $tm->display($plugin->getTemplateResource('list.tpl'));
+	}
+
+	/* ------------------------------------------------------------------ detail publik */
+
+	public function view($args, $request) {
+		$plugin = self::$plugin;
+		$tm = TemplateManager::getManager($request);
+		$cid = $this->cid($request);
+		$context = $request->getContext();
+		$primary = $context ? $context->getPrimaryLocale() : AppLocale::getLocale();
+
+		$sid = (int) (isset($args[0]) ? $args[0] : $request->getUserVar('id'));
+		$m = $sid ? Capsule::table('submissions')->where('context_id', $cid)->where('submission_id', $sid)
+			->whereNotNull('date_submitted')->first(['submission_id', 'status', 'stage_id', 'date_submitted']) : null;
+
+		if (!$m) {
+			$tm->assign(['apJournal' => $context ? $context->getLocalizedName() : '', 'apNotFound' => true, 'apBaseUrl' => $plugin->pageUrl($request)]);
+			return $tm->display($plugin->getTemplateResource('detail.tpl'));
+		}
+
+		$pr = $this->progress($cid, $m);
+		$turn = $plugin->dataMap($cid, 'turnitin');
+
+		$tm->assign([
+			'apJournal' => $context ? $context->getLocalizedName() : '',
+			'apId' => $sid,
+			'apTitle' => $this->titleOf($sid, $primary),
+			'apSteps' => $pr['steps'],
+			'apLabel' => $pr['label'],
+			'apCls' => $this->stageLabelClass($pr['label']),
+			'apPublished' => $pr['published'],
+			'apDeclined' => $pr['declined'],
+			'apTurnitin' => ($pr['published'] && !empty($turn[(string) $sid])) ? $turn[(string) $sid] : '',
+			'apBaseUrl' => $plugin->pageUrl($request),
+		]);
+		return $tm->display($plugin->getTemplateResource('detail.tpl'));
+	}
+
+	/* ------------------------------------------------------------------ pengelola (login) */
+
+	public function manage($args, $request) {
+		$plugin = self::$plugin;
+		if (!$plugin->canManage($request)) return $request->redirectUrl($plugin->pageUrl($request));
+		$tm = TemplateManager::getManager($request);
+		$this->setupTemplate($request);
+		$cid = $this->cid($request);
+		$context = $request->getContext();
+		$primary = $context ? $context->getPrimaryLocale() : AppLocale::getLocale();
+
+		$q = trim((string) $request->getUserVar('q'));
+		$page = max(1, (int) $request->getUserVar('p'));
+
+		$ids = Capsule::table('submissions')->where('context_id', $cid)->whereNotNull('date_submitted')
+			->orderBy('submission_id', 'desc')->pluck('submission_id')->map(function ($v) { return (int) $v; })->all();
+		$titles = $this->titlesFor($ids, $primary);
+		if ($q !== '') {
+			$needle = mb_strtolower($q);
+			$ids = array_values(array_filter($ids, function ($sid) use ($needle, $titles) {
+				return ((string) $sid === $needle) || (mb_strpos(mb_strtolower($titles[$sid] ?? ''), $needle) !== false);
+			}));
+		}
+		$total = count($ids);
+		$pages = max(1, (int) ceil($total / self::PER_PAGE));
+		$page = min($page, $pages);
+		$slice = array_slice($ids, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+
+		$turn = $plugin->dataMap($cid, 'turnitin');
+		$pay = $plugin->dataMap($cid, 'paymentDone');
+		$rows = [];
+		if ($slice) {
+			$meta = Capsule::table('submissions')->whereIn('submission_id', $slice)
+				->get(['submission_id', 'status', 'stage_id', 'date_submitted'])->keyBy('submission_id');
+			foreach ($slice as $sid) {
+				$m = $meta[$sid] ?? null; if (!$m) continue;
+				$pr = $this->progress($cid, $m);
+				$rows[] = [
+					'id' => $sid,
+					'title' => $titles[$sid] ?? ('Artikel #' . $sid),
+					'label' => $pr['label'],
+					'published' => $pr['published'],
+					'turnitin' => (string) ($turn[(string) $sid] ?? ''),
+					'paid' => !empty($pay[(string) $sid]),
+				];
+			}
+		}
+
+		$tm->assign(array_merge($this->common($request), [
+			'apRows' => $rows, 'apQ' => $q, 'apPage' => $page, 'apPages' => $pages, 'apTotal' => $total,
+			'apSaveUrl' => $plugin->pageUrl($request, 'save'),
+			'apManageUrl' => $plugin->pageUrl($request, 'manage'),
+			'apPublicUrl' => $plugin->pageUrl($request),
+			'apFlash' => $this->popFlash($request),
+		]));
+		return $tm->display($plugin->getTemplateResource('manage.tpl'));
+	}
+
+	public function save($args, $request) {
+		$plugin = self::$plugin;
+		$cid = $this->cid($request);
+		$ok = ''; $err = '';
+		try {
+			if (!$request->checkCSRF()) throw new Exception('Permintaan tidak sah.');
+			if (!$plugin->canManage($request)) throw new Exception('Tidak berwenang.');
+			$sid = (string) (int) $request->getUserVar('submissionId');
+			if ($sid === '0') throw new Exception('Artikel tidak dikenali.');
+
+			$turn = $plugin->dataMap($cid, 'turnitin');
+			$pay = $plugin->dataMap($cid, 'paymentDone');
+
+			// normalkan Turnitin ke angka (buang "%", spasi, dsb); ditampilkan dengan "%"
+			$t = preg_replace('/[^0-9.]/', '', (string) $request->getUserVar('turnitin'));
+			if ($t === '' || $t === '.') unset($turn[$sid]); else $turn[$sid] = $t;
+
+			if ($request->getUserVar('paid')) $pay[$sid] = true; else unset($pay[$sid]);
+
+			$plugin->setData($cid, 'turnitin', $turn);
+			$plugin->setData($cid, 'paymentDone', $pay);
+			$ok = 'Data artikel #' . $sid . ' disimpan.';
+		} catch (\Throwable $e) { $err = $e->getMessage(); }
+		$request->getSession()->setSessionVar('cheesaApFlash', json_encode(['ok' => $ok, 'err' => $err]));
+		return $request->redirectUrl($plugin->pageUrl($request, 'manage', null, ['q' => (string) $request->getUserVar('q'), 'p' => (string) $request->getUserVar('p')]));
+	}
+
+	/* ------------------------------------------------------------------ umum */
+
+	private function common($request) {
+		$d = $request->getDispatcher();
+		return [
+			'apJournal' => $request->getContext() ? $request->getContext()->getLocalizedName() : '',
+			'apDashUrl' => $d->url($request, ROUTE_PAGE, null, 'submissions'),
+		];
+	}
+
+	private function popFlash($request) {
+		$s = $request->getSession();
+		$f = (string) $s->getSessionVar('cheesaApFlash');
+		$s->unsetSessionVar('cheesaApFlash');
+		return $f ? json_decode($f, true) : null;
+	}
+
+	public function setupTemplate($request) { parent::setupTemplate($request); }
+}
