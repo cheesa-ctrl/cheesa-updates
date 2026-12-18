@@ -19,6 +19,7 @@
 
 			{if $apDeclined}<div class="ap-note ap-note-no">This submission was declined.</div>{/if}
 			{if $apTurnitin || $apReportUrl}<div class="ap-note ap-note-ok">{if $apTurnitin}Plagiarism similarity (checked before publishing): <b>{$apTurnitin|escape}%</b>{/if}{if $apReportUrl} &nbsp; <a href="{$apReportUrl|escape}" target="_blank">📄 View plagiarism report</a>{/if}</div>{/if}
+			{if $apFullTextUrl}<p class="ap-fulltext"><a href="{$apFullTextUrl|escape}">📖 Read full text</a></p>{/if}
 
 			<div class="ap-card">
 				<div class="ap-card-h">Progress</div>
@@ -52,6 +53,7 @@
 	.ap-note { border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 14px; }
 	.ap-note-ok { background: #ecf8f1; border: 1px solid #b9e4cb; color: #14532d; }
 	.ap-note-no { background: #fdecec; border: 1px solid #f3c0c0; color: #7f1d1d; }
+	.ap-fulltext { margin: 8px 0 0; } .ap-fulltext a { text-decoration: none; color: #030271; font-weight: 600; }
 	.ap-card { background: #fff; border: 1px solid #e4e7f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(3,2,113,.06); overflow: hidden; }
 	.ap-card-h { padding: 14px 20px; font-weight: 700; color: #030271; border-bottom: 1px solid #eceef5; font-size: 16px; }
 	.ap-steps { list-style: none; margin: 0; padding: 18px 20px 8px; }

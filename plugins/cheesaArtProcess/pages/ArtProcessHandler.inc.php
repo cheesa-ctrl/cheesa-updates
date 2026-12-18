@@ -118,6 +118,27 @@ class ArtProcessHandler extends Handler {
 		return $out;
 	}
 
+	/**
+	 * Tautan "Read full text" bila plugin cheesaFullText punya XML aktif untuk artikel ini.
+	 * Dibaca defensif dari plugin_settings (toleran casing); gagal = tanpa tautan, tanpa error.
+	 */
+	private function fullTextUrl($cid, $sid, $request) {
+		try {
+			$row = Capsule::table('plugin_settings')
+				->where('context_id', $cid)
+				->where('setting_name', 'generated')
+				->whereRaw('LOWER(plugin_name) LIKE ?', ['%fulltext%'])
+				->value('setting_value');
+			if (!$row) return '';
+			$map = @unserialize((string) $row);
+			if (!is_array($map)) { $map = json_decode((string) $row, true); }
+			if (!is_array($map) || empty($map[(string) $sid])) return '';
+			$rec = $map[(string) $sid];
+			if (empty($rec['active'])) return '';
+			return $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'cheesafulltext', 'read', [(int) $sid]);
+		} catch (\Throwable $e) { return ''; }
+	}
+
 	private function hasEditor($cid, $sid) {
 		return Capsule::table('stage_assignments as sa')
 			->join('user_groups as ug', 'ug.user_group_id', '=', 'sa.user_group_id')
@@ -317,6 +338,7 @@ class ArtProcessHandler extends Handler {
 			'apIssue' => $ii ? $ii['label'] : '',
 			'apIssueUrl' => $ii ? $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'issue', 'view', [$ii['id']]) : '',
 			'apArticleUrl' => $pr['published'] ? $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'article', 'view', [$sid]) : '',
+			'apFullTextUrl' => $this->fullTextUrl($cid, $sid, $request),
 			'apBaseUrl' => $plugin->pageUrl($request),
 		]);
 		return $tm->display($plugin->getTemplateResource('detail.tpl'));

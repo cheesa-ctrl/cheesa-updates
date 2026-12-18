@@ -18,6 +18,7 @@ require_once(__DIR__ . '/classes/CheesaLicense.inc.php');
 class CheesaFullTextPlugin extends GenericPlugin {
 
 	const XML_TYPES = ['application/xml', 'text/xml', 'application/jats+xml'];
+	const GEN_PAGE = 'cheesafulltext';
 
 	public function register($category, $path, $mainContextId = null) {
 		$success = parent::register($category, $path, $mainContextId);
@@ -25,9 +26,140 @@ class CheesaFullTextPlugin extends GenericPlugin {
 			HookRegistry::register('ArticleHandler::view', [$this, 'onArticleView']);
 			HookRegistry::register('Templates::Article::Main', [$this, 'onArticleMain']);
 			HookRegistry::register('ArticleHandler::view::galley', [$this, 'onGalleyView']);
+			HookRegistry::register('LoadHandler', [$this, 'loadPageHandler']);
+			HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addBackendMenu']);
 		}
 		return $success;
 	}
+
+	public function loadPageHandler($hookName, $params) {
+		if ($params[0] !== self::GEN_PAGE) return false;
+		require_once(__DIR__ . '/pages/FullTextHandler.inc.php');
+		FullTextHandler::$plugin = $this;
+		define('HANDLER_CLASS', 'FullTextHandler');
+		return true;
+	}
+
+	public function genPageUrl($request, $op = null, $path = null, $params = null) {
+		return $request->getDispatcher()->url($request, ROUTE_PAGE, null, self::GEN_PAGE, $op, $path, $params);
+	}
+
+	public function canManage($request) {
+		if (Validation::isSiteAdmin()) return true;
+		$c = $request->getContext(); $u = $request->getUser();
+		if (!$c || !$u) return false;
+		$ug = DAORegistry::getDAO('UserGroupDAO')->getByUserId($u->getId(), (int) $c->getId());
+		while ($ug && ($g = $ug->next())) if (in_array((int) $g->getRoleId(), [ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR])) return true;
+		return false;
+	}
+
+	public function addBackendMenu($hookName, $args) {
+		try {
+			$request = Application::get()->getRequest();
+			if (!$this->canManage($request)) return false;
+			$tm = TemplateManager::getManager($request);
+			$menu = $tm->getState('menu');
+			if (!is_array($menu)) return false;
+			if (!isset($menu['cheesaPlugin'])) {
+				$parent = ['name' => 'CHEESA Plugin', 'submenu' => []];
+				$new = []; $placed = false;
+				foreach ($menu as $k => $v) { $new[$k] = $v; if ($k === 'announcements') { $new['cheesaPlugin'] = $parent; $placed = true; } }
+				if (!$placed) $new['cheesaPlugin'] = $parent;
+				$menu = $new;
+			}
+			if (!isset($menu['cheesaPlugin']['submenu']) || !is_array($menu['cheesaPlugin']['submenu'])) $menu['cheesaPlugin']['submenu'] = [];
+			$menu['cheesaPlugin']['submenu']['fullTextGen'] = [
+				'name' => 'Full Text (DOCX→XML)',
+				'url' => $this->genPageUrl($request, 'manage'),
+				'isCurrent' => $request->getRequestedPage() === self::GEN_PAGE,
+			];
+			$tm->setState(['menu' => $menu]);
+		} catch (\Throwable $e) { error_log('cheesaFullText menu: ' . $e->getMessage()); }
+		return false;
+	}
+
+	/* ---------------- XML hasil konversi DOCX (disimpan di public files) ---------------- */
+
+	/** Peta: [ "submissionId" => ['active'=>bool,'created'=>ts,'title'=>str,'images'=>[names]] ] */
+	public function genMap($contextId) {
+		$m = $this->getSetting($contextId, 'generated');
+		return is_array($m) ? $m : [];
+	}
+	public function genRecord($contextId, $sid) { $m = $this->genMap($contextId); return $m[(string) $sid] ?? null; }
+	public function genActive($contextId, $sid) { $r = $this->genRecord($contextId, $sid); return $r && !empty($r['active']); }
+	public function setGenRecord($contextId, $sid, $rec) {
+		$m = $this->genMap($contextId);
+		if ($rec === null) unset($m[(string) $sid]); else $m[(string) $sid] = $rec;
+		$this->updateSetting($contextId, 'generated', $m, 'object');
+	}
+
+	private function pfm() { import('classes.file.PublicFileManager'); return new PublicFileManager(); }
+	public function genBaseName($sid) { return 'cheesaft-' . (int) $sid; }
+
+	/** Simpan XML + gambar hasil konversi ke public files jurnal. */
+	public function storeGenerated($contextId, $sid, $xml, array $images) {
+		$pfm = $this->pfm();
+		$dir = $pfm->getContextFilesPath($contextId);
+		if (!is_dir($dir)) @mkdir($dir, 0755, true);
+		$base = $this->genBaseName($sid);
+		@file_put_contents($dir . '/' . $base . '.xml', $xml);
+		$names = [];
+		foreach ($images as $name => $bytes) {
+			$safe = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $name);
+			@file_put_contents($dir . '/' . $base . '-' . $safe, $bytes);
+			$names[$name] = $safe;
+		}
+		return $names; // originalName => storedSuffix
+	}
+
+	public function genXmlPath($contextId, $sid) {
+		return $this->pfm()->getContextFilesPath($contextId) . '/' . $this->genBaseName($sid) . '.xml';
+	}
+	public function genPublicUrl($request, $contextId, $file) {
+		return $request->getBaseUrl() . '/' . $this->pfm()->getContextFilesPath($contextId) . '/' . $file;
+	}
+
+	public function deleteGenerated($contextId, $sid) {
+		$dir = $this->pfm()->getContextFilesPath($contextId);
+		$base = $this->genBaseName($sid);
+		foreach (glob($dir . '/' . $base . '*') ?: [] as $f) @unlink($f);
+		$this->setGenRecord($contextId, $sid, null);
+		$cdir = rtrim(Config::getVar('files', 'files_dir'), '/\\') . '/cheesaFullText/cache';
+		foreach (glob($cdir . '/gen-' . (int) $sid . '-*.json') ?: [] as $f) @unlink($f);
+	}
+
+	/** Render XML hasil konversi -> array CheesaJats (dengan cache). */
+	public function renderGenerated($request, $contextId, $sid) {
+		$rec = $this->genRecord($contextId, $sid);
+		$path = $this->genXmlPath($contextId, $sid);
+		if (!$rec || !is_file($path)) return null;
+		$cdir = rtrim(Config::getVar('files', 'files_dir'), '/\\') . '/cheesaFullText/cache';
+		$key = 'gen-' . (int) $sid . '-' . md5((string) @filemtime($path) . '|' . CheesaJats::VERSION . '|' . $request->getBaseUrl());
+		$cacheFile = $cdir . '/' . $key . '.json';
+		if (is_file($cacheFile)) { $c = json_decode((string) @file_get_contents($cacheFile), true); if (is_array($c) && isset($c['html'])) return $c; }
+		$xml = (string) @file_get_contents($path);
+		if ($xml === '') return null;
+		$images = isset($rec['images']) && is_array($rec['images']) ? $rec['images'] : [];
+		$base = $this->genBaseName($sid);
+		$conv = new CheesaJats();
+		$conv->imageResolver = function ($href) use ($images, $request, $contextId, $base) {
+			$name = basename(str_replace('\\', '/', $href));
+			$suffix = $images[$name] ?? null;
+			if (!$suffix) { // coba cocokkan tanpa memandang path
+				foreach ($images as $orig => $suf) if (strcasecmp(basename($orig), $name) === 0) { $suffix = $suf; break; }
+			}
+			return $suffix ? $this->genPublicUrl($request, $contextId, $base . '-' . $suffix) : null;
+		};
+		$r = $conv->convert($xml);
+		if (!$r) return null;
+		if (!is_dir($cdir)) @mkdir($cdir, 0775, true);
+		foreach (glob($cdir . '/gen-' . (int) $sid . '-*.json') ?: [] as $old) @unlink($old);
+		@file_put_contents($cacheFile, json_encode($r));
+		return $r;
+	}
+
+	public function wrapPublic(array $r, $readUrl = null) { return $this->wrap($r, $readUrl); }
+	public function addAssetsPublic($request) { $this->addAssets($request); }
 
 	public function getDisplayName() { return 'CHEESA Full Text'; }
 
@@ -42,7 +174,10 @@ class CheesaFullTextPlugin extends GenericPlugin {
 	public function onArticleView($hookName, $args) {
 		$request = $args[0];
 		$publication = $args[3] ?? null;
-		if ($publication && $this->xmlGalley($publication)) $this->addAssets($request);
+		$article = $args[2] ?? null;
+		if ($publication && $this->xmlGalley($publication)) { $this->addAssets($request); return false; }
+		$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
+		if ($cid && $article && $this->genActive($cid, $article->getId())) $this->addAssets($request);
 		return false;
 	}
 
@@ -54,12 +189,19 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$article = $smarty->getTemplateVars('article');
 		$publication = $smarty->getTemplateVars('publication');
 		if (!$article || !$publication) return false;
-		$galley = $this->xmlGalley($publication);
-		if (!$galley) return false;
 		$request = Application::get()->getRequest();
-		$r = $this->render($request, $article, $galley);
-		if (!$r) return false;
-		$readUrl = $request->url(null, 'article', 'view', [$article->getBestId(), $galley->getBestGalleyId()]);
+		$galley = $this->xmlGalley($publication);
+		if ($galley) {
+			$r = $this->render($request, $article, $galley);
+			if (!$r) return false;
+			$readUrl = $request->url(null, 'article', 'view', [$article->getBestId(), $galley->getBestGalleyId()]);
+		} else {
+			$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
+			if (!$cid || !$this->genActive($cid, $article->getId())) return false;
+			$r = $this->renderGenerated($request, $cid, $article->getId());
+			if (!$r) return false;
+			$readUrl = $this->genPageUrl($request, 'read', [$article->getId()]);
+		}
 		$output .= '<section class="item fulltext" id="cft-fulltext"><h2 class="label">Full Text</h2>'
 			. $this->wrap($r, $readUrl) . '</section>';
 		return false;
