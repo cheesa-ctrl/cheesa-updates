@@ -23,6 +23,8 @@ class DocxToJats {
 	const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 	const REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
 	const XLINK = 'http://www.w3.org/1999/xlink';
+	const M = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
+	const MML = 'http://www.w3.org/1998/Math/MathML';
 
 	private $zip;
 	private $rels = [];        // rId => target (mis. media/image1.png)
@@ -57,9 +59,10 @@ class DocxToJats {
 		if (!$body) { $zip->close(); return null; }
 
 		$this->out = new DOMDocument('1.0', 'UTF-8');
-		$this->out->formatOutput = true;
+		$this->out->formatOutput = false;
 		$article = $this->out->createElement('article');
 		$article->setAttribute('xmlns:xlink', self::XLINK);
+		$article->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:mml', self::MML);
 		$jbody = $this->out->createElement('body');
 		$article->appendChild($jbody);
 		$this->out->appendChild($article);
@@ -128,9 +131,14 @@ class DocxToJats {
 					$list->appendChild($li);
 					continue;
 				}
+				// rumus berdiri sendiri (boleh disertai nomor "(1)" / "(Equation 1)")
+				if ($info['math'] && !$refList) {
+					$forms = $this->formulas($info['runs'], false);
+					if ($forms) { $flushList(); foreach ($forms as $f) $parentNow()->appendChild($f); continue; }
+				}
 				// paragraf biasa
 				$flushList();
-				if (trim($info['text']) === '') continue;
+				if (trim($info['text']) === '' && !$info['math']) continue;
 				if ($refList) {
 					$ref = $this->out->createElement('ref');
 					$runs = $info['runs'];
@@ -148,6 +156,8 @@ class DocxToJats {
 			} elseif ($ln === 'tbl') {
 				$flushList();
 				$refList = null;
+				$eq = $this->equationTable($node);
+				if ($eq !== null) { foreach ($eq as $f) $parentNow()->appendChild($f); continue; }
 				$tw = $this->tableWrap($node);
 				if ($tw) $parentNow()->appendChild($tw);
 			}
@@ -205,11 +215,12 @@ class DocxToJats {
 
 		// Judul bagian yang diketik sebagai paragraf biasa ("1. Introduction", "2.1 Simulation basis", "Conclusion")
 		$guessed = false;
-		if (!$heading && !$images) {
+		if (!$heading && !$images && !array_filter($runs, function ($r) { return isset($r['math']); })) {
 			$g = $this->guessHeading($text, $listType !== null);
 			if ($g) { $heading = $g; $guessed = true; $listType = null; }
 		}
-		return ['heading' => $heading, 'guessed' => $guessed, 'list' => $listType, 'runs' => $runs, 'text' => $text, 'images' => $images];
+		$math = false; foreach ($runs as $r) if (isset($r['math'])) { $math = true; break; }
+		return ['heading' => $heading, 'guessed' => $guessed, 'list' => $listType, 'runs' => $runs, 'text' => $text, 'images' => $images, 'math' => $math];
 	}
 
 	/**
@@ -221,6 +232,11 @@ class DocxToJats {
 		foreach ($node->childNodes as $c) {
 			if ($c->nodeType !== XML_ELEMENT_NODE) continue;
 			$ln = $c->localName;
+			if ($c->namespaceURI === self::M) {
+				if ($ln === 'oMathPara') { foreach ($c->childNodes as $om) if ($om->nodeType === XML_ELEMENT_NODE && $om->localName === 'oMath') $runs[] = ['math' => $om, 'display' => true]; }
+				elseif ($ln === 'oMath') $runs[] = ['math' => $c, 'display' => false];
+				continue;
+			}
 			if ($c->namespaceURI !== self::W) {
 				// mc:AlternateContent -> ambil isi mc:Choice pertama saja (Fallback biasanya salinan yang sama)
 				if ($ln === 'AlternateContent') {
@@ -377,6 +393,12 @@ class DocxToJats {
 	private function appendRuns($parent, array $runs) {
 		foreach ($runs as $run) {
 			if (!empty($run['br'])) { $parent->appendChild($this->out->createElement('break')); continue; }
+			if (isset($run['math'])) {
+				$f = $this->out->createElement(!empty($run['display']) ? 'disp-formula' : 'inline-formula');
+				$f->appendChild($this->omml($run['math']));
+				$parent->appendChild($f);
+				continue;
+			}
 			$t = $run['t'] ?? ''; if ($t === '') continue;
 			$node = $this->out->createTextNode($t);
 			$f = $run['f'] ?? [];
@@ -390,6 +412,252 @@ class DocxToJats {
 
 	private function wrapEl($name, $child) {
 		$e = $this->out->createElement($name); $e->appendChild($child); return $e;
+	}
+
+
+	/* ------------------------------------------------------------------ rumus */
+
+	/**
+	 * Runs berisi rumus + (opsional) nomor -> daftar <disp-formula>. null bila ada teks lain (rumus di tengah kalimat).
+	 * $force: anggap rumus tampil (display) walau ditulis inline (dipakai untuk tabel tata letak rumus).
+	 */
+	private function formulas(array $runs, $force) {
+		$maths = []; $text = ''; $display = $force;
+		foreach ($runs as $r) {
+			if (isset($r['math'])) { $maths[] = $r['math']; if (!empty($r['display'])) $display = true; }
+			elseif (isset($r['t'])) $text .= $r['t'];
+		}
+		if (!$maths) return null;
+		$label = $this->formulaLabel($text);
+		if ($label === null) return null;
+		// paragraf yang isinya hanya rumus (dengan/ tanpa nomor) ditampilkan sebagai rumus blok
+		$out = [];
+		foreach ($maths as $i => $m) {
+			$f = $this->out->createElement('disp-formula');
+			if ($label !== '' && $i === count($maths) - 1) { $l = $this->out->createElement('label'); $l->appendChild($this->out->createTextNode($label)); $f->appendChild($l); }
+			$f->appendChild($this->omml($m));
+			$out[] = $f;
+		}
+		return $out;
+	}
+
+	/** '' bila tidak ada nomor, string nomor bila teksnya hanya nomor rumus (+ titik pengisi), null bila teks biasa */
+	private function formulaLabel($text) {
+		$t = trim(preg_replace('/[\s\x{00A0}.…·•_\-–]+/u', ' ', $text));
+		$t = preg_replace('/\s+/', ' ', $t);
+		if ($t === '' || $t === ',') return '';
+		if (preg_match('/^\(?\s*((?:eq(?:uation)?|pers(?:amaan)?)\s*)?(\d+[a-z]?)\s*\)?\s*,?$/iu', $t, $m)) {
+			return '(' . ($m[1] !== '' ? ucfirst(strtolower(rtrim($m[1]))) . ' ' : '') . $m[2] . ')';
+		}
+		return null;
+	}
+
+	/** Tabel tata letak rumus (sel rumus + sel nomor) -> daftar <disp-formula>; null bila tabel biasa */
+	private function equationTable($tbl) {
+		$rows = []; $anyMath = false;
+		foreach ($this->childrenNs($tbl, self::W) as $tr) {
+			if ($tr->localName !== 'tr') continue;
+			$runs = []; $cells = 0;
+			foreach ($this->childrenNs($tr, self::W) as $tc) {
+				if ($tc->localName !== 'tc') continue;
+				$cells++;
+				foreach ($this->blockNodes($tc) as $cp) {
+					if ($cp->localName !== 'p') return null;   // tabel di dalam tabel: bukan tata letak rumus
+					$info = $this->paragraph($cp);
+					if ($info['images']) return null;
+					foreach ($info['runs'] as $r) if (!isset($r['br'])) $runs[] = $r;
+					$runs[] = ['t' => ' '];
+				}
+			}
+			if ($cells > 4) return null;
+			$rows[] = $runs;
+			foreach ($runs as $r) if (isset($r['math'])) $anyMath = true;
+		}
+		if (!$anyMath) return null;
+		$out = [];
+		foreach ($rows as $runs) {
+			$hasMath = false; $txt = '';
+			foreach ($runs as $r) { if (isset($r['math'])) $hasMath = true; elseif (isset($r['t'])) $txt .= $r['t']; }
+			if (!$hasMath) { if ($this->formulaLabel($txt) === '') continue; return null; }
+			$f = $this->formulas($runs, true);
+			if ($f === null) return null;
+			foreach ($f as $x) $out[] = $x;
+		}
+		return $out;
+	}
+
+	/** OMML (m:oMath) -> MathML <mml:math> */
+	private function omml($om) {
+		$math = $this->mml('math');
+		$kids = $this->mKids($om);
+		$row = count($kids) === 1 ? $kids[0] : $this->mrow($kids);
+		if ($row) $math->appendChild($row);
+		return $math;
+	}
+
+	private function mml($name, $text = null) {
+		$e = $this->out->createElementNS(self::MML, 'mml:' . $name);
+		if ($text !== null) $e->appendChild($this->out->createTextNode($text));
+		return $e;
+	}
+
+	private function mrow(array $kids) {
+		$r = $this->mml('mrow'); foreach ($kids as $k) $r->appendChild($k); return $r;
+	}
+
+	/** anak OMML (m:e, m:num, ...) -> satu node MathML */
+	private function mArg($parent, $name) {
+		$el = null;
+		foreach ($parent->childNodes as $c) if ($c->nodeType === XML_ELEMENT_NODE && $c->localName === $name && $c->namespaceURI === self::M) { $el = $c; break; }
+		$kids = $el ? $this->mKids($el) : [];
+		return count($kids) === 1 ? $kids[0] : $this->mrow($kids);
+	}
+
+	private function mProp($el, $prName, $prop, $default = null) {
+		foreach ($el->childNodes as $c) if ($c->nodeType === XML_ELEMENT_NODE && $c->localName === $prName) {
+			foreach ($c->childNodes as $p) if ($p->nodeType === XML_ELEMENT_NODE && $p->localName === $prop) {
+				$v = $p->getAttributeNS(self::M, 'val');
+				return $v === '' && !$p->hasAttributeNS(self::M, 'val') ? 'on' : $v;
+			}
+		}
+		return $default;
+	}
+
+	private function mKids($el) {
+		$out = [];
+		foreach ($el->childNodes as $c) {
+			if ($c->nodeType !== XML_ELEMENT_NODE) continue;
+			foreach ($this->mNode($c) as $n) $out[] = $n;
+		}
+		return $out;
+	}
+
+	private function mo($ch) { $o = $this->mml('mo', $ch); return $o; }
+
+	/** @return DOMElement[] */
+	private function mNode($c) {
+		$ln = $c->localName;
+		if ($c->namespaceURI === self::W) {
+			if ($ln === 'r') { $t = ''; foreach ($c->getElementsByTagNameNS(self::W, 't') as $x) $t .= $x->textContent; return $t !== '' ? [$this->mml('mtext', $t)] : []; }
+			if (in_array($ln, ['ins', 'smartTag', 'customXml', 'sdt', 'sdtContent'], true)) return $this->mKids($c);
+			return [];
+		}
+		if ($c->namespaceURI !== self::M) {
+			if ($ln === 'AlternateContent') foreach ($c->childNodes as $a) if ($a->nodeType === XML_ELEMENT_NODE && $a->localName === 'Choice') return $this->mKids($a);
+			return [];
+		}
+		switch ($ln) {
+			case 'r': return $this->mRun($c);
+			case 'oMath': case 'e': case 'num': case 'den': case 'sub': case 'sup': case 'deg': case 'fName': case 'lim':
+				$k = $this->mKids($c); return $k ? [count($k) === 1 ? $k[0] : $this->mrow($k)] : [];
+			case 'oMathPara':
+				return $this->mKids($c);
+			case 'f':
+				$type = $this->mProp($c, 'fPr', 'type', 'bar');
+				$num = $this->mArg($c, 'num'); $den = $this->mArg($c, 'den');
+				if ($type === 'lin') return [$this->mrow([$num, $this->mo('/'), $den])];
+				if ($type === 'skw') return [$this->mrow([$num, $this->mo('⁄'), $den])];
+				$fr = $this->mml('mfrac'); $fr->appendChild($num); $fr->appendChild($den);
+				if ($type === 'noBar') $fr->setAttribute('linethickness', '0');
+				return [$fr];
+			case 'sSub': $x = $this->mml('msub'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mArg($c, 'sub')); return [$x];
+			case 'sSup': $x = $this->mml('msup'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mArg($c, 'sup')); return [$x];
+			case 'sSubSup': $x = $this->mml('msubsup'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mArg($c, 'sub')); $x->appendChild($this->mArg($c, 'sup')); return [$x];
+			case 'sPre':
+				$x = $this->mml('mmultiscripts'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mml('mprescripts'));
+				$x->appendChild($this->mArg($c, 'sub')); $x->appendChild($this->mArg($c, 'sup')); return [$x];
+			case 'rad':
+				$hide = $this->mProp($c, 'radPr', 'degHide', 'off');
+				$deg = $this->mArg($c, 'deg');
+				if (in_array($hide, ['on', '1', 'true'], true) || !$deg->hasChildNodes()) { $x = $this->mml('msqrt'); $x->appendChild($this->mArg($c, 'e')); return [$x]; }
+				$x = $this->mml('mroot'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($deg); return [$x];
+			case 'd':
+				$beg = $this->mProp($c, 'dPr', 'begChr', '('); $end = $this->mProp($c, 'dPr', 'endChr', ')'); $sep = $this->mProp($c, 'dPr', 'sepChr', '|');
+				$parts = [];
+				if ($beg !== '' && $beg !== 'on') $parts[] = $this->mo($beg);
+				$first = true;
+				foreach ($c->childNodes as $e) if ($e->nodeType === XML_ELEMENT_NODE && $e->localName === 'e') {
+					if (!$first) $parts[] = $this->mo($sep); $first = false;
+					foreach ($this->mNode($e) as $n) $parts[] = $n;
+				}
+				if ($end !== '' && $end !== 'on') $parts[] = $this->mo($end);
+				return [$this->mrow($parts)];
+			case 'nary':
+				$chr = $this->mProp($c, 'naryPr', 'chr', '∫');
+				$loc = $this->mProp($c, 'naryPr', 'limLoc', $chr === '∫' ? 'subSup' : 'undOvr');
+				$subH = in_array($this->mProp($c, 'naryPr', 'subHide', 'off'), ['on', '1', 'true'], true);
+				$supH = in_array($this->mProp($c, 'naryPr', 'supHide', 'off'), ['on', '1', 'true'], true);
+				$op = $this->mo($chr); $op->setAttribute('largeop', 'true');
+				$under = $loc === 'undOvr';
+				if ($subH && $supH) $x = $op;
+				elseif ($supH) { $x = $this->mml($under ? 'munder' : 'msub'); $x->appendChild($op); $x->appendChild($this->mArg($c, 'sub')); }
+				elseif ($subH) { $x = $this->mml($under ? 'mover' : 'msup'); $x->appendChild($op); $x->appendChild($this->mArg($c, 'sup')); }
+				else { $x = $this->mml($under ? 'munderover' : 'msubsup'); $x->appendChild($op); $x->appendChild($this->mArg($c, 'sub')); $x->appendChild($this->mArg($c, 'sup')); }
+				return [$this->mrow([$x, $this->mArg($c, 'e')])];
+			case 'func':
+				return [$this->mrow([$this->mArg($c, 'fName'), $this->mo("\u{2061}"), $this->mArg($c, 'e')])];
+			case 'acc':
+				$x = $this->mml('mover'); $x->setAttribute('accent', 'true');
+				$x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mo($this->mProp($c, 'accPr', 'chr', "\u{0302}"))); return [$x];
+			case 'bar':
+				$top = $this->mProp($c, 'barPr', 'pos', 'bot') === 'top';
+				$x = $this->mml($top ? 'mover' : 'munder'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mo($top ? '¯' : '_'));
+				if ($top) $x->setAttribute('accent', 'true');
+				return [$x];
+			case 'groupChr':
+				$top = $this->mProp($c, 'groupChrPr', 'pos', 'bot') === 'top';
+				$x = $this->mml($top ? 'mover' : 'munder'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mo($this->mProp($c, 'groupChrPr', 'chr', "\u{23DF}"))); return [$x];
+			case 'limLow': $x = $this->mml('munder'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mArg($c, 'lim')); return [$x];
+			case 'limUpp': $x = $this->mml('mover'); $x->appendChild($this->mArg($c, 'e')); $x->appendChild($this->mArg($c, 'lim')); return [$x];
+			case 'eqArr':
+				$t = $this->mml('mtable');
+				foreach ($c->childNodes as $e) if ($e->nodeType === XML_ELEMENT_NODE && $e->localName === 'e') {
+					$tr = $this->mml('mtr'); $td = $this->mml('mtd'); foreach ($this->mNode($e) as $n) $td->appendChild($n); $tr->appendChild($td); $t->appendChild($tr);
+				}
+				return [$t];
+			case 'm':
+				$t = $this->mml('mtable');
+				foreach ($c->childNodes as $mr) if ($mr->nodeType === XML_ELEMENT_NODE && $mr->localName === 'mr') {
+					$tr = $this->mml('mtr');
+					foreach ($mr->childNodes as $e) if ($e->nodeType === XML_ELEMENT_NODE && $e->localName === 'e') { $td = $this->mml('mtd'); foreach ($this->mNode($e) as $n) $td->appendChild($n); $tr->appendChild($td); }
+					$t->appendChild($tr);
+				}
+				return [$t];
+			case 'borderBox':
+				$x = $this->mml('menclose'); $x->setAttribute('notation', 'box'); $x->appendChild($this->mArg($c, 'e')); return [$x];
+			case 'box': case 'phant':
+				return [$this->mArg($c, 'e')];
+			default:
+				return []; // *Pr, ctrlPr, argPr, dll.
+		}
+	}
+
+	/** m:r -> token MathML (mi / mn / mo / mtext) */
+	private function mRun($r) {
+		$t = '';
+		foreach ($r->childNodes as $c) if ($c->nodeType === XML_ELEMENT_NODE && $c->localName === 't') $t .= $c->textContent;
+		if ($t === '') return [];
+		$plain = false; $normal = false;
+		foreach ($r->childNodes as $c) if ($c->nodeType === XML_ELEMENT_NODE && $c->localName === 'rPr' && $c->namespaceURI === self::M) {
+			foreach ($c->childNodes as $p) if ($p->nodeType === XML_ELEMENT_NODE) {
+				if ($p->localName === 'nor') $normal = true;
+				if ($p->localName === 'sty' && in_array($p->getAttributeNS(self::M, 'val'), ['p', 'b'], true)) $plain = true;
+			}
+		}
+		if ($normal) return [$this->mml('mtext', $t)];
+		$out = [];
+		preg_match_all('/\d+(?:[.,]\d+)*|\p{L}+|\s+|./u', $t, $m);
+		foreach ($m[0] as $tok) {
+			if (trim($tok) === '') { if (mb_strlen($tok) > 0 && $out) { $sp = $this->mml('mspace'); $sp->setAttribute('width', '0.25em'); $out[] = $sp; } continue; }
+			if (preg_match('/^\d/u', $tok)) $out[] = $this->mml('mn', $tok);
+			elseif (preg_match('/^\p{L}/u', $tok)) {
+				if ($plain || mb_strlen($tok) > 1 && preg_match('/^(sin|cos|tan|log|ln|exp|max|min|lim|sec|csc|cot|sinh|cosh|tanh)$/', $tok)) {
+					$mi = $this->mml('mi', $tok); if (mb_strlen($tok) === 1) $mi->setAttribute('mathvariant', 'normal'); $out[] = $mi;
+				} else foreach (preg_split('//u', $tok, -1, PREG_SPLIT_NO_EMPTY) as $ch) $out[] = $this->mml('mi', $ch);
+			}
+			else $out[] = $this->mo($tok);
+		}
+		return $out;
 	}
 
 	/* ------------------------------------------------------------------ gambar */
@@ -430,7 +698,11 @@ class DocxToJats {
 				foreach ($this->blockNodes($tc) as $cp) {
 					if ($cp->localName === 'p') {
 						$info = $this->paragraph($cp);
-						if (trim($info['text']) !== '') { $pp = $this->out->createElement('p'); $this->appendRuns($pp, $info['runs']); $td->appendChild($pp); }
+						if (trim($info['text']) !== '' || $info['math']) { $pp = $this->out->createElement('p'); $this->appendRuns($pp, $info['runs']); $td->appendChild($pp); }
+						foreach ($info['images'] as $img) {
+							$g = $this->out->createElement('inline-graphic'); $g->setAttributeNS(self::XLINK, 'xlink:href', $img);
+							$pp = $this->out->createElement('p'); $pp->appendChild($g); $td->appendChild($pp);
+						}
 					}
 				}
 				$row->appendChild($td); $any = true;
