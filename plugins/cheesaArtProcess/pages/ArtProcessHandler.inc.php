@@ -207,6 +207,7 @@ class ArtProcessHandler extends Handler {
 		$slice = array_slice($ids, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
 
 		$turn = $plugin->dataMap($cid, 'turnitin');
+		$files = $plugin->dataMap($cid, 'turnitinFile');
 		$rows = [];
 		if ($slice) {
 			$meta = Capsule::table('submissions')->whereIn('submission_id', $slice)
@@ -221,6 +222,7 @@ class ArtProcessHandler extends Handler {
 					'label' => $pr['label'],
 					'cls' => $this->stageLabelClass($pr['label']),
 					'turnitin' => ($pr['published'] && !empty($turn[(string) $sid])) ? $turn[(string) $sid] : '',
+					'reportUrl' => ($pr['published'] && !empty($files[(string) $sid])) ? $files[(string) $sid] : '',
 					'url' => $plugin->pageUrl($request, 'view', [$sid]),
 				];
 			}
@@ -258,6 +260,7 @@ class ArtProcessHandler extends Handler {
 
 		$pr = $this->progress($cid, $m);
 		$turn = $plugin->dataMap($cid, 'turnitin');
+		$files = $plugin->dataMap($cid, 'turnitinFile');
 
 		$tm->assign([
 			'apJournal' => $context ? $context->getLocalizedName() : '',
@@ -269,6 +272,7 @@ class ArtProcessHandler extends Handler {
 			'apPublished' => $pr['published'],
 			'apDeclined' => $pr['declined'],
 			'apTurnitin' => ($pr['published'] && !empty($turn[(string) $sid])) ? $turn[(string) $sid] : '',
+			'apReportUrl' => ($pr['published'] && !empty($files[(string) $sid])) ? $files[(string) $sid] : '',
 			'apBaseUrl' => $plugin->pageUrl($request),
 		]);
 		return $tm->display($plugin->getTemplateResource('detail.tpl'));
@@ -304,6 +308,7 @@ class ArtProcessHandler extends Handler {
 
 		$turn = $plugin->dataMap($cid, 'turnitin');
 		$pay = $plugin->dataMap($cid, 'paymentDone');
+		$files = $plugin->dataMap($cid, 'turnitinFile');
 		$rows = [];
 		if ($slice) {
 			$meta = Capsule::table('submissions')->whereIn('submission_id', $slice)
@@ -318,6 +323,7 @@ class ArtProcessHandler extends Handler {
 					'published' => $pr['published'],
 					'turnitin' => (string) ($turn[(string) $sid] ?? ''),
 					'paid' => !empty($pay[(string) $sid]),
+					'file' => (string) ($files[(string) $sid] ?? ''),
 				];
 			}
 		}
@@ -344,6 +350,7 @@ class ArtProcessHandler extends Handler {
 
 			$turn = $plugin->dataMap($cid, 'turnitin');
 			$pay = $plugin->dataMap($cid, 'paymentDone');
+			$files = $plugin->dataMap($cid, 'turnitinFile');
 
 			// normalkan Turnitin ke angka (buang "%", spasi, dsb); ditampilkan dengan "%"
 			$t = preg_replace('/[^0-9.]/', '', (string) $request->getUserVar('turnitin'));
@@ -351,12 +358,30 @@ class ArtProcessHandler extends Handler {
 
 			if ($request->getUserVar('paid')) $pay[$sid] = true; else unset($pay[$sid]);
 
+			// file hasil Turnitin (PDF/gambar)
+			if ($request->getUserVar('removeFile')) unset($files[$sid]);
+			$up = $this->saveUpload($request, $cid, (int) $sid, 'turnitinFile');
+			if ($up) $files[$sid] = $up;
+
 			$plugin->setData($cid, 'turnitin', $turn);
 			$plugin->setData($cid, 'paymentDone', $pay);
-			$ok = 'Data artikel #' . $sid . ' disimpan.';
+			$plugin->setData($cid, 'turnitinFile', $files);
+			$ok = 'Data artikel #' . $sid . ' disimpan.' . ($up ? ' Berkas Turnitin terunggah.' : '');
 		} catch (\Throwable $e) { $err = $e->getMessage(); }
 		$request->getSession()->setSessionVar('cheesaApFlash', json_encode(['ok' => $ok, 'err' => $err]));
 		return $request->redirectUrl($plugin->pageUrl($request, 'manage', null, ['q' => (string) $request->getUserVar('q'), 'p' => (string) $request->getUserVar('p')]));
+	}
+
+	/** Simpan berkas (PDF/gambar) ke public files jurnal; kembalikan URL atau null. */
+	private function saveUpload($request, $cid, $sid, $field) {
+		if (empty($_FILES[$field]) || !is_uploaded_file($_FILES[$field]['tmp_name'] ?? '')) return null;
+		import('classes.file.PublicFileManager');
+		$pfm = new PublicFileManager();
+		$ext = strtolower(pathinfo((string) $_FILES[$field]['name'], PATHINFO_EXTENSION));
+		if (!in_array($ext, ['pdf', 'png', 'jpg', 'jpeg'], true)) throw new Exception('Berkas harus PDF atau gambar (PNG/JPG).');
+		$dest = 'cheesaTurnitin-' . (int) $sid . '.' . $ext;
+		if (!$pfm->copyContextFile($cid, $_FILES[$field]['tmp_name'], $dest)) throw new Exception('Gagal mengunggah berkas.');
+		return $request->getBaseUrl() . '/' . $pfm->getContextFilesPath($cid) . '/' . $dest . '?v=' . time();
 	}
 
 	/* ------------------------------------------------------------------ umum */

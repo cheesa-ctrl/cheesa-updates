@@ -17,7 +17,7 @@
 			</div>
 
 			{if $apDeclined}<div class="ap-note ap-note-no">This submission was declined.</div>{/if}
-			{if $apTurnitin}<div class="ap-note ap-note-ok">Turnitin similarity: <b>{$apTurnitin|escape}%</b></div>{/if}
+			{if $apTurnitin || $apReportUrl}<div class="ap-note ap-note-ok">{if $apTurnitin}Turnitin similarity: <b>{$apTurnitin|escape}%</b>{/if}{if $apReportUrl} &nbsp; <a href="{$apReportUrl|escape}" target="_blank">📄 View Turnitin report</a>{/if}</div>{/if}
 
 			<div class="ap-card">
 				<div class="ap-card-h">Progress</div>

@@ -65,12 +65,12 @@
 
 	{* form per-baris didefinisikan di luar tabel; input di dalam baris menunjuk via atribut form= *}
 	{foreach from=$apRows item=r}
-		<form id="apf{$r.id}" method="post" action="{$apSaveUrl|escape}">{csrf}<input type="hidden" name="submissionId" value="{$r.id}"><input type="hidden" name="q" value="{$apQ|escape}"><input type="hidden" name="p" value="{$apPage}"></form>
+		<form id="apf{$r.id}" method="post" action="{$apSaveUrl|escape}" enctype="multipart/form-data">{csrf}<input type="hidden" name="submissionId" value="{$r.id}"><input type="hidden" name="q" value="{$apQ|escape}"><input type="hidden" name="p" value="{$apPage}"></form>
 	{/foreach}
 
 	<div class="card">
 		<table>
-			<thead><tr><th class="id">ID</th><th>Judul</th><th>Tahap</th><th>Turnitin (%)</th><th>Payment</th><th></th></tr></thead>
+			<thead><tr><th class="id">ID</th><th>Judul</th><th>Tahap</th><th>Turnitin (%)</th><th>Laporan Turnitin (file)</th><th>Payment</th><th></th></tr></thead>
 			<tbody>
 			{foreach from=$apRows item=r}
 				<tr>
@@ -78,11 +78,15 @@
 					<td>{$r.title|escape}</td>
 					<td><span class="pill{if $r.published} ok{/if}">{$r.label|escape}</span></td>
 					<td><input class="tn" form="apf{$r.id}" type="text" name="turnitin" value="{$r.turnitin|escape}" placeholder="—"{if !$r.published} title="Biasanya diisi saat artikel terbit"{/if}></td>
+					<td>
+						{if $r.file}<a href="{$r.file|escape}" target="_blank">📄 Lihat</a> <label class="muted" style="font-size:11px"><input form="apf{$r.id}" type="checkbox" name="removeFile" value="1"> hapus</label><br>{/if}
+						<input form="apf{$r.id}" type="file" name="turnitinFile" accept=".pdf,image/*" style="font-size:12px;max-width:180px">
+					</td>
 					<td><label style="display:flex;align-items:center;gap:6px;"><input form="apf{$r.id}" type="checkbox" name="paid" value="1"{if $r.paid} checked{/if}> sudah bayar</label></td>
 					<td><button class="btn sm" form="apf{$r.id}" type="submit">Simpan</button></td>
 				</tr>
 			{foreachelse}
-				<tr><td colspan="6"><div class="empty">Tidak ada artikel.</div></td></tr>
+				<tr><td colspan="7"><div class="empty">Tidak ada artikel.</div></td></tr>
 			{/foreach}
 			</tbody>
 		</table>

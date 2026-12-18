@@ -25,7 +25,7 @@
 						<td class="ap-id"><a href="{$r.url|escape}">{$r.id}</a></td>
 						<td><a class="ap-title" href="{$r.url|escape}">{$r.title|escape}</a></td>
 						<td><span class="ap-badge ap-{$r.cls}">{$r.label|escape}</span></td>
-						<td>{if $r.turnitin}<span class="ap-turn">{$r.turnitin|escape}%</span>{else}<span class="ap-dash">—</span>{/if}</td>
+						<td>{if $r.turnitin}<span class="ap-turn">{$r.turnitin|escape}%</span>{else}<span class="ap-dash">—</span>{/if}{if $r.reportUrl} <a class="ap-report" href="{$r.reportUrl|escape}" target="_blank" title="Laporan Turnitin">📄</a>{/if}</td>
 					</tr>
 				{foreachelse}
 					<tr><td colspan="4" class="ap-empty">Tidak ada artikel yang cocok.</td></tr>
@@ -64,6 +64,7 @@
 	.ap-g { background: #64748b; } .ap-b { background: #0d8a8f; } .ap-o { background: #ed991f; }
 	.ap-p { background: #6d5bd0; } .ap-ok { background: #1f8a4c; } .ap-no { background: #c62828; }
 	.ap-turn { font-weight: 700; color: #1f8a4c; } .ap-dash { color: #aab; }
+	.ap-report { text-decoration: none; font-size: 16px; margin-left: 4px; }
 	.ap-empty { text-align: center; color: #888; padding: 24px; }
 	.ap-pg { display: flex; gap: 6px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
 	.ap-pg a, .ap-pg span { padding: 6px 11px; border: 1px solid #e4e7f0; border-radius: 8px; text-decoration: none; color: #030271; font-size: 13px; }
