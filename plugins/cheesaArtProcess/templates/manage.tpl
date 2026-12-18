@@ -48,20 +48,20 @@
 <body>
 <header class="top">
 	<div class="crumb"><span class="dot">C</span><span>Article Process</span><span class="j">· {$apJournal|escape}</span></div>
-	<nav class="nav"><a href="{$apPublicUrl|escape}" target="_blank">Halaman publik ↗</a><a href="{$apDashUrl|escape}">← Dasbor</a></nav>
+	<nav class="nav"><a href="{$apPublicUrl|escape}" target="_blank">Public page ↗</a><a href="{$apDashUrl|escape}">← Dashboard</a></nav>
 </header>
 <main class="wrap">
-	<div class="head"><div class="logo">C</div><div><h1>Article Process — Pengelola</h1><p>Isi hasil Turnitin (muncul publik untuk artikel terbit) dan tandai pembayaran (Payment).</p></div></div>
+	<div class="head"><div class="logo">C</div><div><h1>Article Process — Manager</h1><p>Enter the plagiarism (Turnitin) result — the pre-publish check — and mark payment. Plagiarism shows publicly once entered.</p></div></div>
 
 	{if $apFlash && $apFlash.ok}<div class="note ok">✓ {$apFlash.ok|escape}</div>{/if}
 	{if $apFlash && $apFlash.err}<div class="note err">! {$apFlash.err|escape}</div>{/if}
 
 	<form class="bar" method="get" action="{$apManageUrl|escape}">
-		<div class="grow"><input type="text" name="q" value="{$apQ|escape}" placeholder="Cari ID atau judul…"></div>
-		<button class="btn sec" type="submit">Cari</button>
+		<div class="grow"><input type="text" name="q" value="{$apQ|escape}" placeholder="Search by ID or title…"></div>
+		<button class="btn sec" type="submit">Search</button>
 		{if $apQ}<a class="btn sec" href="{$apManageUrl|escape}">Reset</a>{/if}
 	</form>
-	<p class="muted" style="font-size:12.5px;margin:0 0 12px">{$apTotal} artikel.</p>
+	<p class="muted" style="font-size:12.5px;margin:0 0 12px">{$apTotal} articles.</p>
 
 	{* form per-baris didefinisikan di luar tabel; input di dalam baris menunjuk via atribut form= *}
 	{foreach from=$apRows item=r}
@@ -70,7 +70,7 @@
 
 	<div class="card">
 		<table>
-			<thead><tr><th class="id">ID</th><th>Judul</th><th>Tahap</th><th>Turnitin (%)</th><th>Laporan Turnitin (file)</th><th>Payment</th><th></th></tr></thead>
+			<thead><tr><th class="id">ID</th><th>Title</th><th>Stage</th><th>Plagiarism (%)</th><th>Plagiarism report (file)</th><th>Payment</th><th></th></tr></thead>
 			<tbody>
 			{foreach from=$apRows item=r}
 				<tr>
@@ -79,14 +79,14 @@
 					<td><span class="pill{if $r.published} ok{/if}">{$r.label|escape}</span></td>
 					<td><input class="tn" form="apf{$r.id}" type="text" name="turnitin" value="{$r.turnitin|escape}" placeholder="—"{if !$r.published} title="Biasanya diisi saat artikel terbit"{/if}></td>
 					<td>
-						{if $r.file}<a href="{$r.file|escape}" target="_blank">📄 Lihat</a> <label class="muted" style="font-size:11px"><input form="apf{$r.id}" type="checkbox" name="removeFile" value="1"> hapus</label><br>{/if}
+						{if $r.file}<a href="{$r.file|escape}" target="_blank">📄 View</a> <label class="muted" style="font-size:11px"><input form="apf{$r.id}" type="checkbox" name="removeFile" value="1"> remove</label><br>{/if}
 						<input form="apf{$r.id}" type="file" name="turnitinFile" accept=".pdf,image/*" style="font-size:12px;max-width:180px">
 					</td>
-					<td><label style="display:flex;align-items:center;gap:6px;"><input form="apf{$r.id}" type="checkbox" name="paid" value="1"{if $r.paid} checked{/if}> sudah bayar</label></td>
-					<td><button class="btn sm" form="apf{$r.id}" type="submit">Simpan</button></td>
+					<td><label style="display:flex;align-items:center;gap:6px;"><input form="apf{$r.id}" type="checkbox" name="paid" value="1"{if $r.paid} checked{/if}> paid</label></td>
+					<td><button class="btn sm" form="apf{$r.id}" type="submit">Save</button></td>
 				</tr>
 			{foreachelse}
-				<tr><td colspan="7"><div class="empty">Tidak ada artikel.</div></td></tr>
+				<tr><td colspan="7"><div class="empty">No articles.</div></td></tr>
 			{/foreach}
 			</tbody>
 		</table>
@@ -101,7 +101,7 @@
 		</div>
 	{/if}
 
-	<p class="muted" style="font-size:12px;margin-top:14px">Catatan: Payment juga otomatis terdeteksi bila ada pembayaran tercatat di OJS untuk artikel tsb. Turnitin hanya tampil di halaman publik untuk artikel yang sudah <b>terbit</b>.</p>
+	<p class="muted" style="font-size:12px;margin-top:14px">Note: Payment is also auto-detected when a payment is recorded in OJS for the article. The plagiarism result appears on the public page as soon as it is entered (it is a pre-publish check).</p>
 </main>
 </body>
 </html>

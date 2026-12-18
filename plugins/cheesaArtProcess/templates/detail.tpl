@@ -9,15 +9,16 @@
 
 		{if $apNotFound}
 			<h1>Not found</h1>
-			<p>Artikel tidak ditemukan.</p>
+			<p>Article not found.</p>
 		{else}
 			<div class="ap-head">
 				<span class="ap-head-id">#{$apId}</span>
 				<h1>{$apTitle|escape}</h1>
+				{if $apIssue}<p class="ap-issue-line">Published in {$apIssue|escape}</p>{/if}
 			</div>
 
 			{if $apDeclined}<div class="ap-note ap-note-no">This submission was declined.</div>{/if}
-			{if $apTurnitin || $apReportUrl}<div class="ap-note ap-note-ok">{if $apTurnitin}Turnitin similarity: <b>{$apTurnitin|escape}%</b>{/if}{if $apReportUrl} &nbsp; <a href="{$apReportUrl|escape}" target="_blank">📄 View Turnitin report</a>{/if}</div>{/if}
+			{if $apTurnitin || $apReportUrl}<div class="ap-note ap-note-ok">{if $apTurnitin}Plagiarism similarity (checked before publishing): <b>{$apTurnitin|escape}%</b>{/if}{if $apReportUrl} &nbsp; <a href="{$apReportUrl|escape}" target="_blank">📄 View plagiarism report</a>{/if}</div>{/if}
 
 			<div class="ap-card">
 				<div class="ap-card-h">Progress</div>
@@ -44,6 +45,7 @@
 	.ap-head { margin: 0 0 16px; }
 	.ap-head-id { display: inline-block; background: #030271; color: #fff; border-radius: 6px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
 	.ap-head h1 { margin: 8px 0 0; font-size: 22px; line-height: 1.3; }
+	.ap-issue-line { margin: 6px 0 0; color: #5e6580; font-size: 14px; font-weight: 600; }
 	.ap-note { border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 14px; }
 	.ap-note-ok { background: #ecf8f1; border: 1px solid #b9e4cb; color: #14532d; }
 	.ap-note-no { background: #fdecec; border: 1px solid #f3c0c0; color: #7f1d1d; }

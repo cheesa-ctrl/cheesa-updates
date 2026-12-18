@@ -85,6 +85,39 @@ class ArtProcessHandler extends Handler {
 		return $out;
 	}
 
+	/** Label terbitan "Vol. X No. Y (Year)" per submission (hanya yang punya issue). */
+	private function issueLabels(array $ids) {
+		if (!$ids) return [];
+		$rows = null;
+		try {
+			$rows = Capsule::table('submissions as s')
+				->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+				->join('issues as i', 'i.issue_id', '=', 'p.issue_id')
+				->whereIn('s.submission_id', $ids)
+				->get(['s.submission_id', 'i.volume', 'i.number', 'i.year']);
+		} catch (\Throwable $e) {
+			// fallback: issueId tersimpan di publication_settings (varian OJS tertentu)
+			try {
+				$rows = Capsule::table('submissions as s')
+					->join('publication_settings as ps', function ($j) { $j->on('ps.publication_id', '=', 's.current_publication_id'); })
+					->join('issues as i', 'i.issue_id', '=', 'ps.setting_value')
+					->where('ps.setting_name', 'issueId')
+					->whereIn('s.submission_id', $ids)
+					->get(['s.submission_id', 'i.volume', 'i.number', 'i.year']);
+			} catch (\Throwable $e2) { return []; }
+		}
+		$out = [];
+		foreach ($rows as $r) {
+			$parts = [];
+			if (trim((string) $r->volume) !== '') $parts[] = 'Vol. ' . $r->volume;
+			if (trim((string) $r->number) !== '') $parts[] = 'No. ' . $r->number;
+			$label = implode(' ', $parts);
+			if (trim((string) $r->year) !== '') $label .= ($label !== '' ? ' ' : '') . '(' . $r->year . ')';
+			if ($label !== '') $out[(int) $r->submission_id] = $label;
+		}
+		return $out;
+	}
+
 	private function hasEditor($cid, $sid) {
 		return Capsule::table('stage_assignments as sa')
 			->join('user_groups as ug', 'ug.user_group_id', '=', 'sa.user_group_id')
@@ -208,6 +241,7 @@ class ArtProcessHandler extends Handler {
 
 		$turn = $plugin->dataMap($cid, 'turnitin');
 		$files = $plugin->dataMap($cid, 'turnitinFile');
+		$issues = $this->issueLabels($slice);
 		$rows = [];
 		if ($slice) {
 			$meta = Capsule::table('submissions')->whereIn('submission_id', $slice)
@@ -221,8 +255,9 @@ class ArtProcessHandler extends Handler {
 					'title' => $titles[$sid] ?? ('Artikel #' . $sid),
 					'label' => $pr['label'],
 					'cls' => $this->stageLabelClass($pr['label']),
-					'turnitin' => ($pr['published'] && !empty($turn[(string) $sid])) ? $turn[(string) $sid] : '',
-					'reportUrl' => ($pr['published'] && !empty($files[(string) $sid])) ? $files[(string) $sid] : '',
+					'issue' => ($pr['published'] && !empty($issues[$sid])) ? $issues[$sid] : '',
+					'turnitin' => !empty($turn[(string) $sid]) ? $turn[(string) $sid] : '',
+					'reportUrl' => !empty($files[(string) $sid]) ? $files[(string) $sid] : '',
 					'url' => $plugin->pageUrl($request, 'view', [$sid]),
 				];
 			}
@@ -271,8 +306,9 @@ class ArtProcessHandler extends Handler {
 			'apCls' => $this->stageLabelClass($pr['label']),
 			'apPublished' => $pr['published'],
 			'apDeclined' => $pr['declined'],
-			'apTurnitin' => ($pr['published'] && !empty($turn[(string) $sid])) ? $turn[(string) $sid] : '',
-			'apReportUrl' => ($pr['published'] && !empty($files[(string) $sid])) ? $files[(string) $sid] : '',
+			'apTurnitin' => !empty($turn[(string) $sid]) ? $turn[(string) $sid] : '',
+			'apReportUrl' => !empty($files[(string) $sid]) ? $files[(string) $sid] : '',
+			'apIssue' => $pr['published'] ? (($il = $this->issueLabels([$sid])) ? ($il[$sid] ?? '') : '') : '',
 			'apBaseUrl' => $plugin->pageUrl($request),
 		]);
 		return $tm->display($plugin->getTemplateResource('detail.tpl'));
@@ -343,10 +379,10 @@ class ArtProcessHandler extends Handler {
 		$cid = $this->cid($request);
 		$ok = ''; $err = '';
 		try {
-			if (!$request->checkCSRF()) throw new Exception('Permintaan tidak sah.');
-			if (!$plugin->canManage($request)) throw new Exception('Tidak berwenang.');
+			if (!$request->checkCSRF()) throw new Exception('Invalid request.');
+			if (!$plugin->canManage($request)) throw new Exception('Not authorized.');
 			$sid = (string) (int) $request->getUserVar('submissionId');
-			if ($sid === '0') throw new Exception('Artikel tidak dikenali.');
+			if ($sid === '0') throw new Exception('Article not recognized.');
 
 			$turn = $plugin->dataMap($cid, 'turnitin');
 			$pay = $plugin->dataMap($cid, 'paymentDone');
@@ -366,7 +402,7 @@ class ArtProcessHandler extends Handler {
 			$plugin->setData($cid, 'turnitin', $turn);
 			$plugin->setData($cid, 'paymentDone', $pay);
 			$plugin->setData($cid, 'turnitinFile', $files);
-			$ok = 'Data artikel #' . $sid . ' disimpan.' . ($up ? ' Berkas Turnitin terunggah.' : '');
+			$ok = 'Article #' . $sid . ' saved.' . ($up ? ' Plagiarism file uploaded.' : '');
 		} catch (\Throwable $e) { $err = $e->getMessage(); }
 		$request->getSession()->setSessionVar('cheesaApFlash', json_encode(['ok' => $ok, 'err' => $err]));
 		return $request->redirectUrl($plugin->pageUrl($request, 'manage', null, ['q' => (string) $request->getUserVar('q'), 'p' => (string) $request->getUserVar('p')]));
@@ -378,9 +414,9 @@ class ArtProcessHandler extends Handler {
 		import('classes.file.PublicFileManager');
 		$pfm = new PublicFileManager();
 		$ext = strtolower(pathinfo((string) $_FILES[$field]['name'], PATHINFO_EXTENSION));
-		if (!in_array($ext, ['pdf', 'png', 'jpg', 'jpeg'], true)) throw new Exception('Berkas harus PDF atau gambar (PNG/JPG).');
+		if (!in_array($ext, ['pdf', 'png', 'jpg', 'jpeg'], true)) throw new Exception('File must be a PDF or image (PNG/JPG).');
 		$dest = 'cheesaTurnitin-' . (int) $sid . '.' . $ext;
-		if (!$pfm->copyContextFile($cid, $_FILES[$field]['tmp_name'], $dest)) throw new Exception('Gagal mengunggah berkas.');
+		if (!$pfm->copyContextFile($cid, $_FILES[$field]['tmp_name'], $dest)) throw new Exception('Failed to upload the file.');
 		return $request->getBaseUrl() . '/' . $pfm->getContextFilesPath($cid) . '/' . $dest . '?v=' . time();
 	}
 

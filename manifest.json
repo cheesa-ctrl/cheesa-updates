@@ -21,10 +21,10 @@
         "cheesaArtProcess": {
             "category": "generic",
             "label": "Cheesa Art Process",
-            "version": "1.1.0.0",
-            "file": "cheesaArtProcess-1.1.0.0.tar.gz",
-            "sha256": "af12c8a6e2b4ab69f71ed3a765c30430fb66b85b722176eb77521e83c19964a2",
-            "size": 10852,
+            "version": "1.3.0.0",
+            "file": "cheesaArtProcess-1.3.0.0.tar.gz",
+            "sha256": "0d1712866583657278c857905de32b44957f62000a60ce6910f941abb44b9680",
+            "size": 11344,
             "released": "2026-12-18"
         },
         "cheesaControlPanel": {
@@ -172,5 +172,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-12-18T22:19:56+00:00"
+    "generated": "2026-12-18T22:28:32+00:00"
 }

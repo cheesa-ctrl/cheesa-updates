@@ -6,29 +6,29 @@
 <div class="page page_art_process">
 	<div class="container">
 		<h1>Article Process Status</h1>
-		<p>Daftar status proses artikel di {$apJournal|escape}. Klik ID untuk melihat detail tahap yang sedang dijalani.</p>
+		<p>Processing status of manuscripts in {$apJournal|escape}. Click an ID to see the stage detail.</p>
 
 		<form method="get" action="{$apBaseUrl|escape}" class="ap-search">
-			<input type="text" name="q" value="{$apQ|escape}" placeholder="Cari ID atau judul artikel…" autocomplete="off">
-			<button type="submit">Cari</button>
+			<input type="text" name="q" value="{$apQ|escape}" placeholder="Search by ID or title…" autocomplete="off">
+			<button type="submit">Search</button>
 			{if $apQ}<a href="{$apBaseUrl|escape}">Reset</a>{/if}
 		</form>
 
-		<p class="ap-count">{$apTotal} artikel.</p>
+		<p class="ap-count">{$apTotal} articles.</p>
 
 		<div class="ap-tablewrap">
 			<table class="ap-table">
-				<thead><tr><th class="ap-id">ID</th><th>Judul</th><th>Tahap proses</th><th>Turnitin</th></tr></thead>
+				<thead><tr><th class="ap-id">ID</th><th>Title</th><th>Process stage</th><th>Plagiarism</th></tr></thead>
 				<tbody>
 				{foreach from=$apRows item=r}
 					<tr>
 						<td class="ap-id"><a href="{$r.url|escape}">{$r.id}</a></td>
-						<td><a class="ap-title" href="{$r.url|escape}">{$r.title|escape}</a></td>
+						<td><a class="ap-title" href="{$r.url|escape}">{$r.title|escape}</a>{if $r.issue}<span class="ap-issue">{$r.issue|escape}</span>{/if}</td>
 						<td><span class="ap-badge ap-{$r.cls}">{$r.label|escape}</span></td>
-						<td>{if $r.turnitin}<span class="ap-turn">{$r.turnitin|escape}%</span>{else}<span class="ap-dash">—</span>{/if}{if $r.reportUrl} <a class="ap-report" href="{$r.reportUrl|escape}" target="_blank" title="Laporan Turnitin">📄</a>{/if}</td>
+						<td>{if $r.turnitin}<span class="ap-turn">{$r.turnitin|escape}%</span>{else}<span class="ap-dash">—</span>{/if}{if $r.reportUrl} <a class="ap-report" href="{$r.reportUrl|escape}" target="_blank" title="Plagiarism report">📄</a>{/if}</td>
 					</tr>
 				{foreachelse}
-					<tr><td colspan="4" class="ap-empty">Tidak ada artikel yang cocok.</td></tr>
+					<tr><td colspan="4" class="ap-empty">No matching articles.</td></tr>
 				{/foreach}
 				</tbody>
 			</table>
@@ -65,6 +65,7 @@
 	.ap-p { background: #6d5bd0; } .ap-ok { background: #1f8a4c; } .ap-no { background: #c62828; }
 	.ap-turn { font-weight: 700; color: #1f8a4c; } .ap-dash { color: #aab; }
 	.ap-report { text-decoration: none; font-size: 16px; margin-left: 4px; }
+	.ap-issue { display: block; font-size: 12px; color: #5e6580; margin-top: 2px; }
 	.ap-empty { text-align: center; color: #888; padding: 24px; }
 	.ap-pg { display: flex; gap: 6px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
 	.ap-pg a, .ap-pg span { padding: 6px 11px; border: 1px solid #e4e7f0; border-radius: 8px; text-decoration: none; color: #030271; font-size: 13px; }
