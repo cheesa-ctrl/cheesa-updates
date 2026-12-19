@@ -28,7 +28,8 @@ class CheesaFullTextPlugin extends GenericPlugin {
 			HookRegistry::register('ArticleHandler::view::galley', [$this, 'onGalleyView']);
 			HookRegistry::register('LoadHandler', [$this, 'loadPageHandler']);
 			HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addBackendMenu']);
-			HookRegistry::register('TemplateManager::display', [$this, 'addCardButtons']);
+			// Tombol Full Text di kartu terbitan & tombol Read Full Text di sidebar tidak dipakai lagi:
+			// teks lengkap kini tampil langsung di halaman artikel (seperti PLOS).
 		}
 		return $success;
 	}
@@ -178,14 +179,10 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$article = $args[2] ?? null;
 		if ($publication && $this->xmlGalley($publication)) {
 			$this->addAssets($request);
-			$this->injectSidebarButton($request, '#cft-fulltext');
 			return false;
 		}
 		$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
-		if ($cid && $article && $this->genActive($cid, $article->getId())) {
-			$this->addAssets($request);
-			$this->injectSidebarButton($request, $this->genPageUrl($request, 'read', [$article->getId()]));
-		}
+		if ($cid && $article && $this->genActive($cid, $article->getId())) $this->addAssets($request);
 		return false;
 	}
 
@@ -202,16 +199,15 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		if ($galley) {
 			$r = $this->render($request, $article, $galley);
 			if (!$r) return false;
-			$readUrl = $request->url(null, 'article', 'view', [$article->getBestId(), $galley->getBestGalleyId()]);
 		} else {
 			$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
 			if (!$cid || !$this->genActive($cid, $article->getId())) return false;
 			$r = $this->renderGenerated($request, $cid, $article->getId());
 			if (!$r) return false;
-			$readUrl = $this->genPageUrl($request, 'read', [$article->getId()]);
 		}
-		$output .= '<section class="item fulltext" id="cft-fulltext"><h2 class="label">Full Text</h2>'
-			. $this->wrap($r, $readUrl) . '</section>';
+		// data="inline": fulltext.js mengeluarkan bagian ini dari tab tema dan menampilkannya di bawah abstrak
+		$output .= '<section class="item fulltext cft-inline" id="cft-fulltext" data-cft-inline="1"><h2 class="label cft-inline-h">Full Text</h2>'
+			. $this->wrap($r, null) . '</section>';
 		return false;
 	}
 

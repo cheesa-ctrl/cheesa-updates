@@ -403,6 +403,7 @@ a.cit{color:var(--navy2);font-weight:600;text-decoration:none;border-bottom:1px 
 	});
 
 	/* rujukan: tautan View Article / Google Scholar + nomor [n] di teks bisa diklik */
+	$$('.cft-ref-list > li',content).forEach(function(li){if(!li.textContent.replace(/[\s\u00a0\u2000-\u200b\u2060\ufeff]+/g,'').replace(/^\[?\d+[\].)]?$/,''))li.remove();});
 	var refs=$$('.cft-ref-list > li',content);
 	refs.forEach(function(li){
 		var txt=li.textContent.replace(/^\s*(\[\d+\]|\d+[.)])\s*/,'').replace(/\s+/g,' ').trim(), x=D.createElement('span');x.className='refx';

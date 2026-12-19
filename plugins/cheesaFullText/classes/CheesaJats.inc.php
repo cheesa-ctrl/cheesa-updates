@@ -13,7 +13,7 @@
 
 class CheesaJats {
 
-	const VERSION = '1.3';
+	const VERSION = '1.4';
 	const XLINK = 'http://www.w3.org/1999/xlink';
 
 	/** @var callable|null function(string $href): ?string — URL gambar dari nama berkas di <graphic xlink:href> */
@@ -94,6 +94,8 @@ class CheesaJats {
 		foreach ($this->elements($list) as $ref) {
 			if ($ref->localName === 'ref-list') { $items .= ''; continue; }
 			if ($ref->localName !== 'ref') continue;
+			if (trim(preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}\x{2060}\x{FEFF}]+/u', '', $ref->textContent)) === ''
+				|| ($this->child($ref, 'label') && trim(preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}\x{2060}\x{FEFF}]+/u', '', $ref->textContent)) === trim(preg_replace('/\s+/u', '', $this->child($ref, 'label')->textContent)))) continue; // rujukan kosong
 			$this->counts['ref']++;
 			$id = $this->id($ref->getAttribute('id') ?: 'ref' . $this->counts['ref'], 'cft-ref-');
 			$label = $this->child($ref, 'label');

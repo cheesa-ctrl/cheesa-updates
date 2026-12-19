@@ -138,7 +138,7 @@ class DocxToJats {
 				}
 				// paragraf biasa
 				$flushList();
-				if (trim($info['text']) === '' && !$info['math']) continue;
+				if ($this->norm($info['text']) === '' && !$info['math']) continue; // paragraf kosong (termasuk yang hanya berisi spasi tak terlihat)
 				if ($refList) {
 					$ref = $this->out->createElement('ref');
 					$runs = $info['runs'];
@@ -387,14 +387,14 @@ class DocxToJats {
 
 	/** Rapikan spasi (tab/spasi ganda dari penomoran manual) */
 	private function norm($s) {
-		return trim(preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}]+/u', ' ', (string) $s));
+		return trim(preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}\x{2060}\x{FEFF}]+/u', ' ', (string) $s));
 	}
 
 	private function normRuns(array $runs) {
 		$out = []; $prevSpace = true;
 		foreach ($runs as $r) {
 			if (!empty($r['br'])) continue;
-			$t = preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}]+/u', ' ', (string) ($r['t'] ?? ''));
+			$t = preg_replace('/[\s\x{00A0}\x{2002}-\x{200B}\x{2060}\x{FEFF}]+/u', ' ', (string) ($r['t'] ?? ''));
 			if ($prevSpace) $t = ltrim($t);
 			if ($t === '') continue;
 			$prevSpace = substr($t, -1) === ' ';

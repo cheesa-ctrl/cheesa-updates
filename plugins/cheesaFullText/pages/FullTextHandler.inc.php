@@ -164,6 +164,10 @@ class FullTextHandler extends Handler {
 
 		$active = $sid ? $plugin->genActive($cid, $sid) : false;
 		$preview = $request->getUserVar('preview') && $plugin->canManage($request);
+		// teks lengkap kini tampil di halaman artikel; tautan lama /read/<id> diarahkan ke sana
+		if ($active && !$preview && $this->submissionExists($cid, $sid)) {
+			return $request->redirectUrl($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'article', 'view', [$sid]) . '#cft-fulltext');
+		}
 		$r = ($active || $preview) ? $plugin->renderGenerated($request, $cid, $sid) : null;
 
 		if (!$r) {
