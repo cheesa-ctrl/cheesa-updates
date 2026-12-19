@@ -993,3 +993,146 @@
     [600, 1800, 4000].forEach(function (t) { setTimeout(function () { archiveDedupe(); sidebarRules(); articleHero(); placeUserBar(); }, t); });
   });
 })();
+
+/* =====================================================================
+   1.11.5 — Halaman kebijakan (Static Page) ditata otomatis bergaya "Peer Review Process":
+   teks tebal yang berdiri sendiri -> judul bagian bernomor, "Istilah: penjelasan" -> kartu,
+   paragraf pertama -> kotak pembuka, daftar & tabel bergaya CHEESA. Isi halaman di server tidak diubah.
+   Tambah slug lain di POLICY_PAGES, atau beri <div class="cx-auto"> di isi halaman untuk ikut ditata.
+   ===================================================================== */
+(function () {
+  var POLICY_PAGES = ['focusscope', 'ethics', 'malpracticespolicy', 'openaccesspolicy', 'aipolicy', 'plagiarism',
+    'crossmark_cheesa', 'history', 'fees', 'copyrightnotice', 'indexing'];
+  var D = document;
+
+  function slug() { var m = location.pathname.replace(/\/+$/, '').match(/\/([^\/]+)$/); return m ? m[1].toLowerCase() : ''; }
+  function isBlankText(n) { return n && n.nodeType === 3 && !n.nodeValue.replace(/[\s\u00a0]+/g, ''); }
+  function prevSig(n) { var p = n.previousSibling; while (p && isBlankText(p)) p = p.previousSibling; return p; }
+  function nextSig(n) { var p = n.nextSibling; while (p && isBlankText(p)) p = p.nextSibling; return p; }
+  function isBr(n) { return n && n.nodeType === 1 && n.tagName === 'BR'; }
+  function txt(n) { return (n.textContent || '').replace(/[\s\u00a0]+/g, ' ').trim(); }
+
+  /* teks tebal yang berdiri di barisnya sendiri (awal paragraf / setelah <br>, diikuti <br> / akhir) */
+  function lineHeading(s, p) {
+    if (!/^(STRONG|B)$/.test(s.tagName) || s.parentNode !== p) return false;
+    var t = txt(s); if (!t || t.length > 110 || /[.;]$/.test(t) && !/^\d+\.\s*$/.test(t)) return false;
+    var pv = prevSig(s), nx = nextSig(s);
+    // nomor/huruf di luar teks tebal, mis. "a." <strong>Judul</strong>
+    if (pv && pv.nodeType === 3 && /^\s*([a-z]|\d+|[ivx]+)[.)]\s*$/i.test(pv.nodeValue)) { var pp = prevSig(pv); if (pp && !isBr(pp)) return false; }
+    else if (pv && !isBr(pv)) return false;
+    return !nx || isBr(nx);
+  }
+
+  function makeHeading(text, level) {
+    var h = D.createElement(level === 3 ? 'h3' : 'h2');
+    var m = text.match(/^(\d+)[.)]\s*(.+)$/), sub = text.match(/^([a-z]|[ivx]+)[.)]\s*(.+)$/i);
+    if (level === 3) { h.className = 'cx-rp-sub'; h.textContent = sub ? sub[2] : text; if (sub) h.setAttribute('data-mark', sub[1]); return h; }
+    h.className = 'cx-rp-h';
+    var no = D.createElement('span'); no.className = 'cx-rp-no';
+    if (m) { no.textContent = m[1]; text = m[2]; } else no.setAttribute('data-auto', '1');
+    h.appendChild(no); h.appendChild(D.createTextNode(' ' + text.replace(/:$/, '')));
+    return h;
+  }
+
+  /* pecah paragraf pada judul-judul di dalamnya */
+  /* <strong>Judul A<br>1. Judul B<br></strong> -> pecah menjadi <strong> per baris dengan <br> di luar */
+  function explodeStrong(p) {
+    [].slice.call(p.children).forEach(function (s) {
+      if (!/^(STRONG|B)$/.test(s.tagName) || !s.querySelector('br') || s.querySelector('a,img')) return;
+      var lines = [''];
+      (function walk(n) { [].forEach.call(n.childNodes, function (c) { if (isBr(c)) lines.push(''); else if (c.nodeType === 3) lines[lines.length - 1] += c.nodeValue; else if (c.nodeType === 1) walk(c); }); })(s);
+      var frag = D.createDocumentFragment();
+      lines.forEach(function (l, i) {
+        l = l.replace(/[\s\u00a0]+/g, ' ').trim();
+        if (l) { var b = D.createElement('strong'); b.textContent = l; frag.appendChild(b); }
+        if (i < lines.length - 1) frag.appendChild(D.createElement('br'));
+      });
+      p.replaceChild(frag, s);
+    });
+  }
+
+  function splitParagraph(p) {
+    explodeStrong(p);
+    var heads = [].filter.call(p.children, function (c) { return lineHeading(c, p); });
+    if (!heads.length) return;
+    var parent = p.parentNode, frag = D.createDocumentFragment(), cur = D.createElement('p');
+    function flush() { if (txt(cur) || cur.querySelector('img,a,iframe')) { while (cur.lastChild && (isBr(cur.lastChild) || isBlankText(cur.lastChild))) cur.removeChild(cur.lastChild); while (cur.firstChild && (isBr(cur.firstChild) || isBlankText(cur.firstChild))) cur.removeChild(cur.firstChild); if (txt(cur) || cur.querySelector('img,a,iframe')) frag.appendChild(cur); } cur = D.createElement('p'); }
+    [].slice.call(p.childNodes).forEach(function (n) {
+      if (heads.indexOf(n) > -1) {
+        var mark = '';
+        var lastText = cur.lastChild;
+        if (lastText && lastText.nodeType === 3 && /^\s*([a-z]|[ivx]+|\d+)[.)]\s*$/i.test(lastText.nodeValue)) { mark = lastText.nodeValue.trim(); cur.removeChild(lastText); }
+        flush();
+        var t = (mark ? mark + ' ' : '') + txt(n);
+        var level = /^([a-z]|[ivx]+)[.)]\s/i.test(t) ? 3 : 2;
+        frag.appendChild(makeHeading(t, level));
+        var nb = nextSig(n); if (isBr(nb)) nb.setAttribute('data-skip', '1');
+        return;
+      }
+      if (n.nodeType === 1 && n.getAttribute && n.getAttribute('data-skip')) return;
+      cur.appendChild(n);
+    });
+    flush();
+    parent.replaceChild(frag, p);
+  }
+
+  /* "Istilah: penjelasan" -> kartu */
+  function termCard(p) {
+    var f = p.firstChild; while (f && isBlankText(f)) f = f.nextSibling;
+    if (!f || f.nodeType !== 1 || !/^(STRONG|B)$/.test(f.tagName)) return;
+    var label = txt(f); if (!/:$/.test(label) && !(f.nextSibling && /^\s*:/.test(f.nextSibling.nodeValue || ''))) return;
+    if (label.length > 90 || txt(p).length <= label.length + 3) return;
+    p.classList.add('cx-rp-item');
+    var lab = D.createElement('span'); lab.className = 'cx-rp-item-h'; lab.textContent = label.replace(/:$/, '');
+    p.replaceChild(lab, f);
+    var n = lab.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s*:\s*/, '');
+    while (lab.nextSibling && isBr(lab.nextSibling)) p.removeChild(lab.nextSibling);
+  }
+
+  function run() {
+    var page = D.querySelector('.pkp_structure_main .page');
+    if (!page || page.querySelector('.cx-rp') || page.getAttribute('data-cx-done')) return;
+    var on = POLICY_PAGES.indexOf(slug()) > -1 || page.querySelector('.cx-auto');
+    if (!on) return;
+    page.setAttribute('data-cx-done', '1');
+    var keep = page.querySelector(':scope > .ch-page-hero, :scope > h1, :scope > .page_title');
+    var box = D.createElement('div'); box.className = 'cx-rp cx-rp-auto';
+    [].slice.call(page.childNodes).forEach(function (n) {
+      if (n === keep || (n.nodeType === 1 && (n.matches('.ch-page-hero, h1, .page_title, .cmp_breadcrumbs, script, style')))) return;
+      box.appendChild(n);
+    });
+    page.appendChild(box);
+    // satukan div pembungkus TinyMCE yang hanya berisi paragraf
+    [].slice.call(box.querySelectorAll(':scope > div:not([class])')).forEach(function (d) { while (d.firstChild) box.insertBefore(d.firstChild, d); d.remove(); });
+    function paras() { return [].filter.call(box.querySelectorAll('p'), function (q) { return !q.closest('table'); }); }
+    paras().forEach(splitParagraph);
+    paras().forEach(termCard);
+    // judul bernomor di bawah judul tanpa nomor = sub-judul (mis. "Before Publication Policy" > "1. Manuscript Withdrawal")
+    var h2s = box.querySelectorAll('h2.cx-rp-h');
+    var hasAuto = [].some.call(h2s, function (h) { return h.querySelector('.cx-rp-no[data-auto]'); });
+    var hasNum = [].some.call(h2s, function (h) { return h.querySelector('.cx-rp-no:not([data-auto])'); });
+    if (hasAuto && hasNum && box.querySelector('h2.cx-rp-h') && box.querySelector('h2.cx-rp-h .cx-rp-no[data-auto]') === box.querySelector('h2.cx-rp-h .cx-rp-no')) {
+      [].forEach.call(h2s, function (h) {
+        var no = h.querySelector('.cx-rp-no'); if (no.getAttribute('data-auto')) return;
+        var h3 = D.createElement('h3'); h3.className = 'cx-rp-sub'; h3.setAttribute('data-mark', no.textContent);
+        h3.textContent = txt(h).replace(/^\d+\s*/, ''); h.parentNode.replaceChild(h3, h);
+      });
+    }
+    // nomor otomatis untuk judul tanpa nomor
+    var n = 0; [].forEach.call(box.querySelectorAll('h2.cx-rp-h .cx-rp-no'), function (s) { if (s.getAttribute('data-auto')) s.textContent = ++n; else n = parseInt(s.textContent, 10) || n; });
+    // paragraf pertama -> kotak pembuka
+    var first = box.firstElementChild;
+    if (first && first.tagName === 'P' && txt(first).length > 80 && !first.classList.contains('cx-rp-item')) first.classList.add('cx-rp-lead');
+    [].forEach.call(box.querySelectorAll('ul'), function (u) { if (!u.className) u.className = 'cx-rp-list'; });
+    [].forEach.call(box.querySelectorAll('ol'), function (o) { if (!o.className) o.className = 'cx-rp-ol'; });
+    [].forEach.call(box.querySelectorAll('table'), function (t) {
+      if (t.closest('.cx-rp-tablewrap') || t.querySelector('img') && !t.querySelector('th')) return;   // tabel tata letak logo dibiarkan
+      t.classList.add('cx-rp-table', 'cx-rp-plain');
+      // tanpa <th>: baris pertama yang seluruhnya tebal dijadikan kepala tabel
+      var r0 = t.rows[0];
+      if (r0 && !t.querySelector('th') && t.rows.length > 1 && [].every.call(r0.cells, function (c) { var b = c.querySelector('strong,b'); return !txt(c) || (b && txt(b).length >= txt(c).length - 1); })) r0.classList.add('cx-rp-headrow');
+      var w = D.createElement('div'); w.className = 'cx-rp-tablewrap'; t.parentNode.insertBefore(w, t); w.appendChild(t);
+    });
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', run); else run();
+})();
