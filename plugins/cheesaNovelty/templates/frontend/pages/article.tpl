@@ -285,6 +285,24 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 	.cfa-grid{display:block}.cfa-main{border:0;padding:0}
 	.cfa-hero{color:#000;background:none;box-shadow:none}.cfa-hero h1,.cfa-au{color:#000}
 }
+/* ---------- bilah CONTENTS melayang (menggantikan tombol bulat) ---------- */
+.cfa .cfa-tocbtn{display:none!important}
+.cfa-tocf{position:fixed;top:12px;z-index:60;display:none;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;box-shadow:0 12px 28px -12px rgba(3,2,113,.45)}
+.cfa-tocf.on{display:block}
+.cfa-tocf>button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:0;background:none;font:inherit;cursor:pointer;text-align:left;color:var(--navy)}
+.cfa-tocf>button b{flex:none;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.cfa-tocf>button span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;color:#3a4060;border-left:1px solid var(--line);padding-left:10px}
+.cfa-tocf>button i{flex:none;font-style:normal;transition:transform .2s}
+.cfa-tocf.open>button i{transform:rotate(180deg)}
+.cfa-tocf ol{display:none;max-height:min(60vh,460px);overflow-y:auto;margin:0!important;padding:4px 14px 12px!important;list-style:none!important;border-top:1px solid var(--line)}
+.cfa-tocf.open ol{display:block}
+.cfa-tocf li{margin:0!important;padding:0!important;list-style:none!important}
+.cfa-tocf li::before{display:none!important}
+.cfa-tocf a{display:block;padding:5px 8px;border-radius:6px;color:#2b3152;text-decoration:none;font-size:14px;line-height:1.35}
+.cfa-tocf a:hover{background:var(--soft);color:var(--navy)}
+.cfa-tocf a.on{color:var(--navy);font-weight:700;background:linear-gradient(90deg,rgba(237,153,31,.14),transparent)}
+.cfa-tocf .l3 a{padding-left:20px;font-size:13px}.cfa-tocf .l4 a{padding-left:32px;font-size:12.5px;color:var(--muted)}
+@media print{.cfa-tocf{display:none!important}}
 </style>
 {/literal}
 
@@ -544,6 +562,26 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 		links.forEach(function(a){a.classList.remove('on');});if(best)best.a.classList.add('on');
 		var g=$('.cfa-grid').getBoundingClientRect();tb.style.display=(g.top<window.innerHeight*.5&&g.bottom>0)?'':'none';}
 	window.addEventListener('scroll',function(){requestAnimationFrame(spy);},{passive:true});spy();
+
+	/* bilah CONTENTS melayang: muncul setelah kotak CONTENTS tergulir lewat */
+	(function(){var ti=$('.cfa-toci');if(!ti)return;
+		var bar=D.createElement('div');bar.className='cfa-tocf';
+		bar.innerHTML='<button type="button" aria-expanded="false"><b>Contents</b><span></span><i>▾</i></button>';
+		bar.appendChild($('ol',ti).cloneNode(true));R.appendChild(bar);
+		var btn=$('button',bar),cur=$('span',bar),bl=$$('a',bar),panel=$('[data-panel="article"]');
+		function setOpen(o){bar.classList.toggle('open',o);btn.setAttribute('aria-expanded',o);}
+		btn.onclick=function(e){e.stopPropagation();setOpen(!bar.classList.contains('open'));};
+		D.addEventListener('click',function(e){if(!bar.contains(e.target))setOpen(false);});
+		bl.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();setOpen(false);goTo(D.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))));});});
+		function upd(){var top=topOffset()-4,tr=ti.getBoundingClientRect(),pr=panel.getBoundingClientRect(),m=$('.cfa-main').getBoundingClientRect();
+			var show=ti.offsetParent!==null&&!panel.hidden&&tr.bottom<top&&pr.bottom>top+120;
+			bar.classList.toggle('on',show);if(!show){setOpen(false);return;}
+			bar.style.top=top+'px';bar.style.left=Math.max(8,m.left)+'px';bar.style.width=Math.min(m.width,window.innerWidth-16)+'px';
+			var on=$('a.on',toc),h=on?on.getAttribute('href'):'';cur.textContent=on?on.textContent:'';
+			bl.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')===h);});}
+		window.addEventListener('scroll',function(){requestAnimationFrame(upd);},{passive:true});
+		window.addEventListener('resize',upd);D.addEventListener('click',function(){setTimeout(upd,50);});upd();
+	})();
 
 	/* gambar: deretan thumbnail, unduh, lightbox (termasuk graphical abstract) */
 	var figs=$$('figure.cft-fig',content).filter(function(f){return $('img',f);});
