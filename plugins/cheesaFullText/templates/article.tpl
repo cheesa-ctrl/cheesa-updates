@@ -34,6 +34,14 @@
 .pkp_structure_content:has(.cfa) .pkp_structure_main{width:100%!important;max-width:none!important;float:none!important;padding-left:0;padding-right:0}
 .pkp_structure_content:has(.cfa) .pkp_structure_main::before,.pkp_structure_content:has(.cfa) .pkp_structure_main::after{display:none}
 
+/* ---------- navigasi (breadcrumb) ---------- */
+.cfa-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;margin:0 0 14px;padding:10px 16px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.cfa-crumbs a{display:inline-flex;align-items:center;gap:6px;color:var(--navy)!important;text-decoration:none!important;padding:3px 6px;border-radius:6px}
+.cfa-crumbs a:hover{background:var(--soft)}
+.cfa-crumbs svg{width:15px;height:15px;flex:none}
+.cfa-crumbs .sep{color:#b7bccd;font-weight:400;padding:0 2px}
+.cfa-crumbs .cur{color:var(--muted);padding:3px 6px}
+
 /* ---------- kepala artikel: navy + pola heksagon khas CHEESA ---------- */
 .cfa-hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px 0;color:#fff;
 	background:radial-gradient(120% 140% at 100% 0%,#3b3bd1 0%,rgba(59,59,209,0) 55%),linear-gradient(135deg,#030271 0%,#14138a 60%,#1f1fa6 100%);
@@ -43,7 +51,11 @@
 .cfa-hero::after{content:"";position:absolute;right:-60px;bottom:-60px;width:220px;height:220px;opacity:.12;pointer-events:none;
 	background:#fff;clip-path:polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%)}
 .cfa-hero>*{position:relative;z-index:1}
-.cfa-badges{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cfa-top{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
+.cfa-badges{display:flex;flex-wrap:wrap;gap:6px;margin:0;flex:1}
+.cfa-cm{flex:none;align-self:flex-start;display:flex;align-items:center;justify-content:center;min-height:32px;padding:4px 10px;background:#fff;border-radius:9px;box-shadow:0 6px 16px -8px rgba(0,0,0,.45)}
+.cfa-cm img{max-height:26px;width:auto}
+.cfa-cm a{display:inline-flex;align-items:center}
 .cfa-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;line-height:1.6;
 	background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28)}
 .cfa-badge.oa{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -85,6 +97,16 @@
 .cfa-toc a.on{border-left-color:var(--accent);color:var(--navy);font-weight:700;background:linear-gradient(90deg,rgba(237,153,31,.1),transparent)}
 .cfa-toc .l3 a{padding-left:20px;font-size:12.5px}.cfa-toc .l4 a{padding-left:30px;font-size:12px;color:var(--muted)}
 .cfa-tocbtn{display:none}
+.cfa-toci{display:none;margin:0 0 22px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:#fff}
+.cfa-toci summary{cursor:pointer;padding:11px 14px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);list-style:none}
+.cfa-toci summary::-webkit-details-marker{display:none}
+.cfa-toci summary::after{content:"▾";float:right;transition:transform .2s}
+.cfa-toci:not([open]) summary::after{transform:rotate(-90deg)}
+.cfa-toci ol{padding:0 14px 12px!important;columns:2;column-gap:24px}
+.cfa-toci li{break-inside:avoid}
+.cfa-toci a{display:block;padding:4px 0;color:#2b3152;text-decoration:none;font-size:14px;line-height:1.35}
+.cfa-toci a:hover{color:var(--navy)}
+.cfa-toci .l3 a{padding-left:14px;font-size:13px}.cfa-toci .l4 a{padding-left:26px;font-size:12.5px;color:var(--muted)}
 .cfa-main{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 30px 36px}
 .cfa-side{position:sticky;top:90px;display:flex;flex-direction:column;gap:12px}
 .cfa-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
@@ -172,6 +194,7 @@
 	.cfa-grid{grid-template-columns:minmax(0,1fr) 250px}
 	.cfa-toc{position:fixed;top:0;left:0;bottom:0;z-index:99990;width:290px;max-height:none;border-radius:0 14px 14px 0;box-shadow:6px 0 24px rgba(0,0,0,.18);transform:translateX(-105%);transition:transform .22s ease;padding:22px 14px}
 	.cfa.toc-open .cfa-toc{transform:none}
+	.cfa-toci{display:block}
 	.cfa-tocbtn{display:inline-flex;align-items:center;gap:6px;position:fixed;left:14px;bottom:70px;z-index:99980;padding:10px 16px;border:0;border-radius:999px;background:var(--navy);color:#fff;font:inherit;font-size:13.5px;font-weight:700;box-shadow:0 10px 24px -8px rgba(3,2,113,.6);cursor:pointer}
 }
 @container (max-width:760px){
@@ -184,6 +207,9 @@
 	.cfa-side{position:static;order:-1}
 	.cfa-side .hide-sm{display:none}
 	.cfa-main{padding:18px 16px 28px}
+	.cfa-toci ol{columns:1}
+	.cfa-top{flex-direction:column-reverse}
+	.cfa-crumbs{font-size:11.5px;padding:8px 10px}
 	.cfa .ftcontent p{text-align:left}
 	.cfa-lb-img{padding:0 8px}
 }
@@ -196,12 +222,22 @@
 {/literal}
 
 <div class="cfa" id="cfa">
+	<nav class="cfa-crumbs" aria-label="Breadcrumb">
+		<a href="{$ftM.homeUrl|escape}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>Home</a><span class="sep">/</span>
+		<a href="{$ftM.archiveUrl|escape}">Archives</a>
+		{if $ftM.issueLabel}<span class="sep">/</span><a href="{$ftM.issueUrl|escape}">{$ftM.issueLabel|escape}</a>{/if}
+		{if $ftM.section}<span class="sep">/</span><span class="cur" aria-current="page">{$ftM.section|escape}</span>{/if}
+	</nav>
+
 	<header class="cfa-hero">
+		<div class="cfa-top">
 		<div class="cfa-badges">
 			<span class="cfa-badge oa">🔓 Open Access</span>
 			<span class="cfa-badge">Peer-reviewed</span>
 			{if $ftM.section}<span class="cfa-badge">{$ftM.section|escape}</span>{/if}
 			{if $ftM.pages}<span class="cfa-badge">Pages {$ftM.pages|escape}</span>{/if}
+		</div>
+		<div class="cfa-cm" id="cfaCrossmark" hidden></div>
 		</div>
 		<h1>{$ftM.titleHtml nofilter}</h1>
 		{if $ftM.authors}
@@ -246,6 +282,10 @@
 
 		<div class="cfa-main">
 			<div data-panel="article">
+				<details class="cfa-toci" open><summary>Contents</summary><ol>
+					{if $ftM.abstract}<li class="l2"><a href="#cfa-abstract">Abstract</a></li>{/if}
+					{foreach from=$ftToc item=t}<li class="l{$t[2]}"><a href="#{$t[0]|escape}">{$t[1]|escape}</a></li>{/foreach}
+				</ol></details>
 				{if $ftM.cover}
 					<figure class="cfa-ga" id="cfa-ga"><h2 class="cfa-h">Graphical Abstract</h2><img src="{$ftM.cover|escape}" alt="{$ftM.coverAlt|default:'Graphical abstract'|escape}"></figure>
 				{/if}
@@ -304,7 +344,6 @@
 				<button class="cfa-btn" type="button" data-act="cite"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 7h5v5H8.5c0 2 1 3 2.5 3.4V18c-3.2-.4-5-2.7-5-6zm7 0h5v5h-2.5c0 2 1 3 2.5 3.4V18c-3.2-.4-5-2.7-5-6z"/></svg>Cite</button>
 				<button class="cfa-btn" type="button" data-act="share"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>Share</button>
 			</div>
-			<div class="cfa-card crossmark" id="cfaCrossmark" hidden></div>
 			{if $ftM.views !== null}
 				<div class="cfa-card"><h3>Metrics</h3><div class="cfa-mets">
 					<div class="cfa-met"><b>{$ftM.views|escape}</b><span>Views</span></div>
@@ -394,6 +433,7 @@
 	D.addEventListener('click',function(e){if(R.classList.contains('toc-open')&&!toc.contains(e.target))R.classList.remove('toc-open');});
 	var links=$$('a',toc), targets=links.map(function(a){return {a:a,el:D.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))};}).filter(function(t){return t.el;});
 	links.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();R.classList.remove('toc-open');showTab('article');goTo(D.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))));});});
+	$$('.cfa-toci a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();goTo(D.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))));});});
 	content.addEventListener('click',function(e){var a=e.target.closest('a[href^="#"]');if(!a)return;var t=D.getElementById(a.getAttribute('href').slice(1));if(t&&R.contains(t)){e.preventDefault();goTo(t);}});
 	function spy(){var y=window.scrollY+topOffset()+20,best=null;targets.forEach(function(t){if(t.el.getBoundingClientRect().top+window.scrollY<=y)best=t;});
 		links.forEach(function(a){a.classList.remove('on');});if(best)best.a.classList.add('on');

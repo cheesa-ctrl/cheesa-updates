@@ -65,6 +65,7 @@ class CheesaArticleMeta {
 			$m['issn'] = (string) ($context->getData('onlineIssn') ?: $context->getData('printIssn'));
 			$m['publisher'] = (string) $context->getData('publisherInstitution');
 			$m['homeUrl'] = $request->url(null, 'index');
+			$m['archiveUrl'] = $request->url(null, 'issue', 'archive');
 			$m['articleUrl'] = $request->url(null, 'article', 'view', [$submission->getBestId()]);
 			$m['pages'] = (string) $pub->getData('pages');
 			$m['doi'] = (string) $pub->getStoredPubId('doi');
