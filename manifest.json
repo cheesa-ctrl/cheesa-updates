@@ -57,10 +57,10 @@
         "cheesaFullText": {
             "category": "generic",
             "label": "Cheesa Full Text",
-            "version": "1.5.6.0",
-            "file": "cheesaFullText-1.5.6.0.tar.gz",
-            "sha256": "dd07223534b0d7a857c1111cd1cf609330bc101eb2dae531e7aa4eadd6e3229d",
-            "size": 71683,
+            "version": "1.6.0.0",
+            "file": "cheesaFullText-1.6.0.0.tar.gz",
+            "sha256": "1599aa5366fc0c0d02226bf0dd5c24a4552e62a87f1825ea68980ac90e9e37fc",
+            "size": 58495,
             "released": "2026-12-19"
         },
         "cheesaGuard": {
@@ -93,11 +93,11 @@
         "cheesaNovelty": {
             "category": "themes",
             "label": "CHEESA Theme",
-            "version": "1.10.0.4",
-            "file": "cheesaNovelty-1.10.0.4.tar.gz",
-            "sha256": "6bf23a930b28262c416f987905ce306427bb943800d2b789a6d9f774b0b83642",
-            "size": 95783,
-            "released": "2026-11-27"
+            "version": "1.11.0.0",
+            "file": "cheesaNovelty-1.11.0.0.tar.gz",
+            "sha256": "e5e4aea7f8191ceb5da3f6468c94df68f6d464cce284e983bca2cb011cc91496",
+            "size": 114801,
+            "released": "2026-12-19"
         },
         "cheesaRecap": {
             "category": "generic",
@@ -172,5 +172,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-12-19T06:49:51+00:00"
+    "generated": "2026-12-19T06:58:33+00:00"
 }

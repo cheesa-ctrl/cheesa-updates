@@ -92,8 +92,8 @@
 .cft-fn-list li { margin: .3em 0; }
 .cft-fn-label { color: var(--cft-accent); font-weight: 700; }
 .cft-refs ol.cft-ref-list { margin: 0; padding: 0; list-style: none; counter-reset: cftref; }
-.cft-refs .cft-ref-list li { position: relative; margin: 0; padding: .55em .6em .55em 2.6em; border-bottom: 1px solid var(--cft-line); font-size: .9em; line-height: 1.55; text-align: left; scroll-margin-top: 90px; }
-.cft-refs .cft-ref-list li:not(:has(.cft-ref-label))::before { counter-increment: cftref; content: counter(cftref) "."; position: absolute; left: .6em; color: var(--cft-accent); font-weight: 700; }
+.cft-refs .cft-ref-list li { counter-increment: cftref; position: relative; margin: 0; padding: .55em .6em .55em 2.6em; border-bottom: 1px solid var(--cft-line); font-size: .9em; line-height: 1.55; text-align: left; scroll-margin-top: 90px; }
+.cft-refs .cft-ref-list li:not(:has(.cft-ref-label))::before { content: counter(cftref) "."; position: absolute; left: .6em; color: var(--cft-accent); font-weight: 700; }
 .cft-ref-label { position: absolute; left: .4em; color: var(--cft-accent); font-weight: 700; }
 .cft-refs a { word-break: break-all; }
 

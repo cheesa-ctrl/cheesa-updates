@@ -447,6 +447,7 @@ window.chCache = (function () {
 
   function init() {
     if (window.chInFrame) return;                      // jangan jalan di dalam iframe sendiri
+    if (document.getElementById("cfa")) return;        // halaman artikel tata letak baru: sidebar tidak ditampilkan
     var el = document.getElementById("ch-country"); if (!el) return;
 
     var cached = chCache.get("country", CACHE_MS);
@@ -1166,6 +1167,7 @@ window.addEventListener('DOMContentLoaded', function () {
   }
 
   function start() {
+    if (document.getElementById('cfa')) { return; }   // tata letak baru sudah punya panel sendiri
     if (build()) { return; }
     var obs = new MutationObserver(function () {
       if (build()) { obs.disconnect(); }

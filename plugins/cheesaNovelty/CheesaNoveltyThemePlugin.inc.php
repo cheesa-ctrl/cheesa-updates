@@ -11,6 +11,7 @@
 
 import('lib.pkp.classes.plugins.ThemePlugin');
 require_once(__DIR__ . '/classes/CheesaLicense.inc.php');
+require_once(__DIR__ . '/classes/CheesaThemeArticleMeta.inc.php');
 
 class CheesaNoveltyThemePlugin extends ThemePlugin {
 
@@ -272,6 +273,9 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		}
 		// halaman artikel: penulis (afiliasi + negara dari metadata Country) dan DOI
 		HookRegistry::register('Templates::Article::Main', [$this, 'addArticleData']);
+		// halaman artikel bertata letak "XML" (templates/frontend/pages/article.tpl) untuk SEMUA artikel;
+		// plugin CHEESA Full Text hanya menambahkan isi teks lengkap bila DOCX sudah dikonversi
+		HookRegistry::register('ArticleHandler::view', [$this, 'prepareArticlePage']);
 
 		/* ---------------- Upcoming Issue (dikirim tersembunyi, disusun jadi tab oleh script) ---------------- */
 		if ($this->getOption('chUpcoming') !== 'off') {
@@ -437,9 +441,48 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		return false;
 	}
 
+	/**
+	 * Hook ArticleHandler::view — metadata untuk templates/frontend/pages/article.tpl.
+	 * Bila gagal, template memakai tampilan bawaan OJS (article_details.tpl), jadi halaman tidak pernah rusak.
+	 */
+	public function prepareArticlePage($hookName, $args) {
+		try {
+			$request = $args[0];
+			$article = $args[2] ?? null;
+			$context = $request->getContext();
+			if (!$article || !$context) return false;
+			$tm = TemplateManager::getManager($request);
+			$meta = CheesaThemeArticleMeta::build($request, $context, $article->getId());
+			if (!$meta) return false;
+			$citations = [];
+			$parsed = $tm->getTemplateVars('parsedCitations');
+			if ($parsed) {
+				foreach ($parsed as $c) {
+					$html = method_exists($c, 'getCitationWithLinks') ? $c->getCitationWithLinks() : (string) $c->getRawCitation();
+					if (trim(strip_tags($html)) !== '') $citations[] = PKPString::stripUnsafeHtml($html);
+				}
+			}
+			if (!$citations) {
+				$pub = $args[3] ?? $article->getCurrentPublication();
+				$raw = $pub ? (string) $pub->getData('citationsRaw') : '';
+				foreach (preg_split('/\r\n|\r|\n/', $raw) as $line) if (trim($line) !== '') $citations[] = htmlspecialchars(trim($line), ENT_QUOTES, 'UTF-8');
+			}
+			$tm->assign([
+				'cfaLayout' => true,
+				'ftM' => $meta,
+				'ftMetaJson' => CheesaThemeArticleMeta::json($meta),
+				'cfaCitations' => $citations,
+			]);
+		} catch (\Throwable $e) {
+			error_log('CHEESA Theme article page: ' . $e->getMessage());
+		}
+		return false;
+	}
+
 	/** Hook Templates::Article::Main — data penulis & DOI untuk kepala halaman artikel. */
 	public function addArticleData($hookName, $args) {
 		$smarty = $args[1]; $output =& $args[2];
+		if ($smarty->getTemplateVars('cfaLayout')) return false;   // tata letak baru sudah menampilkan semua ini
 		try {
 			$article = $smarty->getTemplateVars('article');
 			$pub = $smarty->getTemplateVars('publication') ?: ($article ? $article->getCurrentPublication() : null);

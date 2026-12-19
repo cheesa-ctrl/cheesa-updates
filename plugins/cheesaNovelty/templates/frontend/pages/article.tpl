@@ -1,10 +1,23 @@
 {**
- * plugins/generic/cheesaFullText/templates/article.tpl
- * Halaman artikel OJS dengan teks lengkap langsung di halaman (tata letak ala PLOS, nuansa CHEESA).
- * Dipakai menggantikan frontend/pages/article.tpl hanya untuk artikel yang teks lengkapnya aktif.
- * Header, menu, dan footer tetap dari tema jurnal.
+ * plugins/themes/cheesaNovelty/templates/frontend/pages/article.tpl
+ * Halaman artikel CHEESA (satu aturan untuk semua artikel): tata letak ala PLOS bernuansa CHEESA.
+ * - Metadata ($ftM) disiapkan tema (CheesaNoveltyThemePlugin::prepareArticlePage).
+ * - Isi teks lengkap ($ftContent, $ftToc) ditambahkan plugin CHEESA Full Text bila DOCX sudah dikonversi;
+ *   tanpa itu halaman tetap sama, hanya tanpa isi teks lengkap.
+ * - Bila metadata gagal dibaca, dipakai tampilan bawaan OJS (article_details.tpl).
  *}
-{include file="frontend/components/header.tpl" pageTitleTranslated=$ftM.title|escape}
+{include file="frontend/components/header.tpl" pageTitleTranslated=$publication->getLocalizedFullTitle()|escape}
+{if !$ftM}
+<div class="page page_article">
+	{if $section}
+		{include file="frontend/components/breadcrumbs_article.tpl" currentTitle=$section->getLocalizedTitle()}
+	{else}
+		{include file="frontend/components/breadcrumbs_article.tpl" currentTitleKey="article.article"}
+	{/if}
+	{include file="frontend/objects/article_details.tpl"}
+	{call_hook name="Templates::Article::Footer::PageFooter"}
+</div>
+{else}
 
 {literal}
 <style>
@@ -184,6 +197,16 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 .cfa-bigmets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
 .cfa-bigmets .cfa-met{padding:18px}.cfa-bigmets .cfa-met b{font-size:30px}
 
+/* daftar pustaka (juga untuk artikel tanpa teks lengkap: dari metadata OJS) */
+.cfa .cft-refs h2{margin:1.8em 0 .6em;padding:0 0 .3em 12px;position:relative;font-size:1.3em;border-bottom:2px solid var(--line);color:var(--navy)}
+.cfa .cft-refs h2::before{content:"";position:absolute;left:0;top:.15em;bottom:.45em;width:4px;border-radius:2px;background:var(--navy)}
+.cfa ol.cft-ref-list{margin:0;padding:0;list-style:none;counter-reset:cftref}
+.cfa .cft-ref-list>li{counter-increment:cftref;position:relative;margin:0;padding:.55em .6em .55em 2.8em;border-bottom:1px solid var(--line);font-size:.9em;line-height:1.55;text-align:left;word-break:break-word}
+.cfa .cft-ref-list>li:not(:has(.cft-ref-label))::before{content:counter(cftref) ".";position:absolute;left:.6em;color:var(--accent);font-weight:700}
+.cfa .cft-ref-label{position:absolute;left:.4em;color:var(--accent);font-weight:700}
+.cfa-nofull{margin-top:6px;padding:14px 16px;border:1px dashed var(--line);border-radius:10px;background:var(--soft);font-size:14px;color:var(--muted)}
+.cfa-nofull a{font-weight:700}
+
 /* ---------- lightbox & dialog ---------- */
 .cfa-lb{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:rgba(6,6,40,.94);color:#fff}
 .cfa-lb-top{display:flex;align-items:center;gap:10px;padding:10px 14px}
@@ -251,6 +274,7 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 			<span class="cfa-badge">Peer-reviewed</span>
 			{if $ftM.section}<span class="cfa-badge">{$ftM.section|escape}</span>{/if}
 			{if $ftM.pages}<span class="cfa-badge">Pages {$ftM.pages|escape}</span>{/if}
+			{if $ftContent}<span class="cfa-badge">📖 Full Text</span>{/if}
 		</div>
 		<div class="cfa-cm" id="cfaCrossmark" hidden></div>
 		</div>
@@ -283,7 +307,7 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 		{if $ftM.authors}<button type="button" role="tab" aria-selected="false" data-tab="authors">Authors</button>{/if}
 		{if $ftM.views !== null}<button type="button" role="tab" aria-selected="false" data-tab="metrics">Metrics</button>{/if}
 		<button type="button" role="tab" aria-selected="false" data-act="cite">Cite</button>
-		{if $ftRefs}<button type="button" role="tab" aria-selected="false" data-jump="cft-references">References</button>{/if}
+		{if $ftRefs || $cfaCitations}<button type="button" role="tab" aria-selected="false" data-jump="cft-references">References</button>{/if}
 	</div>
 
 	<div class="cfa-grid">
@@ -292,6 +316,7 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 			<ol>
 				{if $ftM.abstract}<li class="l2"><a href="#cfa-abstract">Abstract</a></li>{/if}
 				{foreach from=$ftToc item=t}<li class="l{$t[2]}"><a href="#{$t[0]|escape}">{$t[1]|escape}</a></li>{/foreach}
+{if !$ftRefs && $cfaCitations}<li class="l2"><a href="#cft-references">References</a></li>{/if}
 			</ol>
 		</nav>
 
@@ -300,6 +325,7 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 				<details class="cfa-toci" open><summary>Contents</summary><ol>
 					{if $ftM.abstract}<li class="l2"><a href="#cfa-abstract">Abstract</a></li>{/if}
 					{foreach from=$ftToc item=t}<li class="l{$t[2]}"><a href="#{$t[0]|escape}">{$t[1]|escape}</a></li>{/foreach}
+{if !$ftRefs && $cfaCitations}<li class="l2"><a href="#cft-references">References</a></li>{/if}
 				</ol></details>
 				{if $ftM.cover}
 					<figure class="cfa-ga" id="cfa-ga"><h2 class="cfa-h">Graphical Abstract</h2><img src="{$ftM.cover|escape}" alt="{$ftM.coverAlt|default:'Graphical abstract'|escape}"></figure>
@@ -313,7 +339,17 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 					{if $ftM.keywords}<p><b>Keywords:</b> {foreach from=$ftM.keywords item=k name=kw}{$k|escape}{if !$smarty.foreach.kw.last}; {/if}{/foreach}</p>{/if}
 					<p><b>Copyright:</b> © {$ftM.copyrightYear|escape} {if $ftM.copyrightHolder}{$ftM.copyrightHolder|escape}{else}The Authors{/if}.{if $ftM.licenseUrl} This is an open access article distributed under the terms of the <a href="{$ftM.licenseUrl|escape}" target="_blank" rel="noopener">{$ftM.licenseName|escape}</a> license.{/if}</p>
 				</div>
-				<div class="ftcontent cft"{if $ftHasTex} data-cft-tex="1"{/if}>{$ftContent nofilter}</div>
+				<div class="ftcontent cft"{if $ftHasTex} data-cft-tex="1"{/if}>
+					{if $ftContent}{$ftContent nofilter}{/if}
+					{if !$ftContent && $ftM.pdfUrl}
+						<p class="cfa-nofull">The full text of this article is available as a <a href="{$ftM.pdfViewUrl|default:$ftM.pdfUrl|escape}">PDF</a>.</p>
+					{/if}
+					{if !$ftRefs && $cfaCitations}
+						<section class="cft-refs" id="cft-references"><h2>References</h2><ol class="cft-ref-list">
+							{foreach from=$cfaCitations item=c name=cit}<li id="cft-ref-{$smarty.foreach.cit.iteration}">{$c nofilter}</li>{/foreach}
+						</ol></section>
+					{/if}
+				</div>
 				{capture assign=cfaMainHooks}{call_hook name="Templates::Article::Main"}{/capture}
 				{capture assign=cfaDetailHooks}{call_hook name="Templates::Article::Details"}{/capture}
 				<details class="cfa-more" id="cfaMore" hidden><summary>More information</summary><div id="cfaHooks">{$cfaMainHooks nofilter}{$cfaDetailHooks nofilter}</div></details>
@@ -498,6 +534,8 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 
 	/* rujukan: buang yang kosong, tambah View Article / Google Scholar, nomor [n] di teks bisa diklik */
 	$$('.cft-ref-list > li',content).forEach(function(li){if(!li.textContent.replace(/[\s\u00a0\u2000-\u200b\u2060\ufeff]+/g,'').replace(/^\[?\d+[\].)]?$/,''))li.remove();});
+	$$('.cft-ref-list > li',content).forEach(function(li){if(li.querySelector('.cft-ref-label'))return;var w=D.createTreeWalker(li,NodeFilter.SHOW_TEXT),n=w.nextNode();while(n&&!n.nodeValue.trim())n=w.nextNode();
+		var m=n&&n.nodeValue.match(/^\s*(\[\d+\]|\d+[.)])\s*/);if(m){n.nodeValue=n.nodeValue.slice(m[0].length);var s=D.createElement('span');s.className='cft-ref-label';s.textContent=m[1];li.insertBefore(s,li.firstChild);li.insertBefore(D.createTextNode(' '),s.nextSibling);}});
 	var refs=$$('.cft-ref-list > li',content);
 	refs.forEach(function(li){
 		var txt=li.textContent.replace(/^\s*(\[\d+\]|\d+[.)])\s*/,'').replace(/\s+/g,' ').trim(), x=D.createElement('span');x.className='cfa-refx';
@@ -585,4 +623,5 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 {/literal}{/if}
 
+{/if}
 {include file="frontend/components/footer.tpl"}

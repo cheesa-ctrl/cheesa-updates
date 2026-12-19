@@ -24,7 +24,7 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$success = parent::register($category, $path, $mainContextId);
 		if ($success && $this->getEnabled($mainContextId) && !CheesaLicense::checkRequest(__DIR__)) {
 			HookRegistry::register('ArticleHandler::view', [$this, 'onArticleView']);
-			// paling akhir: plugin statistik (views) sudah mencatat 'frontend/pages/article.tpl' sebelum template diganti
+			// sekali setelah pembaruan: bersihkan cache template halaman artikel (lihat clearOldCompiled)
 			HookRegistry::register('TemplateManager::display', [$this, 'onDisplay'], defined('HOOK_SEQUENCE_LAST') ? HOOK_SEQUENCE_LAST : 768);
 			HookRegistry::register('Templates::Article::Main', [$this, 'onArticleMain']);
 			HookRegistry::register('ArticleHandler::view::galley', [$this, 'onGalleyView']);
@@ -175,8 +175,8 @@ class CheesaFullTextPlugin extends GenericPlugin {
 	/* ---------------- hook ---------------- */
 
 	/** Halaman artikel: muat CSS/JS hanya bila ada galley XML. */
-	/** true bila halaman artikel ini memakai tampilan teks lengkap (templates/article.tpl) */
-	private $cfaOverride = false;
+	/** hasil render teks lengkap untuk artikel yang sedang dibuka (null = tidak ada) */
+	private $ftReady = null;
 
 	/**
 	 * Artikel dengan teks lengkap aktif: halaman artikel diganti tampilan ala PLOS (header/footer tema tetap).
@@ -184,7 +184,7 @@ class CheesaFullTextPlugin extends GenericPlugin {
 	 */
 	public function onArticleView($hookName, $args) {
 		try { return $this->prepareArticle($args); }
-		catch (\Throwable $e) { $this->cfaOverride = false; error_log('cheesaFullText article: ' . $e->getMessage()); return false; }
+		catch (\Throwable $e) { $this->ftReady = null; error_log('cheesaFullText article: ' . $e->getMessage()); return false; }
 	}
 
 	private function prepareArticle($args) {
@@ -194,84 +194,78 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$context = $request->getContext();
 		$cid = $context ? (int) $context->getId() : 0;
 		if (!$article || !$cid) return false;
+		$tm = TemplateManager::getManager($request);
+		if ($tm->getTemplateVars('hasAccess') === false) return false;     // berlangganan: ikuti aturan akses OJS
 		$r = null;
 		$galley = $publication ? $this->xmlGalley($publication) : null;
 		if ($galley) $r = $this->render($request, $article, $galley);
 		elseif ($this->genActive($cid, $article->getId())) $r = $this->renderGenerated($request, $cid, $article->getId());
 		if (!$r) return false;
-		$tm = TemplateManager::getManager($request);
-		if ($tm->getTemplateVars('hasAccess') === false) return false;     // berlangganan: ikuti aturan akses OJS
+		$pub = $publication ?: $article->getCurrentPublication();
+		$hasAbstract = $pub && trim(strip_tags((string) $pub->getLocalizedData('abstract'))) !== '';
 		require_once(__DIR__ . '/classes/CheesaArticleMeta.inc.php');
-		$meta = CheesaArticleMeta::build($request, $context, $article->getId());
-		if (!$meta) { $this->addAssets($request); return false; }          // cadangan: tampilan lama di tab tema
-		$r = CheesaArticleMeta::stripFrontMatter($r, !empty($meta['abstract']));
-		$this->addAssets($request, false);
+		$r = CheesaArticleMeta::stripFrontMatter($r, $hasAbstract);
+		$this->addAssets($request, false);   // gaya isi (gambar, tabel, rumus); tata letak halaman milik tema
+		// Isi teks lengkap untuk templates/frontend/pages/article.tpl milik tema CHEESA.
+		// Tema lain: bagian "Full Text" lama lewat Templates::Article::Main (lihat onArticleMain).
 		$tm->assign([
-			'ftM' => $meta,
-			'ftMetaJson' => CheesaArticleMeta::json($meta),
 			'ftContent' => $r['html'],
 			'ftToc' => $r['toc'],
 			'ftHasTex' => !empty($r['hasTex']),
 			'ftRefs' => (int) ($r['refs'] ?? 0),
 		]);
-		$this->cfaOverride = true;
+		$this->ftReady = $r;
 		return false;
 	}
-
 	/**
-	 * Ganti template halaman artikel dengan templates/article.tpl (hanya untuk artikel bertext lengkap aktif).
-	 * Nama template diganti (bukan isi berkasnya), sehingga OJS memberi kode kompilasi tersendiri dan
-	 * article.tpl milik tema untuk artikel lain tidak pernah tertukar.
+	 * Tata letak halaman artikel kini milik tema CHEESA (templates/frontend/pages/article.tpl).
+	 * Hook ini hanya membersihkan cache template sekali setelah pembaruan, supaya hasil kompilasi lama tidak terpakai.
 	 */
 	public function onDisplay($hookName, $args) {
-		$template =& $args[1];
-		if ($template !== 'frontend/pages/article.tpl') return false;
-		$this->clearOldCompiled($args[0]);
-		if ($this->cfaOverride) $template = $this->getTemplateResource('article.tpl');
+		if (($args[1] ?? '') === 'frontend/pages/article.tpl') $this->clearOldCompiled($args[0]);
 		return false;
 	}
-
 	/**
-	 * Versi 1.5.0.0 mengganti berkas article.tpl secara langsung sehingga hasil kompilasinya bisa tertukar
-	 * dengan article.tpl tema (artikel tanpa XML jadi error). Bersihkan cache template sekali saja.
+	 * Versi 1.5.x mengganti template halaman artikel dari plugin; sekarang tema yang menyediakannya.
+	 * Bersihkan cache template sekali saja supaya tidak ada hasil kompilasi lama yang tertukar.
 	 */
 	private function clearOldCompiled($tm) {
 		try {
 			$ctx = Application::get()->getRequest()->getContext();
 			$cid = $ctx ? (int) $ctx->getId() : 0;
-			if ($this->getSetting($cid, 'tplCacheFix') === '1.5.1') return;
+			if ($this->getSetting($cid, 'tplCacheFix') === '1.6.0') return;
 			if (method_exists($tm, 'clearTemplateCache')) $tm->clearTemplateCache();
 			elseif (method_exists($tm, 'clearCompiledTemplate')) $tm->clearCompiledTemplate();
-			$this->updateSetting($cid, 'tplCacheFix', '1.5.1');
+			$this->updateSetting($cid, 'tplCacheFix', '1.6.0');
 		} catch (\Throwable $e) { error_log('cheesaFullText cache: ' . $e->getMessage()); }
 	}
 
 	/** Isi bagian "Full Text" di kolom utama halaman artikel. */
 	public function onArticleMain($hookName, $params) {
-		if ($this->cfaOverride) return false;   // teks lengkap sudah tampil lewat templates/article.tpl
 		$smarty = $params[1];
 		$output =& $params[2];
+		if ($smarty->getTemplateVars('cfaLayout')) return false;   // tema CHEESA sudah menampilkan teks lengkap di halaman artikel
 		if ($smarty->getTemplateVars('hasAccess') === false) return false;    // berlangganan/berbayar: ikuti aturan akses OJS
 		$article = $smarty->getTemplateVars('article');
 		$publication = $smarty->getTemplateVars('publication');
 		if (!$article || !$publication) return false;
 		$request = Application::get()->getRequest();
-		$galley = $this->xmlGalley($publication);
-		if ($galley) {
-			$r = $this->render($request, $article, $galley);
-			if (!$r) return false;
-		} else {
-			$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
-			if (!$cid || !$this->genActive($cid, $article->getId())) return false;
-			$r = $this->renderGenerated($request, $cid, $article->getId());
-			if (!$r) return false;
+		$r = $this->ftReady;
+		if (!$r) {
+			$galley = $this->xmlGalley($publication);
+			if ($galley) $r = $this->render($request, $article, $galley);
+			else {
+				$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
+				if ($cid && $this->genActive($cid, $article->getId())) $r = $this->renderGenerated($request, $cid, $article->getId());
+			}
 		}
-		// data="inline": fulltext.js mengeluarkan bagian ini dari tab tema dan menampilkannya di bawah abstrak
+		if (!$r) return false;
+		// tema lain: bagian Full Text di halaman artikel tema (fulltext.js mengeluarkannya dari tab tema)
+		$js = $request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/fulltext.js' . (preg_match('#<release>\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $vm) ? '?v=' . $vm[1] : '');
 		$output .= '<section class="item fulltext cft-inline" id="cft-fulltext" data-cft-inline="1"><h2 class="label cft-inline-h">Full Text</h2>'
-			. $this->wrap($r, null) . '</section>';
+			. $this->wrap($r, null) . '</section><script src="' . htmlspecialchars($js, ENT_QUOTES, 'UTF-8') . '" defer></script>';
 		return false;
 	}
-
 	/** Tombol galley XML: tampilkan halaman baca, bukan mengunduh berkas XML. */
 	public function onGalleyView($hookName, $args) {
 		$request = $args[0];
