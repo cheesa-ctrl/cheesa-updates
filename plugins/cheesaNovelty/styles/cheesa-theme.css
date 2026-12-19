@@ -1290,3 +1290,106 @@
 :root body .page_index_journal .current_issue .sections > .section > ul.cmp_article_list { margin: 0 !important; padding: 0 !important; list-style: none !important; }
 :root body .page_issue .obj_issue_toc .sections,
 :root body .page_index_journal .current_issue .sections { margin-top: 0 !important; }
+
+/* =====================================================================
+   1.11.3 — Breadcrumb seragam di semua halaman (sama dengan halaman artikel)
+   ===================================================================== */
+.cmp_breadcrumbs{display:block!important;width:auto!important;max-width:none!important;margin:0 0 18px!important;padding:0!important;background:none!important;border:0!important;float:none!important}
+.cmp_breadcrumbs ol{display:flex!important;width:100%!important;box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:4px 2px;margin:0!important;padding:10px 16px!important;list-style:none!important;
+	background:#fff!important;border:1px solid #e4e7f1!important;border-radius:12px!important;box-shadow:none!important;counter-reset:none!important}
+.cmp_breadcrumbs li{display:inline-flex!important;align-items:center;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;
+	min-width:0!important;min-height:0!important;font-size:12.5px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;line-height:1.4!important}
+.cmp_breadcrumbs li::before,.cmp_breadcrumbs li::after{content:none!important;display:none!important;counter-increment:none!important}
+.cmp_breadcrumbs li a{display:inline-flex!important;align-items:center;gap:6px;padding:3px 6px!important;border-radius:6px;border:0!important;background:none!important;
+	color:#030271!important;text-decoration:none!important;box-shadow:none!important}
+.cmp_breadcrumbs li a:hover{background:#f6f7fc!important}
+.cmp_breadcrumbs li:first-child a::before{content:"";width:15px;height:15px;flex:none;background:currentColor;
+	-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z'/%3E%3C/svg%3E") center/contain no-repeat;
+	mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z'/%3E%3C/svg%3E") center/contain no-repeat}
+.cmp_breadcrumbs .separator{display:inline!important;margin:0 0 0 2px!important;padding:0 2px!important;color:#b7bccd!important;font-weight:400!important;background:none!important}
+.cmp_breadcrumbs li.current,.cmp_breadcrumbs li.current span{padding:3px 6px;color:#5d6480!important;font-weight:600!important;background:none!important;border:0!important}
+.cmp_breadcrumbs li.current span{padding:0}
+@media (max-width:760px){.cmp_breadcrumbs ol{padding:8px 10px!important}.cmp_breadcrumbs li{font-size:11.5px!important}}
+
+/* =====================================================================
+   1.11.3 — .container dari CSS lama berlebar tetap (682–1210px); di area konten ikuti lebar kartu
+   (misalnya halaman Article Process Status: tabel tidak lagi meluber ke luar kartu)
+   ===================================================================== */
+.pkp_structure_main .container{width:auto!important;max-width:100%;margin-left:0;margin-right:0;box-sizing:border-box}
+.page_art_process .container{max-width:100%!important}
+.page_art_process .ap-tablewrap{max-width:100%;overflow-x:auto}
+
+/* =====================================================================
+   1.11.4 — Halaman "Peer Review Process" (class cx-rp; dipakai dari Static Page)
+   ===================================================================== */
+.cx-rp{--rp-navy:var(--nv-navy,#030271);--rp-accent:var(--nv-accent,#ed991f);--rp-line:#e4e7f1;--rp-soft:#f6f7fc;--rp-muted:#5d6480;color:#1d2140;font-size:15.5px;line-height:1.7}
+.cx-rp p{margin:0 0 .9em;text-align:left}
+.cx-rp a{color:var(--rp-navy);font-weight:600;text-decoration:underline;text-decoration-color:rgba(3,2,113,.3);text-underline-offset:2px}
+.cx-rp a:hover{text-decoration-color:var(--rp-accent)}
+.cx-rp-lead{padding:16px 18px;border-radius:12px;background:var(--rp-soft);border-left:4px solid var(--rp-accent);font-size:16px}
+.cx-rp h2.cx-rp-h{display:flex;align-items:center;gap:10px;margin-top:34px;margin-bottom:14px;color:var(--rp-navy);font-size:1.3em;font-weight:800;line-height:1.3;text-align:left}
+.cx-rp-no{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--rp-navy);color:#fff;font-size:15px;font-weight:800}
+.cx-rp-glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 8px}
+.cx-rp-stat{position:relative;overflow:hidden;padding:16px 16px 14px;border-radius:14px;color:#fff;
+	background:radial-gradient(120% 140% at 100% 0%,#3b3bd1 0%,rgba(59,59,209,0) 55%),linear-gradient(135deg,#030271 0%,#14138a 60%,#1f1fa6 100%)}
+.cx-rp-stat::after{content:"";position:absolute;right:-26px;bottom:-26px;width:80px;height:80px;opacity:.12;background:#fff;clip-path:polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%)}
+.cx-rp-stat strong{display:block;font-size:24px;font-weight:800;line-height:1.15;color:#fff}
+.cx-rp-stat span{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:rgba(255,255,255,.85)}
+.cx-rp-stat:nth-child(odd) strong{color:#ffd28f}
+ol.cx-rp-steps{position:relative;margin:6px 0 0!important;padding:0 0 0 0!important;list-style:none!important;counter-reset:rpstep}
+ol.cx-rp-steps::before{content:"";position:absolute;left:19px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--rp-navy),var(--rp-accent))}
+ol.cx-rp-steps>li{position:relative;margin:0 0 14px!important;padding:0 0 0 58px!important;counter-increment:rpstep;list-style:none!important}
+ol.cx-rp-steps>li::before{content:counter(rpstep)!important;position:absolute;left:0;top:0;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+	background:#fff;border:2px solid var(--rp-navy);color:var(--rp-navy);font-size:16px;font-weight:800;box-shadow:0 0 0 4px #fff}
+ol.cx-rp-steps>li>p{margin:0;padding:10px 14px;border:1px solid var(--rp-line);border-radius:12px;background:#fff;font-size:14.5px}
+.cx-rp-step-h{margin:7px 0 8px;color:var(--rp-navy);font-size:16px;font-weight:800;line-height:1.35}
+.cx-rp-tag{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;background:#fff4e3;color:#a35c00;font-size:12px;font-weight:700;vertical-align:1px;white-space:nowrap}
+.cx-rp-tablewrap{max-width:100%;overflow-x:auto;margin:4px 0 14px;border:1px solid var(--rp-line);border-radius:12px}
+.cx-rp-table{width:100%;margin:0!important;border-collapse:collapse;font-size:14.5px}
+.cx-rp-table th{padding:11px 14px;background:var(--rp-navy);color:#fff;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;text-align:left;border:0}
+.cx-rp-table td{padding:11px 14px;border:0;border-top:1px solid var(--rp-line);vertical-align:top;text-align:left}
+.cx-rp-table tbody tr:nth-child(even) td{background:var(--rp-soft)}
+.cx-rp-table td:first-child{width:52px;color:var(--rp-accent);font-weight:800}
+.cx-rp-table td:nth-child(2){font-weight:700;color:var(--rp-navy);white-space:nowrap}
+.cx-rp-sim td:first-child{width:170px}
+.cx-rp-sim td:nth-child(2){font-weight:400;color:inherit;white-space:normal}
+.cx-rp-pill{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:800;font-size:13.5px}
+.cx-rp-pill.ok{background:#e3f6ec;color:#137a45}.cx-rp-pill.no{background:#fde8ec;color:#b4233f}
+ul.cx-rp-list,ul.cx-rp-check{margin:0 0 1em!important;padding:0!important;list-style:none!important}
+ul.cx-rp-list>li,ul.cx-rp-check>li{position:relative;margin:0 0 6px!important;padding:0 0 0 26px!important;list-style:none!important}
+ul.cx-rp-list>li::before{content:""!important;position:absolute;left:6px;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--rp-accent);transform:rotate(45deg)}
+ul.cx-rp-check>li{padding:10px 12px 10px 44px!important;border:1px solid var(--rp-line);border-radius:10px;background:#fff}
+ul.cx-rp-check>li::before{content:"✓"!important;position:absolute;left:12px;top:10px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--rp-navy);color:#fff;font-size:13px;font-weight:800;line-height:1}
+.cx-rp-decisions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.cx-rp-dec{padding:14px;border-radius:12px;border:1px solid var(--rp-line);border-top:4px solid var(--c,#030271);background:#fff}
+.cx-rp-dec strong{display:block;color:var(--c,#030271);font-size:15.5px;font-weight:800}
+.cx-rp-dec span{display:block;margin-top:4px;font-size:13.5px;line-height:1.5;color:#3a4060}
+.cx-rp-dec.accept{--c:#1b8a54}.cx-rp-dec.minor{--c:#1f6fd1}.cx-rp-dec.major{--c:#d98a00}.cx-rp-dec.reject{--c:#c0304b}
+.cx-rp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 14px}
+.cx-rp-card{padding:14px 16px;border-radius:12px;background:var(--rp-soft);border:1px solid var(--rp-line)}
+.cx-rp-card h3{margin:0 0 6px!important;padding:0!important;color:var(--rp-navy)!important;font-size:15.5px!important;font-weight:800!important;text-transform:none!important;letter-spacing:0!important;border:0!important}
+.cx-rp-card h3::before,.cx-rp-card h3::after{display:none!important}
+.cx-rp-card p{margin:0;font-size:14px;line-height:1.55}
+@media (max-width:900px){.cx-rp-glance{grid-template-columns:repeat(2,minmax(0,1fr))}.cx-rp-decisions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.cx-rp{font-size:15px}.cx-rp-glance,.cx-rp-cards{grid-template-columns:1fr}.cx-rp-decisions{grid-template-columns:1fr 1fr}
+	ol.cx-rp-steps>li{padding-left:50px!important}.cx-rp-table td:nth-child(2){white-space:normal}}
+
+/* 1.11.4 — kebal terhadap gaya halaman statis tema (judul, strong, penomoran daftar) */
+.cx-rp-stat strong,.cx-rp-stat span{-webkit-text-fill-color:currentColor!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;text-shadow:none!important}
+.cx-rp-stat strong{color:#fff!important}.cx-rp-stat:nth-child(odd) strong{color:#ffd28f!important}
+.cx-rp-stat span{color:rgba(255,255,255,.85)!important}
+ol.cx-rp-steps{counter-reset:rpstep!important}
+ol.cx-rp-steps>li{counter-increment:rpstep!important;background:none!important;border:0!important;box-shadow:none!important}
+ol.cx-rp-steps>li::before{content:counter(rpstep)!important;clip-path:none!important;-webkit-clip-path:none!important;background:#fff!important;color:var(--rp-navy)!important;
+	border:2px solid var(--rp-navy)!important;border-radius:50%!important;width:40px!important;height:40px!important;left:0!important;top:0!important;
+	display:grid!important;place-items:center;font-size:16px!important;font-weight:800!important;line-height:1!important;margin:0!important;padding:0!important;transform:none!important}
+ul.cx-rp-list>li,ul.cx-rp-check>li{counter-increment:none!important}
+ul.cx-rp-list>li::before{clip-path:none!important;-webkit-clip-path:none!important;color:transparent!important}
+ul.cx-rp-check>li::before{clip-path:none!important;-webkit-clip-path:none!important;background:var(--rp-navy)!important;color:#fff!important;border-radius:50%!important;width:22px!important;height:22px!important;transform:none!important}
+.cx-rp-table td,.cx-rp-table th{clip-path:none!important}
+ul.cx-rp-list>li{border:0!important;background:none!important;border-radius:0!important;box-shadow:none!important;padding:0 0 0 26px!important;margin:0 0 6px!important;min-height:0!important}
+ul.cx-rp-list>li::before{width:8px!important;height:8px!important;left:6px!important;top:.62em!important;right:auto!important;bottom:auto!important;border:0!important;border-radius:2px!important;margin:0!important;transform:rotate(45deg)!important;box-shadow:none!important;background:var(--rp-accent)!important}
+ul.cx-rp-check>li{border:1px solid var(--rp-line)!important;background:#fff!important;border-radius:10px!important;box-shadow:none!important;padding:10px 12px 10px 44px!important;min-height:0!important}
+ul.cx-rp-check>li::before{left:12px!important;top:10px!important;right:auto!important;bottom:auto!important;border:0!important;margin:0!important;box-shadow:none!important}
+.cx-rp-table,.cx-rp-table tr,.cx-rp-table th,.cx-rp-table td{box-shadow:none!important}
+.cx-rp-dec,.cx-rp-card,.cx-rp-stat{box-sizing:border-box}
