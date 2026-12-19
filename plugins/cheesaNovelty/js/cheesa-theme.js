@@ -1251,3 +1251,168 @@
   function later() { setTimeout(build, 0); }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', later); else later();
 })();
+
+/* =====================================================================
+   1.12.0 — Flipbook untuk tampilan PDF (plugin PDF.JS PDF Viewer)
+   PDF.js milik plugin + StPageFlip (js/vendor, MIT). Tombol ke tampilan Normal.
+   ===================================================================== */
+(function () {
+  var D = document, W = window;
+  function el(tag, cls, html) { var e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function load(src) { return new Promise(function (ok, no) { var s = D.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  function init() {
+    var hv = D.querySelector('header.header_view'), cont = D.getElementById('pdfCanvasContainer');
+    var ifr = cont && cont.querySelector('iframe'), dl = hv && hv.querySelector('a.download');
+    if (!hv || !ifr || !dl || D.getElementById('cxFb')) return;
+    var base = null;
+    [].some.call(D.scripts, function (s) { var m = !s.src && s.textContent.match(/urlBase\s*=\s*"([^"]+)"/); if (m) { base = m[1].replace(/\\\//g, '/').replace(/\/web\/viewer\.html.*$/, ''); } return !!m; });
+    var me = [].filter.call(D.scripts, function (s) { return /cheesa-theme\.js/.test(s.src); })[0];
+    if (!base || !me) return;
+    var vendor = me.src.replace(/cheesa-theme\.js.*$/, 'vendor/page-flip.browser.js');
+    var pdfUrl = dl.href, viewerSrc = base + '/web/viewer.html?file=' + encodeURIComponent(pdfUrl);
+
+    // ---------- kerangka ----------
+    var fb = el('div', 'cx-fb'); fb.id = 'cxFb';
+    fb.innerHTML =
+      '<div class="cx-fb-bar">' +
+        '<div class="cx-fb-mode" role="group" aria-label="View mode"><button type="button" data-m="flip" class="on">📖 Flipbook</button><button type="button" data-m="normal">Normal</button></div>' +
+        '<div class="cx-fb-nav"><button type="button" class="cx-fb-prev" aria-label="Previous page">◀</button>' +
+          '<label class="cx-fb-pg"><input type="number" min="1" value="1" aria-label="Page"><span class="cx-fb-of">/ …</span></label>' +
+          '<button type="button" class="cx-fb-next" aria-label="Next page">▶</button></div>' +
+        '<div class="cx-fb-tools"><button type="button" class="cx-fb-zo" aria-label="Zoom out">−</button><span class="cx-fb-zv">100%</span><button type="button" class="cx-fb-zi" aria-label="Zoom in">+</button>' +
+          '<button type="button" class="cx-fb-fs" aria-label="Full screen">⛶</button></div>' +
+      '</div>' +
+      '<div class="cx-fb-stage"><div class="cx-fb-zoom"><div class="cx-fb-book"></div></div><div class="cx-fb-load"><span></span>Loading pages…</div></div>';
+    D.body.appendChild(fb);
+    var back = el('button', 'cx-fb-back', '📖 Flipbook'); back.type = 'button'; D.body.appendChild(back);
+    var stage = fb.querySelector('.cx-fb-stage'), zoomBox = fb.querySelector('.cx-fb-zoom'), bookHost = fb.querySelector('.cx-fb-book');
+    var inp = fb.querySelector('.cx-fb-pg input'), ofEl = fb.querySelector('.cx-fb-of'), zv = fb.querySelector('.cx-fb-zv'), loadEl = fb.querySelector('.cx-fb-load');
+
+    function place() {   // di bawah kepala halaman, di atas pita berita bawah
+      var top = hv.getBoundingClientRect().bottom, tk = D.getElementById('newsTicker'), bot = 0;
+      var note = cont.querySelector('.galley_view_notice'); if (note && note.offsetHeight) top = Math.max(top, note.getBoundingClientRect().bottom);
+      if (tk && tk.offsetHeight && getComputedStyle(tk).display !== 'none') bot = tk.offsetHeight;
+      fb.style.top = Math.max(0, top) + 'px'; fb.style.bottom = bot + 'px'; back.style.bottom = (bot + 16) + 'px';
+    }
+
+    // ---------- mode ----------
+    var started = false;
+    function setMode(m) {
+      store('cxPdfMode', m);
+      var flip = m !== 'normal';
+      D.documentElement.classList.toggle('cx-fb-on', flip);
+      [].forEach.call(fb.querySelectorAll('.cx-fb-mode button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
+      if (flip) { ifr.setAttribute('src', 'about:blank'); place(); if (!started) { started = true; start(); } else relayout(); }
+      else if (!/viewer\.html/.test(ifr.getAttribute('src') || '')) ifr.setAttribute('src', viewerSrc);
+    }
+    [].forEach.call(fb.querySelectorAll('.cx-fb-mode button'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-m')); }; });
+    back.onclick = function () { setMode('flip'); };
+
+    // ---------- buku ----------
+    var pdf, n = 0, ratio = 1.414, pf = null, pages = [], imgs = [], rendered = [], cur = 0, zoom = 1, pw = 0, ph = 0, busy = false, queue = [];
+    function start() {
+      Promise.all([load(base + '/build/pdf.js'), load(vendor)]).then(function () {
+        W.pdfjsLib.GlobalWorkerOptions.workerSrc = base + '/build/pdf.worker.js';
+        return W.pdfjsLib.getDocument({ url: pdfUrl }).promise;
+      }).then(function (doc) {
+        pdf = doc; n = doc.numPages; ofEl.textContent = '/ ' + n; inp.max = n;
+        return doc.getPage(1);
+      }).then(function (p1) {
+        var v = p1.getViewport({ scale: 1 }); ratio = v.height / v.width;
+        for (var i = 0; i < n; i++) { imgs[i] = null; rendered[i] = 0; }
+        build(0);
+      }).catch(function () {   // gagal: kembali ke tampilan normal
+        loadEl.innerHTML = 'Flipbook could not be loaded.'; setTimeout(function () { setMode('normal'); }, 1200);
+      });
+    }
+    function size() {
+      var sw = stage.clientWidth - 24, sh = stage.clientHeight - 24, two = sw >= 700;
+      var w = Math.min(two ? sw / 2 : sw, sh / ratio) * zoom; pw = Math.max(120, Math.floor(w)); ph = Math.floor(pw * ratio);
+      bookHost.style.width = (two ? pw * 2 : pw) + 'px'; bookHost.style.height = ph + 'px';
+      return two;
+    }
+    function build(at) {
+      if (pf) { try { pf.destroy(); } catch (e) {} pf = null; bookHost = el('div', 'cx-fb-book'); zoomBox.appendChild(bookHost); }
+      var two = size();
+      pages = [];
+      for (var i = 0; i < n; i++) {
+        var pg = el('div', 'cx-fb-page' + (i === 0 || i === n - 1 ? ' cx-fb-hard' : ''));
+        if (imgs[i]) { var im = el('img'); im.src = imgs[i]; im.alt = 'Page ' + (i + 1); pg.appendChild(im); }
+        else pg.appendChild(el('div', 'cx-fb-ph', '<span></span>' + (i + 1)));
+        pg.setAttribute('data-density', i === 0 || i === n - 1 ? 'hard' : 'soft');
+        bookHost.appendChild(pg); pages.push(pg);
+      }
+      pf = new W.St.PageFlip(bookHost, { width: pw, height: ph, size: 'fixed', showCover: true, usePortrait: !two, autoSize: false,
+        maxShadowOpacity: 0.35, drawShadow: true, flippingTime: 650, mobileScrollSupport: false, startPage: Math.min(at, n - 1) });
+      pf.loadFromHTML(pages);
+      pf.on('flip', function (e) { cur = e.data; show(); });
+      loadEl.style.display = 'none';
+      cur = Math.min(at, n - 1); show();
+    }
+    function show() {
+      var two = pf && pf.getOrientation && pf.getOrientation() === 'landscape';
+      inp.value = cur + 1;
+      ofEl.textContent = (two && cur > 0 && cur < n - 1 ? '– ' + (cur % 2 ? cur + 2 : cur + 1) + ' ' : '') + '/ ' + n;
+      want(cur);
+    }
+    // gambar halaman bertahap: sekitar posisi baca dulu, lalu sisanya
+    function want(c) {
+      var order = [];
+      for (var d = 0; d <= 3; d++) { [c + d, c - d].forEach(function (i) { if (i >= 0 && i < n && order.indexOf(i) < 0) order.push(i); }); }
+      for (var i = 0; i < n; i++) if (order.indexOf(i) < 0) order.push(i);
+      queue = order; pump();
+    }
+    function needScale() { return Math.min(2.5, Math.max(1.25, W.devicePixelRatio || 1)); }   // kerapatan piksel relatif terhadap ukuran halaman di layar
+    function pump() {
+      if (busy) return;
+      var need = needScale(), i = -1;
+      while (queue.length) { var k = queue.shift(); if (rendered[k] < ph * need * 0.9) { i = k; break; } }
+      if (i < 0) return;
+      busy = true;
+      pdf.getPage(i + 1).then(function (p) {
+        var v1 = p.getViewport({ scale: 1 }), sc = (ph * need) / v1.height, vp = p.getViewport({ scale: sc });
+        var cv = D.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+        return p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
+          return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, 'image/jpeg', 0.9); });
+        });
+      }).then(function (blob) {
+        if (imgs[i]) URL.revokeObjectURL(imgs[i]);
+        imgs[i] = URL.createObjectURL(blob); rendered[i] = Math.floor(ph * need);
+        var pg = pages[i]; if (pg) { pg.innerHTML = ''; var im = el('img'); im.src = imgs[i]; im.alt = 'Page ' + (i + 1); pg.appendChild(im); }
+      }).catch(function () {}).then(function () { busy = false; setTimeout(pump, 0); });
+    }
+    function relayout() { if (!pf) return; build(cur); }
+
+    // ---------- kontrol ----------
+    fb.querySelector('.cx-fb-prev').onclick = function () { pf && pf.flipPrev(); };
+    fb.querySelector('.cx-fb-next').onclick = function () { pf && pf.flipNext(); };
+    inp.onchange = function () { var k = Math.max(1, Math.min(n, parseInt(inp.value, 10) || 1)) - 1; if (pf) { pf.turnToPage(k); cur = k; show(); } };
+    function setZoom(z) {
+      zoom = Math.max(1, Math.min(2.5, Math.round(z * 4) / 4)); zv.textContent = Math.round(zoom * 100) + '%';
+      fb.classList.toggle('cx-fb-zoomed', zoom > 1);
+      relayout();   // buku digambar ulang lebih besar; area baca bisa digulir
+    }
+    fb.querySelector('.cx-fb-zi').onclick = function () { setZoom(zoom + 0.25); };
+    fb.querySelector('.cx-fb-zo').onclick = function () { setZoom(zoom - 0.25); };
+    fb.querySelector('.cx-fb-fs').onclick = function () {
+      if (D.fullscreenElement) D.exitFullscreen(); else if (fb.requestFullscreen) fb.requestFullscreen();
+    };
+    D.addEventListener('fullscreenchange', function () { setTimeout(relayout, 150); });
+    D.addEventListener('keydown', function (e) {
+      if (!D.documentElement.classList.contains('cx-fb-on') || !pf || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { pf.flipNext(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { pf.flipPrev(); e.preventDefault(); }
+    });
+    var rt; W.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { place(); relayout(); }, 250); });
+
+    setMode(store('cxPdfMode') === 'normal' ? 'normal' : 'flip');
+    // plugin mengisi src iframe saat jQuery ready: jaga agar tetap kosong di mode flipbook
+    var guard = 0, gi = setInterval(function () {
+      if (D.documentElement.classList.contains('cx-fb-on') && /viewer\.html/.test(ifr.getAttribute('src') || '')) ifr.setAttribute('src', 'about:blank');
+      if (++guard > 40) clearInterval(gi);
+    }, 100);
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
+})();
