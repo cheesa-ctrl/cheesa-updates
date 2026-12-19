@@ -24,6 +24,7 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$success = parent::register($category, $path, $mainContextId);
 		if ($success && $this->getEnabled($mainContextId) && !CheesaLicense::checkRequest(__DIR__)) {
 			HookRegistry::register('ArticleHandler::view', [$this, 'onArticleView']);
+			HookRegistry::register('TemplateResource::getFilename', [$this, 'onTemplateFile']);
 			HookRegistry::register('Templates::Article::Main', [$this, 'onArticleMain']);
 			HookRegistry::register('ArticleHandler::view::galley', [$this, 'onGalleyView']);
 			HookRegistry::register('LoadHandler', [$this, 'loadPageHandler']);
@@ -173,21 +174,57 @@ class CheesaFullTextPlugin extends GenericPlugin {
 	/* ---------------- hook ---------------- */
 
 	/** Halaman artikel: muat CSS/JS hanya bila ada galley XML. */
+	/** true bila halaman artikel ini memakai tampilan teks lengkap (templates/article.tpl) */
+	private $cfaOverride = false;
+
+	/**
+	 * Artikel dengan teks lengkap aktif: halaman artikel diganti tampilan ala PLOS (header/footer tema tetap).
+	 * Bila metadata tidak terbaca atau artikel tidak terbuka, kembali ke cara lama (bagian Full Text di halaman tema).
+	 */
 	public function onArticleView($hookName, $args) {
 		$request = $args[0];
-		$publication = $args[3] ?? null;
 		$article = $args[2] ?? null;
-		if ($publication && $this->xmlGalley($publication)) {
-			$this->addAssets($request);
-			return false;
-		}
-		$cid = $request->getContext() ? (int) $request->getContext()->getId() : 0;
-		if ($cid && $article && $this->genActive($cid, $article->getId())) $this->addAssets($request);
+		$publication = $args[3] ?? null;
+		$context = $request->getContext();
+		$cid = $context ? (int) $context->getId() : 0;
+		if (!$article || !$cid) return false;
+		$r = null;
+		$galley = $publication ? $this->xmlGalley($publication) : null;
+		if ($galley) $r = $this->render($request, $article, $galley);
+		elseif ($this->genActive($cid, $article->getId())) $r = $this->renderGenerated($request, $cid, $article->getId());
+		if (!$r) return false;
+		$tm = TemplateManager::getManager($request);
+		if ($tm->getTemplateVars('hasAccess') === false) return false;     // berlangganan: ikuti aturan akses OJS
+		require_once(__DIR__ . '/classes/CheesaArticleMeta.inc.php');
+		$meta = CheesaArticleMeta::build($request, $context, $article->getId());
+		if (!$meta) { $this->addAssets($request); return false; }          // cadangan: tampilan lama di tab tema
+		$r = CheesaArticleMeta::stripFrontMatter($r, !empty($meta['abstract']));
+		$this->addAssets($request, false);
+		$tm->assign([
+			'ftM' => $meta,
+			'ftMetaJson' => CheesaArticleMeta::json($meta),
+			'ftContent' => $r['html'],
+			'ftToc' => $r['toc'],
+			'ftHasTex' => !empty($r['hasTex']),
+			'ftRefs' => (int) ($r['refs'] ?? 0),
+		]);
+		// hasil kompilasi Smarty dipisah dari article.tpl milik tema
+		$tm->compile_id = ($tm->compile_id ? $tm->compile_id . '-' : '') . 'cheesaft';
+		$this->cfaOverride = true;
+		return false;
+	}
+
+	/** frontend/pages/article.tpl -> templates/article.tpl (hanya untuk artikel di atas) */
+	public function onTemplateFile($hookName, $args) {
+		if (!$this->cfaOverride) return false;
+		$filePath =& $args[0];
+		if (($args[1] ?? '') === 'frontend/pages/article.tpl') $filePath = __DIR__ . '/templates/article.tpl';
 		return false;
 	}
 
 	/** Isi bagian "Full Text" di kolom utama halaman artikel. */
 	public function onArticleMain($hookName, $params) {
+		if ($this->cfaOverride) return false;   // teks lengkap sudah tampil lewat templates/article.tpl
 		$smarty = $params[1];
 		$output =& $params[2];
 		if ($smarty->getTemplateVars('hasAccess') === false) return false;    // berlangganan/berbayar: ikuti aturan akses OJS
@@ -323,11 +360,11 @@ class CheesaFullTextPlugin extends GenericPlugin {
 			. '<div class="cft-text">' . $r['html'] . '</div></div>';
 	}
 
-	private function addAssets($request) {
+	private function addAssets($request, $withJs = true) {
 		$tm = TemplateManager::getManager($request);
 		$base = $request->getBaseUrl() . '/' . $this->getPluginPath();
 		$tm->addStyleSheet('cheesaFullText', $base . '/css/fulltext.css' . (preg_match('#<release>\\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $vm) ? '?v=' . $vm[1] : ''), ['contexts' => 'frontend', 'priority' => defined('STYLE_SEQUENCE_LAST') ? STYLE_SEQUENCE_LAST : 15]);
-		$tm->addJavaScript('cheesaFullText', $base . '/js/fulltext.js' . (preg_match('#<release>\\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $vm) ? '?v=' . $vm[1] : ''), ['contexts' => 'frontend', 'priority' => defined('STYLE_SEQUENCE_LAST') ? STYLE_SEQUENCE_LAST : 15]);
+		if ($withJs) $tm->addJavaScript('cheesaFullText', $base . '/js/fulltext.js' . (preg_match('#<release>\\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $vm) ? '?v=' . $vm[1] : ''), ['contexts' => 'frontend', 'priority' => defined('STYLE_SEQUENCE_LAST') ? STYLE_SEQUENCE_LAST : 15]);
 	}
 
 	/**

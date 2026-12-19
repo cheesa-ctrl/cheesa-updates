@@ -28,6 +28,7 @@ class DocxToJats {
 
 	private $zip;
 	private $rels = [];        // rId => target (mis. media/image1.png)
+	private $links = [];       // rId => URL hyperlink eksternal
 	private $styleLevel = [];  // styleId => 1..3 (heading)
 	private $styleList = [];   // styleId => 'order' | 'bullet' (style daftar)
 	private $numType = [];     // numId => 'order' | 'bullet'
@@ -302,7 +303,11 @@ class DocxToJats {
 					$sc = $this->first($c, 'sdtContent');
 					if ($sc && $sc->parentNode === $c) $this->collectRuns($sc, $runs, $text, $images);
 					break;
-				case 'hyperlink': case 'fldSimple': case 'ins': case 'moveTo': case 'smartTag':
+				case 'hyperlink':
+					if ($this->isBadgeLink($c->getAttributeNS(self::R, 'id'))) break;   // logo Crossmark bertaut
+					$this->collectRuns($c, $runs, $text, $images);
+					break;
+				case 'fldSimple': case 'ins': case 'moveTo': case 'smartTag':
 				case 'customXml': case 'dir': case 'bdo': case 'sdtContent':
 					$this->collectRuns($c, $runs, $text, $images);
 					break;
@@ -712,7 +717,26 @@ class DocxToJats {
 
 	/* ------------------------------------------------------------------ gambar */
 
+	/** tautan ke Crossmark / "Check for updates": logonya tidak ikut ditampilkan (plugin Crossmark OJS sudah menampilkannya) */
+	private function isBadgeLink($rid) {
+		$u = $rid && isset($this->links[$rid]) ? strtolower($this->links[$rid]) : '';
+		return $u !== '' && (strpos($u, 'crossmark') !== false || strpos($u, 'crossref.org/dialog') !== false);
+	}
+
+	private function isBadgeImage($drawing) {
+		foreach ($drawing->getElementsByTagName('*') as $e) {
+			$ln = $e->localName;
+			if ($ln === 'docPr' || $ln === 'cNvPr' || $ln === 'shape' || $ln === 'imagedata') {
+				$t = strtolower($e->getAttribute('name') . ' ' . $e->getAttribute('descr') . ' ' . $e->getAttribute('title') . ' ' . $e->getAttribute('alt') . ' ' . $e->getAttributeNS('urn:schemas-microsoft-com:office:office', 'title'));
+				if (preg_match('/crossmark|check\s*for\s*updates/', $t)) return true;
+			}
+			if ($ln === 'hlinkClick' && $this->isBadgeLink($e->getAttributeNS(self::R, 'id'))) return true;
+		}
+		return false;
+	}
+
 	private function extractImage($drawing) {
+		if ($this->isBadgeImage($drawing)) return null;
 		// cari a:blip r:embed, atau v:imagedata r:id (pict lama)
 		$rid = '';
 		foreach ($drawing->getElementsByTagNameNS(self::A, 'blip') as $b) { $rid = $b->getAttributeNS(self::R, 'embed'); if ($rid) break; }
@@ -775,6 +799,8 @@ class DocxToJats {
 			$type = $r->getAttribute('Type');
 			if (strpos($type, '/image') !== false || strpos($r->getAttribute('Target'), 'media/') !== false) {
 				$map[$r->getAttribute('Id')] = $r->getAttribute('Target');
+			} elseif (strpos($type, '/hyperlink') !== false) {
+				$this->links[$r->getAttribute('Id')] = $r->getAttribute('Target');
 			}
 		}
 		return $map;
