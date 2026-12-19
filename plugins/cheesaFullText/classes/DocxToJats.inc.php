@@ -166,12 +166,62 @@ class DocxToJats {
 		$zip->close();
 
 		$this->dropEmptySections($jbody);
+		$this->attachCaptions($jbody);
 
 		$xml = $this->out->saveXML();
 		return ['xml' => $xml, 'images' => $this->images, 'title' => $this->title];
 	}
 
 	/** Buang <sec> yang isinya hanya <title> (mis. heading judul di awal). */
+	/**
+	 * Paragraf keterangan "Figure 1. ..." / "Table 2. ..." yang berdiri sendiri dipasangkan ke gambar/tabel di sebelahnya
+	 * (gambar: keterangan sesudah atau sebelum; tabel: keterangan sebelum atau sesudah) sebagai <label> + <caption>.
+	 */
+	private function attachCaptions($root) {
+		$xp = new DOMXPath($this->out);
+		foreach (['fig' => '(?:Fig(?:ure)?\.?|Gambar)', 'table-wrap' => '(?:Table|Tabel)'] as $tag => $word) {
+			$order = $tag === 'fig' ? ['nextSibling', 'previousSibling'] : ['previousSibling', 'nextSibling'];
+			foreach (iterator_to_array($xp->query('//' . $tag)) as $el) {
+				if ($xp->query('caption|label', $el)->length) continue;
+				foreach ($order as $dir) {
+					$p = $el->$dir;
+					while ($p && $p->nodeType !== XML_ELEMENT_NODE) $p = $p->$dir;
+					if (!$p || $p->nodeName !== 'p') continue;
+					$txt = $p->textContent;
+					if (!preg_match('/^\s*(' . $word . '\s*\d+[a-z]?)\s*(?:[.:]\s*|\s+(?=\p{Lu}))/u', $txt, $m)) continue;
+					if (mb_strlen($txt) > 1500) continue;
+					$lab = $this->out->createElement('label'); $lab->appendChild($this->out->createTextNode(preg_replace('/\s+/', ' ', $m[1]) . '.'));
+					$this->dropTextPrefix($p, mb_strlen($m[0]));
+					$cap = $this->out->createElement('caption');
+					$cp = $this->out->createElement('p');
+					while ($p->firstChild) $cp->appendChild($p->firstChild);
+					$cap->appendChild($cp);
+					$first = $el->firstChild;
+					$el->insertBefore($lab, $first); $el->insertBefore($cap, $first);
+					$p->parentNode->removeChild($p);
+					break;
+				}
+			}
+		}
+	}
+
+	private function dropTextPrefix($node, $n) {
+		$walk = function ($nd) use (&$walk, &$n) {
+			foreach (iterator_to_array($nd->childNodes) as $c) {
+				if ($n <= 0) return;
+				if ($c->nodeType === XML_TEXT_NODE) {
+					$len = mb_strlen($c->nodeValue);
+					if ($len <= $n) { $n -= $len; $c->parentNode->removeChild($c); }
+					else { $c->nodeValue = mb_substr($c->nodeValue, $n); $n = 0; }
+				} elseif ($c->nodeType === XML_ELEMENT_NODE) {
+					$walk($c);
+					if (trim($c->textContent) === '' && !$c->getElementsByTagName('*')->length && $c->nodeName !== 'break') $c->parentNode->removeChild($c);
+				}
+			}
+		};
+		$walk($node);
+	}
+
 	private function dropEmptySections($root) {
 		$secs = [];
 		foreach ($root->getElementsByTagName('sec') as $s) $secs[] = $s;

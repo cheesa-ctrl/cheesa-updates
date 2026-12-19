@@ -13,7 +13,7 @@
 
 class CheesaJats {
 
-	const VERSION = '1.2';
+	const VERSION = '1.3';
 	const XLINK = 'http://www.w3.org/1999/xlink';
 
 	/** @var callable|null function(string $href): ?string — URL gambar dari nama berkas di <graphic xlink:href> */
