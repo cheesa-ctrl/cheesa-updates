@@ -1462,3 +1462,11 @@ ol.cx-rp-ol>li::before{content:counter(rpol)!important;position:absolute!importa
 .cx-rp .cx-rp-toc a::before,.cx-rp .cx-rp-toc a::after,.cx-tocd a::before,.cx-tocd a::after{display:none!important}
 .cx-rp .cx-rp-toc .lv3 a::before{content:"–"!important;display:inline!important;margin-right:6px;color:var(--rp-accent,#ed991f);position:static!important;background:none!important;width:auto!important;height:auto!important}
 .cx-rp .cx-rp-toc li,.cx-tocd li{box-shadow:none!important;outline:0!important}
+/* 1.11.10 — daftar istilah jadi kartu; isi salinan di dalam butir daftar */
+.cx-rp-auto li p{margin:0!important}
+ul.cx-rp-terms,ol.cx-rp-terms{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 18px!important;padding:0!important;list-style:none!important;counter-reset:none!important}
+ul.cx-rp-terms>li,ol.cx-rp-terms>li{position:relative;margin:0!important;padding:11px 14px 11px 16px!important;list-style:none!important;border:1px solid var(--rp-line,#e4e7f1)!important;border-left:4px solid var(--rp-navy,#030271)!important;border-radius:10px!important;background:#fff!important;font-size:14.5px;line-height:1.55;box-shadow:none!important;counter-increment:none!important;min-height:0!important}
+ul.cx-rp-terms>li:nth-child(4n+2),ul.cx-rp-terms>li:nth-child(4n+3){background:var(--rp-soft,#f6f7fc)!important}
+ul.cx-rp-terms>li::before,ul.cx-rp-terms>li::after,ol.cx-rp-terms>li::before,ol.cx-rp-terms>li::after{display:none!important;content:none!important}
+ul.cx-rp-terms .cx-rp-item-h{display:block;margin:0 0 2px;color:var(--rp-navy,#030271);font-weight:800;font-size:15px}
+@media (max-width:640px){ul.cx-rp-terms,ol.cx-rp-terms{grid-template-columns:1fr}}

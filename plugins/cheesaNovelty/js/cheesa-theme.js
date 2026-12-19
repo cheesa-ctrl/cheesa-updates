@@ -1084,6 +1084,8 @@
     if (!f || f.nodeType !== 1 || !/^(STRONG|B)$/.test(f.tagName)) return;
     var label = txt(f); if (!/:$/.test(label) && !(f.nextSibling && /^\s*:/.test(f.nextSibling.nodeValue || ''))) return;
     if (label.length > 90 || txt(p).length <= label.length + 3) return;
+    // beberapa "Nama: ..." dalam satu paragraf (mis. contoh pernyataan) bukan kartu istilah
+    if ([].filter.call(p.querySelectorAll('strong, b'), function (b) { var n = b.nextSibling; return /:$/.test(txt(b)) || (n && n.nodeType === 3 && /^\s*:/.test(n.nodeValue)); }).length > 1) return;
     p.classList.add('cx-rp-item');
     var lab = D.createElement('span'); lab.className = 'cx-rp-item-h'; lab.textContent = label.replace(/:$/, '');
     p.replaceChild(lab, f);
@@ -1094,7 +1096,10 @@
   function run() {
     var page = D.querySelector('.pkp_structure_main .page');
     if (!page || page.querySelector('.cx-rp') || page.getAttribute('data-cx-done')) return;
-    var on = POLICY_PAGES.indexOf(slug()) > -1 || page.querySelector('.cx-auto') || (POLICY_RE.test(slug()) && page.classList.contains('ch-static'));
+    // semua halaman statis (menu buatan sendiri) ikut otomatis; halaman bawaan OJS (class page_*), formulir, galeri foto tidak
+    var plainStatic = page.classList.contains('ch-static') && ![].some.call(page.classList, function (c) { return /^page_/.test(c); });
+    var risky = page.querySelector('form, .cx-off') || page.querySelectorAll('img').length > 6;
+    var on = page.querySelector('.cx-auto') || (!page.querySelector('.cx-off') && (POLICY_PAGES.indexOf(slug()) > -1 || (!risky && (plainStatic || POLICY_RE.test(slug())))));
     if (!on) return;
     page.setAttribute('data-cx-done', '1');
     var keep = page.querySelector(':scope > .ch-page-hero, :scope > h1, :scope > .page_title');
@@ -1106,10 +1111,19 @@
     });
     page.appendChild(box);
     // satukan div pembungkus TinyMCE yang hanya berisi paragraf
-    [].slice.call(box.querySelectorAll(':scope > div:not([class])')).forEach(function (d) { while (d.firstChild) box.insertBefore(d.firstChild, d); d.remove(); });
+    function foreign(el) { return !el.className || !/(^|\s)(cx-|ch-|cmp_|pkp_|obj_)/.test(el.className); }
+    function unwrapDivs(root) {
+      [].slice.call(root.querySelectorAll('div')).forEach(function (d) {
+        if (!foreign(d) || d.getAttribute('style') && /grid|flex|float/.test(d.getAttribute('style')) || d.querySelector('iframe, table, img + img')) return;
+        while (d.firstChild) d.parentNode.insertBefore(d.firstChild, d); d.remove();
+      });
+    }
+    unwrapDivs(box);
+    // kelas sisa salinan dari situs lain dibuang supaya gaya tema berlaku
+    [].forEach.call(box.querySelectorAll('p[class], ul[class], ol[class], li[class], span[class]'), function (e) { if (foreign(e)) e.removeAttribute('class'); });
     function paras() { return [].filter.call(box.querySelectorAll('p'), function (q) { return !q.closest('table'); }); }
     paras().forEach(splitParagraph);
-    paras().forEach(termCard);
+    paras().forEach(function (q) { if (!q.closest('li')) termCard(q); });
     // judul bernomor di bawah judul tanpa nomor = sub-judul (mis. "Before Publication Policy" > "1. Manuscript Withdrawal")
     var h2s = box.querySelectorAll('h2.cx-rp-h');
     var hasAuto = [].some.call(h2s, function (h) { return h.querySelector('.cx-rp-no[data-auto]'); });
@@ -1143,6 +1157,26 @@
     // nomor otomatis untuk judul tanpa nomor
     var n = 0; [].forEach.call(box.querySelectorAll('h2.cx-rp-h .cx-rp-no'), function (s) { if (s.getAttribute('data-auto')) s.textContent = ++n; else n = parseInt(s.textContent, 10) || n; });
     // paragraf pertama -> kotak pembuka
+    // hanya 1-2 judul tak bernomor: tampil sebagai sub-judul, bukan kotak nomor
+    var autoH = box.querySelectorAll('h2.cx-rp-h');
+    if (autoH.length && autoH.length < 3 && [].every.call(autoH, function (h) { return h.querySelector('.cx-rp-no[data-auto]'); }))
+      [].forEach.call(autoH, function (h) { var h3 = D.createElement('h3'); h3.className = 'cx-rp-sub'; h3.textContent = txt(h).replace(/^\d+\s*/, ''); h.parentNode.replaceChild(h3, h); });
+    // daftar "Istilah: penjelasan" -> kartu
+    [].forEach.call(box.querySelectorAll('ul, ol'), function (u) {
+      var lis = [].filter.call(u.children, function (li) { return li.tagName === 'LI'; }), hit = [];
+      lis.forEach(function (li) {
+        var b = li.querySelector('strong, b'); if (!b) return;
+        var lt = txt(li), bt = txt(b).replace(/:$/, '');
+        if (bt.length < 60 && lt.indexOf(bt) === 0 && /^\s*:/.test(lt.slice(bt.length).replace(/^:/, ':'))) hit.push([li, b]);
+      });
+      if (lis.length < 3 || hit.length < lis.length * 0.6) return;
+      u.className = 'cx-rp-terms';
+      hit.forEach(function (x) {
+        var li = x[0], b = x[1], lab = D.createElement('span'); lab.className = 'cx-rp-item-h'; lab.textContent = txt(b).replace(/:$/, '');
+        var nx = b.nextSibling; b.parentNode.replaceChild(lab, b);
+        if (nx && nx.nodeType === 3) nx.nodeValue = nx.nodeValue.replace(/^\s*:\s*/, '');
+      });
+    });
     var first = box.firstElementChild;
     if (first && first.tagName === 'P' && txt(first).length > 80 && !first.classList.contains('cx-rp-item')) first.classList.add('cx-rp-lead');
     [].forEach.call(box.querySelectorAll('ul'), function (u) { if (!u.className) u.className = 'cx-rp-list'; });
