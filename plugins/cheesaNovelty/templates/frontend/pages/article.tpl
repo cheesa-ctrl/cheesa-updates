@@ -103,8 +103,10 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 .cfa .cfa-tabs button[aria-selected=true]{color:var(--navy);border-bottom-color:var(--accent)}
 
 /* ---------- tata letak 3 kolom (menyesuaikan lebar kolom tema) ---------- */
-.cfa-grid{display:grid;grid-template-columns:205px minmax(0,1fr) 265px;gap:22px;align-items:start;margin-top:18px}
-.cfa-toc{position:sticky;top:90px;max-height:calc(100vh - 110px);overflow-y:auto;font-size:13.5px;padding:14px 12px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.cfa-grid{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:22px;align-items:start;margin-top:18px}
+/* daftar isi = laci dari kiri, dibuka tombol biru "☰ Contents" di pojok (semua ukuran layar) */
+.cfa-toc{position:fixed;top:0;left:0;bottom:0;z-index:99990;width:300px;max-width:86vw;overflow-y:auto;font-size:13.5px;padding:22px 14px;background:#fff;border:0;border-radius:0 14px 14px 0;box-shadow:6px 0 24px rgba(0,0,0,.18);transform:translateX(-105%);transition:transform .22s ease}
+.cfa.toc-open .cfa-toc{transform:none}
 .cfa-toc h2,.cfa-card h3{margin:0 0 10px!important;padding:0!important;border:0!important;font-size:11px!important;font-weight:800;line-height:1!important;letter-spacing:.08em;text-transform:uppercase;color:var(--navy)!important}
 .cfa-toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
 .cfa-toc li{margin:0}
@@ -112,7 +114,7 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 .cfa-toc a:hover{color:var(--navy)}
 .cfa-toc a.on{border-left-color:var(--accent);color:var(--navy);font-weight:700;background:linear-gradient(90deg,rgba(237,153,31,.1),transparent)}
 .cfa-toc .l3 a{padding-left:20px;font-size:12.5px}.cfa-toc .l4 a{padding-left:30px;font-size:12px;color:var(--muted)}
-.cfa-tocbtn{display:none}
+.cfa-tocbtn{display:inline-flex;align-items:center;gap:6px;position:fixed;left:14px;bottom:70px;z-index:99980;padding:10px 16px;border:0;border-radius:999px;background:var(--navy);color:#fff;font:inherit;font-size:13.5px;font-weight:700;box-shadow:0 10px 24px -8px rgba(3,2,113,.6);cursor:pointer}
 .cfa-toci{display:none;margin:0 0 22px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:#fff}
 .cfa-toci summary{cursor:pointer;padding:11px 14px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);list-style:none}
 .cfa-toci summary::-webkit-details-marker{display:none}
@@ -259,10 +261,7 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 /* ---------- kolom tema sempit / layar sedang: daftar isi jadi laci ---------- */
 @container (max-width:1000px){
 	.cfa-grid{grid-template-columns:minmax(0,1fr) 250px}
-	.cfa-toc{position:fixed;top:0;left:0;bottom:0;z-index:99990;width:290px;max-height:none;border-radius:0 14px 14px 0;box-shadow:6px 0 24px rgba(0,0,0,.18);transform:translateX(-105%);transition:transform .22s ease;padding:22px 14px}
-	.cfa.toc-open .cfa-toc{transform:none}
 	.cfa-toci{display:block}
-	.cfa-tocbtn{display:inline-flex;align-items:center;gap:6px;position:fixed;left:14px;bottom:70px;z-index:99980;padding:10px 16px;border:0;border-radius:999px;background:var(--navy);color:#fff;font:inherit;font-size:13.5px;font-weight:700;box-shadow:0 10px 24px -8px rgba(3,2,113,.6);cursor:pointer}
 }
 @container (max-width:760px){
 	.cfa-hero{padding:20px 18px 0;border-radius:14px}
