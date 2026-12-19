@@ -30,7 +30,8 @@
 .cfa [hidden]{display:none!important}
 .cfa a{color:var(--navy2)}
 /* jurnal: halaman artikel memakai lebar penuh (tanpa blok sidebar jurnal) */
-.pkp_structure_content:has(.cfa) .pkp_structure_sidebar{display:none}
+body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) .ch-sb-right{display:none!important}
+.cfa{position:relative;z-index:31}
 .pkp_structure_content:has(.cfa) .pkp_structure_main{width:100%!important;max-width:none!important;float:none!important;padding-left:0;padding-right:0}
 .pkp_structure_content:has(.cfa) .pkp_structure_main::before,.pkp_structure_content:has(.cfa) .pkp_structure_main::after{display:none}
 
@@ -54,7 +55,8 @@
 .cfa-top{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
 .cfa-badges{display:flex;flex-wrap:wrap;gap:6px;margin:0;flex:1}
 .cfa-cm{flex:none;align-self:flex-start;display:flex;align-items:center;justify-content:center;min-height:32px;padding:4px 10px;background:#fff;border-radius:9px;box-shadow:0 6px 16px -8px rgba(0,0,0,.45)}
-.cfa-cm img{max-height:26px;width:auto}
+.cfa .cfa-cm img{max-width:none!important;width:auto!important;height:28px!important;max-height:none;display:block}
+.cfa .cfa-cm a{min-width:0}
 .cfa-cm a{display:inline-flex;align-items:center}
 .cfa-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;line-height:1.6;
 	background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28)}
@@ -122,7 +124,19 @@
 .cfa-met{padding:10px;border-radius:10px;background:var(--soft);text-align:center}
 .cfa-met b{display:block;font-size:22px;font-weight:800;line-height:1.1;color:var(--navy)}
 .cfa-met span{font-size:12px;color:var(--muted)}
-.cfa-dim{display:block;margin-top:8px;font-size:12.5px;text-align:center}
+.cfa-dimb{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft);text-decoration:none!important;color:var(--ink)!important;transition:background .15s}
+.cfa-dimb:hover{background:#eef0fa}
+.cfa-ring{position:relative;flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+	background:conic-gradient(#4f6bed 0 25%,#ed991f 0 45%,#2bb673 0 65%,#e0457b 0 80%,#7c5cd6 0 100%);transition:filter .2s}
+.cfa-ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+.cfa-ring b{position:relative;font-size:15px;font-weight:800;color:var(--navy)}
+.cfa-ring.zero{filter:grayscale(1);opacity:.55}
+.cfa-dimt{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.cfa-dimt b{font-size:14px;color:var(--navy)}
+.cfa-dimt small{font-size:11.5px;color:var(--muted)}
+.cfa-dimb.big{margin:14px 0 10px;padding:14px 16px}
+.cfa-dimb.big .cfa-ring{width:64px;height:64px}.cfa-dimb.big .cfa-ring::before{inset:7px}.cfa-dimb.big .cfa-ring b{font-size:20px}
+.cfa-dimb.big .cfa-dimt b{font-size:16px}
 .cfa-chips{display:flex;flex-wrap:wrap;gap:6px}
 .cfa-chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;color:#3a4060}
 .cfa-lic img{display:block;margin:0 auto 6px}
@@ -329,8 +343,13 @@
 					<div class="cfa-met"><b>{$ftM.views|escape}</b><span>Article views</span></div>
 					<div class="cfa-met"><b>{$ftM.downloads|escape}</b><span>PDF downloads</span></div>
 				</div>
-				<p style="font-size:13px;color:#5d6480">Counts follow the journal's COUNTER statistics.</p>
-				{if $ftM.doi}<p style="font-size:13.5px">Citations: <a href="https://badge.dimensions.ai/details/doi/{$ftM.doi|escape}" target="_blank" rel="noopener">Dimensions</a> · <a href="https://scholar.google.com/scholar?q={$ftM.doi|escape:'url'}" target="_blank" rel="noopener">Google Scholar</a></p>{/if}
+				{if $ftM.doi}
+				<a class="cfa-dimb big" href="https://badge.dimensions.ai/details/doi/{$ftM.doi|escape}" target="_blank" rel="noopener">
+					<span class="cfa-ring" data-dim="ring"><b data-dim="n">–</b></span>
+					<span class="cfa-dimt"><b><span data-dim="n">–</span> <span data-dim="lab">Citations</span></b><small data-dim="sub">Dimensions</small></span>
+				</a>
+				{/if}
+				<p style="font-size:13px;color:#5d6480">Views and downloads follow the journal's COUNTER statistics. Citation counts are provided by Dimensions{if $ftM.doi} · <a href="https://scholar.google.com/scholar?q={$ftM.doi|escape:'url'}" target="_blank" rel="noopener">Google Scholar</a>{/if}.</p>
 			</div>
 			{/if}
 		</div>
@@ -348,7 +367,10 @@
 				<div class="cfa-card"><h3>Metrics</h3><div class="cfa-mets">
 					<div class="cfa-met"><b>{$ftM.views|escape}</b><span>Views</span></div>
 					<div class="cfa-met"><b>{$ftM.downloads|escape}</b><span>Downloads</span></div>
-				</div>{if $ftM.doi}<a class="cfa-dim" href="https://badge.dimensions.ai/details/doi/{$ftM.doi|escape}" target="_blank" rel="noopener">Citations on Dimensions ↗</a>{/if}</div>
+				</div>{if $ftM.doi}<a class="cfa-dimb" href="https://badge.dimensions.ai/details/doi/{$ftM.doi|escape}" target="_blank" rel="noopener" title="Citations on Dimensions">
+					<span class="cfa-ring" data-dim="ring"><b data-dim="n">–</b></span>
+					<span class="cfa-dimt"><b><span data-dim="n">–</span> <span data-dim="lab">Citations</span></b><small data-dim="sub">Dimensions</small></span>
+				</a>{/if}</div>
 			{/if}
 			{if $ftM.keywords}
 				<div class="cfa-card hide-sm"><h3>Keywords</h3><div class="cfa-chips">{foreach from=$ftM.keywords item=k}<span class="cfa-chip">{$k|escape}</span>{/foreach}</div></div>
@@ -404,9 +426,10 @@
 
 	/* kolom tema: lebar penuh, blok sidebar jurnal disembunyikan */
 	function widen(){var el=R;while(el.parentElement&&el.parentElement!==D.body){var p=el.parentElement;
-		var sib=[].filter.call(p.children,function(s){return s!==el&&s.nodeType===1&&(s.tagName==='ASIDE'||/sidebar/i.test(s.className||'')||/sidebar/i.test(s.id||'')||s.getAttribute('role')==='complementary');});
+		var sib=[].filter.call(p.children,function(s){return s!==el&&s.nodeType===1&&!s.contains(R)&&(s.tagName==='ASIDE'||/sidebar/i.test(s.className||'')||/sidebar/i.test(s.id||'')||s.getAttribute('role')==='complementary');});
 		if(sib.length){sib.forEach(function(s){s.style.display='none';});el.style.setProperty('width','100%','important');el.style.setProperty('max-width','none','important');el.style.setProperty('flex','1 1 100%','important');el.style.setProperty('float','none','important');el.style.setProperty('grid-column','1 / -1','important');break;}
 		el=p;}}
+	[].forEach.call(D.querySelectorAll('.pkp_structure_sidebar,.ch-sb-left,.ch-sb-right'),function(x){if(!x.contains(R))x.style.setProperty('display','none','important');});
 	if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',widen);else widen();
 	window.addEventListener('load',widen);
 
@@ -509,6 +532,23 @@
 
 	/* ukuran huruf mengikuti pilihan pembaca sebelumnya */
 	try{var fs=parseFloat(localStorage.getItem('cftFs'));if(fs)content.style.setProperty('--ftfs',fs+'em');}catch(e){}
+
+	/* sitasi Dimensions: jumlah dari metrics-api.dimensions.ai (DOI belum terindeks = 0) */
+	(function(){if(!M.doi||!R.querySelector('[data-dim]'))return;
+		function fill(n,recent,fcr){
+			$$('[data-dim="n"]').forEach(function(e){e.textContent=n;});
+			$$('[data-dim="lab"]').forEach(function(e){e.textContent=n===1?'Citation':'Citations';});
+			$$('[data-dim="ring"]').forEach(function(e){e.classList.toggle('zero',!n);});
+			var sub=[];if(recent)sub.push(recent+' in last 2 years');if(fcr)sub.push('FCR '+fcr);sub.push('Dimensions');
+			$$('[data-dim="sub"]').forEach(function(e){e.textContent=sub.join(' · ');});
+		}
+		var key='cfaDim:'+M.doi,c=null;try{c=JSON.parse(sessionStorage.getItem(key));}catch(e){}
+		if(c){fill(c.n,c.r,c.f);return;}
+		fetch('https://metrics-api.dimensions.ai/doi/'+encodeURIComponent(M.doi).replace(/%2F/g,'/'))
+			.then(function(r){return r.ok?r.json():{times_cited:0};})
+			.then(function(j){var v={n:+j.times_cited||0,r:+j.recent_citations||0,f:j.field_citation_ratio||0};fill(v.n,v.r,v.f);try{sessionStorage.setItem(key,JSON.stringify(v));}catch(e){}})
+			.catch(function(){fill(0,0,0);});
+	})();
 
 	/* sitasi & bagikan */
 	var url=M.url||location.href.split('#')[0];
