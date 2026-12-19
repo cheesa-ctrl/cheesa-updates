@@ -11,6 +11,22 @@
 .cfa{--navy:#030271;--navy2:#1b1a8c;--accent:#ed991f;--line:#e4e7f1;--muted:#5d6480;--ink:#1d2140;--soft:#f6f7fc;
 	container-type:inline-size;color:var(--ink);font-size:16px;line-height:1.7;margin:0 0 30px}
 .cfa *{box-sizing:border-box}
+/* netralkan gaya tema di dalam halaman ini */
+.cfa h1,.cfa h2,.cfa h3,.cfa h4,.cfa h5{font-family:inherit;text-transform:none;letter-spacing:normal;text-shadow:none;background:none}
+.cfa h1::after,.cfa h2::after,.cfa h3::after{display:none}
+.cfa h1{border:0!important;padding:0!important;text-decoration:none}
+.cfa h2,.cfa h3,.cfa h4,.cfa h5{text-align:left!important}
+.cfa ul,.cfa ol{margin:0;padding:0}
+.cfa li{list-style:none;margin:0;padding:0}
+.cfa li::before{content:none}
+.cfa .ftcontent ol.cft-ref-list>li{list-style:none}
+.cfa .ftcontent ul:not([class]),.cfa .ftcontent ol:not([class]){padding-left:1.4em}
+.cfa .ftcontent ul:not([class])>li{list-style:disc}.cfa .ftcontent ol:not([class])>li{list-style:decimal}
+.cfa button{margin:0;min-height:0;min-width:0;box-shadow:none;text-transform:none;letter-spacing:normal;font-family:inherit;line-height:1.3;width:auto;height:auto}
+.cfa img{max-width:100%;height:auto}
+.cfa figure{margin-left:0;margin-right:0}
+.cfa table{margin:0}
+.cfa p{margin-top:0}
 .cfa [hidden]{display:none!important}
 .cfa a{color:var(--navy2)}
 /* jurnal: halaman artikel memakai lebar penuh (tanpa blok sidebar jurnal) */
@@ -54,9 +70,9 @@
 
 /* ---------- tab ---------- */
 .cfa-tabs{display:flex;gap:2px;margin:14px 0 0;padding:0 6px;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
-.cfa-tabs button{padding:12px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
-.cfa-tabs button:hover{color:var(--navy)}
-.cfa-tabs button[aria-selected=true]{color:var(--navy);border-bottom-color:var(--accent)}
+.cfa .cfa-tabs button{padding:12px 16px;border:0;border-radius:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cfa .cfa-tabs button:hover{color:var(--navy);background:none}
+.cfa .cfa-tabs button[aria-selected=true]{color:var(--navy);border-bottom-color:var(--accent)}
 
 /* ---------- tata letak 3 kolom (menyesuaikan lebar kolom tema) ---------- */
 .cfa-grid{display:grid;grid-template-columns:205px minmax(0,1fr) 265px;gap:22px;align-items:start;margin-top:18px}
@@ -73,21 +89,23 @@
 .cfa-side{position:sticky;top:90px;display:flex;flex-direction:column;gap:12px}
 .cfa-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
 .cfa-card.crossmark{text-align:center}
-.cfa-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--navy)!important;font:inherit;font-size:14px;font-weight:700;text-decoration:none!important;cursor:pointer;line-height:1.3}
-.cfa-btn:hover{border-color:var(--navy)}
-.cfa-btn.pri{background:var(--navy);border-color:var(--navy);color:#fff!important;box-shadow:0 8px 18px -10px rgba(3,2,113,.7)}
-.cfa-btn.pri:hover{background:var(--navy2)}
+.cfa .cfa-btn,.cfa-dlg .cfa-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--navy)!important;font:inherit;font-size:14px;font-weight:700;text-decoration:none!important;cursor:pointer;line-height:1.3}
+.cfa .cfa-btn:hover{border-color:var(--navy);background:#fff}
+.cfa .cfa-btn.pri{background:var(--navy);border-color:var(--navy);color:#fff!important;box-shadow:0 8px 18px -10px rgba(3,2,113,.7)}
+.cfa .cfa-btn.pri:hover{background:var(--navy2)}
 .cfa-btn svg{width:17px;height:17px;flex:none}
 .cfa-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.cfa-acts .cfa-btn{flex-direction:column;gap:3px;padding:9px 4px;font-size:12px}
+.cfa .cfa-acts .cfa-btn{flex-direction:column;gap:3px;padding:9px 4px;font-size:12px}
 .cfa-mets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cfa-met{padding:10px;border-radius:10px;background:var(--soft);text-align:center}
 .cfa-met b{display:block;font-size:22px;font-weight:800;line-height:1.1;color:var(--navy)}
 .cfa-met span{font-size:12px;color:var(--muted)}
 .cfa-dim{display:block;margin-top:8px;font-size:12.5px;text-align:center}
 .cfa-chips{display:flex;flex-wrap:wrap;gap:6px}
-.cfa-chip{padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;color:#3a4060}
+.cfa-chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;color:#3a4060}
 .cfa-lic img{display:block;margin:0 auto 6px}
+.cfa-more{margin-top:28px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}
+.cfa-more summary{cursor:pointer;font-weight:700;color:var(--navy)}
 .cfa-lic p{margin:0;font-size:12.5px;line-height:1.5;color:#3a4060;text-align:center}
 
 /* ---------- isi ---------- */
@@ -145,7 +163,7 @@
 .cfa-dlg-box h2{margin:0 0 12px!important;font-size:18px!important;color:var(--navy)!important}
 .cfa-cite{padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:14px;line-height:1.55}
 .cfa-dlg-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.cfa-dlg-row .cfa-btn{width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px}
+.cfa .cfa-dlg-row .cfa-btn{width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px}
 .cfa-share{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cfa-toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:100001;padding:9px 16px;border-radius:999px;background:#030271;color:#fff;font-size:13px;font-weight:600}
 
@@ -177,7 +195,7 @@
 </style>
 {/literal}
 
-<div class="page cfa" id="cfa">
+<div class="cfa" id="cfa">
 	<header class="cfa-hero">
 		<div class="cfa-badges">
 			<span class="cfa-badge oa">🔓 Open Access</span>
@@ -242,7 +260,8 @@
 				</div>
 				<div class="ftcontent cft"{if $ftHasTex} data-cft-tex="1"{/if}>{$ftContent nofilter}</div>
 				{capture assign=cfaMainHooks}{call_hook name="Templates::Article::Main"}{/capture}
-				{if $cfaMainHooks|trim}<div class="cfa-plugins">{$cfaMainHooks nofilter}</div>{/if}
+				{capture assign=cfaDetailHooks}{call_hook name="Templates::Article::Details"}{/capture}
+				<details class="cfa-more" id="cfaMore" hidden><summary>More information</summary><div id="cfaHooks">{$cfaMainHooks nofilter}{$cfaDetailHooks nofilter}</div></details>
 			</div>
 
 			{if $ftM.authors}
@@ -285,8 +304,7 @@
 				<button class="cfa-btn" type="button" data-act="cite"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 7h5v5H8.5c0 2 1 3 2.5 3.4V18c-3.2-.4-5-2.7-5-6zm7 0h5v5h-2.5c0 2 1 3 2.5 3.4V18c-3.2-.4-5-2.7-5-6z"/></svg>Cite</button>
 				<button class="cfa-btn" type="button" data-act="share"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>Share</button>
 			</div>
-			{capture assign=cfaDetailHooks}{call_hook name="Templates::Article::Details"}{/capture}
-			{if $cfaDetailHooks|trim}<div class="cfa-card crossmark">{$cfaDetailHooks nofilter}</div>{/if}
+			<div class="cfa-card crossmark" id="cfaCrossmark" hidden></div>
 			{if $ftM.views !== null}
 				<div class="cfa-card"><h3>Metrics</h3><div class="cfa-mets">
 					<div class="cfa-met"><b>{$ftM.views|escape}</b><span>Views</span></div>
@@ -344,6 +362,22 @@
 	function save(name,type,text){var b=new Blob([text],{type:type});var a=D.createElement('a');a.href=URL.createObjectURL(b);a.download=name;D.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
 	function topOffset(){var h=0;[].forEach.call(D.querySelectorAll('header,.pkp_structure_head,.pkp_navigation_primary_row'),function(e){var s=getComputedStyle(e);if((s.position==='fixed'||s.position==='sticky')&&e.getBoundingClientRect().top<=0)h=Math.max(h,e.offsetHeight);});return h+14;}
 	function goTo(el){if(!el)return;window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-topOffset(),behavior:'smooth'});el.classList.remove('cft-flash');void el.offsetWidth;el.classList.add('cft-flash');}
+
+	/* kolom tema: lebar penuh, blok sidebar jurnal disembunyikan */
+	function widen(){var el=R;while(el.parentElement&&el.parentElement!==D.body){var p=el.parentElement;
+		var sib=[].filter.call(p.children,function(s){return s!==el&&s.nodeType===1&&(s.tagName==='ASIDE'||/sidebar/i.test(s.className||'')||/sidebar/i.test(s.id||'')||s.getAttribute('role')==='complementary');});
+		if(sib.length){sib.forEach(function(s){s.style.display='none';});el.style.setProperty('width','100%','important');el.style.setProperty('max-width','none','important');el.style.setProperty('flex','1 1 100%','important');el.style.setProperty('float','none','important');el.style.setProperty('grid-column','1 / -1','important');break;}
+		el=p;}}
+	if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',widen);else widen();
+	window.addEventListener('load',widen);
+
+	/* keluaran plugin lain: logo Crossmark ke kolom kanan, sisanya ke "More information" */
+	(function(){var h=$('#cfaHooks'),cm=$('#cfaCrossmark'),more=$('#cfaMore');if(!h)return;
+		var q='a[href*="crossmark"],img[src*="crossmark"],[data-target*="crossmark"],[class*="crossmark"],[id*="crossmark"]';
+		[].slice.call(h.children).forEach(function(c){if(c.matches(q)||c.querySelector(q)){cm.appendChild(c);}});
+		if(!cm.children.length){[].slice.call(h.querySelectorAll(q)).forEach(function(n){var t=n.closest('a')||n;if(h.contains(t))cm.appendChild(t);});}
+		cm.hidden=!cm.children.length;
+		more.hidden=!h.textContent.replace(/\s+/g,'').length&&!h.querySelector('img,iframe');})();
 
 	/* tab */
 	function showTab(name){

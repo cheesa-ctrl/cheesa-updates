@@ -24,7 +24,8 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$success = parent::register($category, $path, $mainContextId);
 		if ($success && $this->getEnabled($mainContextId) && !CheesaLicense::checkRequest(__DIR__)) {
 			HookRegistry::register('ArticleHandler::view', [$this, 'onArticleView']);
-			HookRegistry::register('TemplateResource::getFilename', [$this, 'onTemplateFile']);
+			// paling akhir: plugin statistik (views) sudah mencatat 'frontend/pages/article.tpl' sebelum template diganti
+			HookRegistry::register('TemplateManager::display', [$this, 'onDisplay'], defined('HOOK_SEQUENCE_LAST') ? HOOK_SEQUENCE_LAST : 768);
 			HookRegistry::register('Templates::Article::Main', [$this, 'onArticleMain']);
 			HookRegistry::register('ArticleHandler::view::galley', [$this, 'onGalleyView']);
 			HookRegistry::register('LoadHandler', [$this, 'loadPageHandler']);
@@ -182,6 +183,11 @@ class CheesaFullTextPlugin extends GenericPlugin {
 	 * Bila metadata tidak terbaca atau artikel tidak terbuka, kembali ke cara lama (bagian Full Text di halaman tema).
 	 */
 	public function onArticleView($hookName, $args) {
+		try { return $this->prepareArticle($args); }
+		catch (\Throwable $e) { $this->cfaOverride = false; error_log('cheesaFullText article: ' . $e->getMessage()); return false; }
+	}
+
+	private function prepareArticle($args) {
 		$request = $args[0];
 		$article = $args[2] ?? null;
 		$publication = $args[3] ?? null;
@@ -208,18 +214,36 @@ class CheesaFullTextPlugin extends GenericPlugin {
 			'ftHasTex' => !empty($r['hasTex']),
 			'ftRefs' => (int) ($r['refs'] ?? 0),
 		]);
-		// hasil kompilasi Smarty dipisah dari article.tpl milik tema
-		$tm->compile_id = ($tm->compile_id ? $tm->compile_id . '-' : '') . 'cheesaft';
 		$this->cfaOverride = true;
 		return false;
 	}
 
-	/** frontend/pages/article.tpl -> templates/article.tpl (hanya untuk artikel di atas) */
-	public function onTemplateFile($hookName, $args) {
-		if (!$this->cfaOverride) return false;
-		$filePath =& $args[0];
-		if (($args[1] ?? '') === 'frontend/pages/article.tpl') $filePath = __DIR__ . '/templates/article.tpl';
+	/**
+	 * Ganti template halaman artikel dengan templates/article.tpl (hanya untuk artikel bertext lengkap aktif).
+	 * Nama template diganti (bukan isi berkasnya), sehingga OJS memberi kode kompilasi tersendiri dan
+	 * article.tpl milik tema untuk artikel lain tidak pernah tertukar.
+	 */
+	public function onDisplay($hookName, $args) {
+		$template =& $args[1];
+		if ($template !== 'frontend/pages/article.tpl') return false;
+		$this->clearOldCompiled($args[0]);
+		if ($this->cfaOverride) $template = $this->getTemplateResource('article.tpl');
 		return false;
+	}
+
+	/**
+	 * Versi 1.5.0.0 mengganti berkas article.tpl secara langsung sehingga hasil kompilasinya bisa tertukar
+	 * dengan article.tpl tema (artikel tanpa XML jadi error). Bersihkan cache template sekali saja.
+	 */
+	private function clearOldCompiled($tm) {
+		try {
+			$ctx = Application::get()->getRequest()->getContext();
+			$cid = $ctx ? (int) $ctx->getId() : 0;
+			if ($this->getSetting($cid, 'tplCacheFix') === '1.5.1') return;
+			if (method_exists($tm, 'clearTemplateCache')) $tm->clearTemplateCache();
+			elseif (method_exists($tm, 'clearCompiledTemplate')) $tm->clearCompiledTemplate();
+			$this->updateSetting($cid, 'tplCacheFix', '1.5.1');
+		} catch (\Throwable $e) { error_log('cheesaFullText cache: ' . $e->getMessage()); }
 	}
 
 	/** Isi bagian "Full Text" di kolom utama halaman artikel. */
