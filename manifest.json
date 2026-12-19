@@ -57,10 +57,10 @@
         "cheesaFullText": {
             "category": "generic",
             "label": "Cheesa Full Text",
-            "version": "1.5.5.0",
-            "file": "cheesaFullText-1.5.5.0.tar.gz",
-            "sha256": "098f77928a4bd161a9bef1fc627c390d41c77f48750458ebc560613d3602df10",
-            "size": 71759,
+            "version": "1.5.6.0",
+            "file": "cheesaFullText-1.5.6.0.tar.gz",
+            "sha256": "dd07223534b0d7a857c1111cd1cf609330bc101eb2dae531e7aa4eadd6e3229d",
+            "size": 71683,
             "released": "2026-12-19"
         },
         "cheesaGuard": {
@@ -172,5 +172,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-12-19T06:43:28+00:00"
+    "generated": "2026-12-19T06:49:51+00:00"
 }

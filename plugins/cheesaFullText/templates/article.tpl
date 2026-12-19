@@ -54,9 +54,10 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 .cfa-hero>*{position:relative;z-index:1}
 .cfa-top{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
 .cfa-badges{display:flex;flex-wrap:wrap;gap:6px;margin:0;flex:1}
-.cfa-cm{flex:none;align-self:flex-start;display:flex;align-items:center;justify-content:center;min-height:32px;padding:4px 10px;background:#fff;border-radius:9px;box-shadow:0 6px 16px -8px rgba(0,0,0,.45)}
+.cfa-cm{flex:none;align-self:flex-start;display:flex;align-items:center;justify-content:center;padding:5px 7px;background:transparent;border:1.5px solid rgba(255,255,255,.55);border-radius:10px;backdrop-filter:blur(2px);transition:border-color .15s,background .15s}
+.cfa-cm:hover{border-color:var(--accent);background:rgba(255,255,255,.08)}
 .cfa .cfa-cm img{max-width:none!important;width:auto!important;height:28px!important;max-height:none;display:block}
-.cfa .cfa-cm a{min-width:0}
+.cfa .cfa-cm a{min-width:0;display:block;line-height:0}
 .cfa-cm a{display:inline-flex;align-items:center}
 .cfa-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;line-height:1.6;
 	background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28)}
