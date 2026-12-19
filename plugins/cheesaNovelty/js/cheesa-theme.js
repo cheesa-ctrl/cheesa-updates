@@ -1136,3 +1136,61 @@
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', run); else run();
 })();
+
+/* =====================================================================
+   1.11.8 — daftar isi untuk halaman kebijakan yang panjang (.cx-rp)
+   kotak Contents di awal + tombol biru "☰ Contents" di pojok -> laci "Jump to"
+   ===================================================================== */
+(function () {
+  var D = document;
+  function txt(n) { return (n.textContent || '').replace(/[\s\u00a0]+/g, ' ').trim(); }
+  function topOffset() { var h = 0; [].forEach.call(D.querySelectorAll('header,.pkp_structure_head,.pkp_navigation_primary_row'), function (e) { var s = getComputedStyle(e); if ((s.position === 'fixed' || s.position === 'sticky') && e.getBoundingClientRect().top <= 0) h = Math.max(h, e.offsetHeight); }); return h + 14; }
+  function goTo(el) { if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - topOffset(), behavior: 'smooth' }); }
+  function label(h) {
+    var no = h.querySelector('.cx-rp-no'), t = txt(h);
+    if (no) { var n = txt(no); t = t.replace(n, '').trim(); return n + '. ' + t; }
+    var m = h.getAttribute('data-mark'); return (m && !/^\d+$/.test(m) ? m + '. ' : '') + t;
+  }
+  function build() {
+    var box = D.querySelector('.pkp_structure_main .cx-rp');
+    if (!box || box.getAttribute('data-toc')) return;
+    var hs = [].filter.call(box.querySelectorAll('h2, h3.cx-rp-sub'), function (h) { return !h.closest('.cx-rp-card,.cx-rp-stat,.cx-rp-dec,.cx-rp-toc') && txt(h); });
+    if (hs.filter(function (h) { return h.tagName === 'H2'; }).length < 3) return;
+    box.setAttribute('data-toc', '1');
+    var items = hs.map(function (h, i) {
+      if (!h.id) h.id = 'cx-s' + (i + 1);
+      return '<li class="lv' + (h.tagName === 'H2' ? 2 : 3) + '"><a href="#' + h.id + '"></a></li>';
+    }).join('');
+    function list() { var ol = D.createElement('ol'); ol.innerHTML = items; [].forEach.call(ol.querySelectorAll('a'), function (a, i) { a.textContent = label(hs[i]); }); return ol; }
+
+    // kotak Contents di awal halaman
+    var inl = D.createElement('details'); inl.className = 'cx-rp-toc'; inl.open = true;
+    inl.innerHTML = '<summary>Contents</summary>'; inl.appendChild(list());
+    var first = hs[0], anchor = first.parentNode === box ? first : box.firstChild;
+    box.insertBefore(inl, anchor);
+
+    // tombol pojok + laci
+    var btn = D.createElement('button'); btn.type = 'button'; btn.className = 'cx-tocb'; btn.innerHTML = '☰ Contents';
+    var dr = D.createElement('nav'); dr.className = 'cx-tocd'; dr.setAttribute('aria-label', 'Contents');
+    dr.innerHTML = '<p>Jump to</p>'; dr.appendChild(list());
+    D.body.appendChild(dr); D.body.appendChild(btn);
+    btn.onclick = function (e) { e.stopPropagation(); D.body.classList.toggle('cx-toc-open'); };
+    D.addEventListener('click', function (e) { if (D.body.classList.contains('cx-toc-open') && !dr.contains(e.target)) D.body.classList.remove('cx-toc-open'); });
+    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') D.body.classList.remove('cx-toc-open'); });
+    [].forEach.call(D.querySelectorAll('.cx-rp-toc a, .cx-tocd a'), function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); D.body.classList.remove('cx-toc-open'); goTo(D.getElementById(a.getAttribute('href').slice(1))); });
+    });
+    var dl = [].slice.call(dr.querySelectorAll('a'));
+    function spy() {
+      var y = window.scrollY + topOffset() + 20, best = -1;
+      hs.forEach(function (h, i) { if (h.getBoundingClientRect().top + window.scrollY <= y) best = i; });
+      dl.forEach(function (a, i) { a.classList.toggle('on', i === best); });
+      var ir = inl.getBoundingClientRect(), br = box.getBoundingClientRect();
+      btn.classList.toggle('on', ir.bottom < 0 && br.bottom > window.innerHeight * 0.3);
+    }
+    window.addEventListener('scroll', function () { requestAnimationFrame(spy); }, { passive: true });
+    window.addEventListener('resize', spy); spy();
+  }
+  function later() { setTimeout(build, 0); }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', later); else later();
+})();
