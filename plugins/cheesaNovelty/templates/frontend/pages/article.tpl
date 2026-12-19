@@ -169,6 +169,13 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 .cfa-figrow img{display:block;width:100%;height:84px;object-fit:contain;background:var(--soft)}
 .cfa-figrow span{display:block;padding:4px 7px;font-size:11.5px;font-weight:700;color:var(--navy)}
 .cfa-abs p{margin:0 0 .8em}
+.cfa-dlg-cite{width:min(640px,100%)!important}
+.cfa-cstyles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}
+.cfa .cfa-cstyle{padding:8px 4px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2}
+.cfa .cfa-cstyle:hover{border-color:var(--navy);background:#fff}
+.cfa .cfa-cstyle.on{background:var(--navy);border-color:var(--navy);color:#fff}
+@container (max-width:760px){.cfa-cstyles{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.cfa-cstyles{grid-template-columns:repeat(3,1fr)}}
 .cfa-csl{margin:22px 0 0;padding:16px 18px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 8px 22px -18px rgba(3,2,113,.5)}
 .cfa-csl-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .cfa-csl-head .cfa-h{flex:1;margin-bottom:.5em!important}
@@ -356,36 +363,6 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 				{if $ftM.abstract}
 					<section class="cfa-abs" id="cfa-abstract"><h2 class="cfa-h">Abstract</h2>{$ftM.abstract nofilter}</section>
 				{/if}
-				{if $citation}
-				<section class="cfa-csl" id="cfa-howtocite" aria-labelledby="cfaCslH">
-					<div class="cfa-csl-head">
-						<h2 class="cfa-h" id="cfaCslH">How to Cite</h2>
-						<span class="cfa-csl-style" id="cfaCslStyle">{foreach from=$citationStyles item=cs}{if $cs.isPrimary}{$cs.title|escape}{/if}{/foreach}</span>
-					</div>
-					<div class="cfa-csl-out" id="citationOutput" role="region" aria-live="polite">{$citation nofilter}</div>
-					<div class="cfa-csl-bar">
-						<button type="button" class="cfa-csl-btn" data-act="copycsl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg>Copy citation</button>
-						<div class="cfa-dd">
-							<button type="button" class="cfa-csl-btn cfa-dd-btn" id="cfaDdBtn" aria-expanded="false" aria-controls="cfaDdList">More Citation Formats<svg class="cfa-chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg></button>
-							<div class="cfa-dd-list" id="cfaDdList" hidden>
-								<ul class="cfa-dd-styles">
-									{foreach from=$citationStyles item=cs}
-										<li><a href="{url page="citationstylelanguage" op="get" path=$cs.id params=$citationArgs}" data-cfa-csl="{$cs.title|escape}" data-json-href="{url page="citationstylelanguage" op="get" path=$cs.id params=$citationArgsJson}"{if $cs.isPrimary} class="on"{/if}>{$cs.title|escape}</a></li>
-									{/foreach}
-								</ul>
-								{if $citationDownloads}
-									<div class="cfa-dd-label">Download Citation</div>
-									<ul class="cfa-dd-dl">
-										{foreach from=$citationDownloads item=cd}
-											<li><a href="{url page="citationstylelanguage" op="download" path=$cd.id params=$citationArgs}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3zM5 19h14v2H5z"/></svg>{$cd.title|escape}</a></li>
-										{/foreach}
-									</ul>
-								{/if}
-							</div>
-						</div>
-					</div>
-				</section>
-				{/if}
 				<div class="cfa-info">
 					{if !$citation}<p><b>Citation:</b> {$ftM.citation|escape}</p>{/if}
 					{if $ftM.keywords}<p><b>Keywords:</b> {foreach from=$ftM.keywords item=k name=kw}{$k|escape}{if !$smarty.foreach.kw.last}; {/if}{/foreach}</p>{/if}
@@ -482,15 +459,31 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 		<button class="cfa-lb-nav p" type="button" id="cfaLbP" aria-label="Previous figure">‹</button><button class="cfa-lb-nav n" type="button" id="cfaLbN" aria-label="Next figure">›</button>
 	</div>
 
-	<div class="cfa-dlg" id="cfaCite" hidden role="dialog" aria-modal="true" aria-labelledby="cfaCiteH"><div class="cfa-dlg-box">
+	<div class="cfa-dlg" id="cfaCite" hidden role="dialog" aria-modal="true" aria-labelledby="cfaCiteH"><div class="cfa-dlg-box cfa-dlg-cite">
 		<h2 id="cfaCiteH">Cite this article</h2>
-		<div class="cfa-cite">{$ftM.citation|escape}</div>
-		<div class="cfa-dlg-row">
-			<button class="cfa-btn" type="button" data-act="copycite">Copy</button>
-			<button class="cfa-btn" type="button" data-act="ris">Download RIS</button>
-			<button class="cfa-btn" type="button" data-act="bib">Download BibTeX</button>
-			<button class="cfa-btn" type="button" data-close>Close</button>
-		</div>
+		{if $citation}
+			<div class="cfa-cstyles" role="group" aria-label="Citation format">
+				{foreach from=$citationStyles item=cs}
+					<button type="button" class="cfa-cstyle{if $cs.isPrimary} on{/if}" aria-pressed="{if $cs.isPrimary}true{else}false{/if}" data-cfa-csl="{$cs.title|escape}" data-href="{url page="citationstylelanguage" op="get" path=$cs.id params=$citationArgs}" data-json-href="{url page="citationstylelanguage" op="get" path=$cs.id params=$citationArgsJson}">{$cs.title|escape}</button>
+				{/foreach}
+			</div>
+			<div class="cfa-cite cfa-csl-out" id="citationOutput" role="region" aria-live="polite">{$citation nofilter}</div>
+			<div class="cfa-dlg-row">
+				<button class="cfa-btn" type="button" data-act="copycsl">Copy</button>
+				{foreach from=$citationDownloads item=cd}
+					<a class="cfa-btn" href="{url page="citationstylelanguage" op="download" path=$cd.id params=$citationArgs}">{if $cd.id == 'ris'}Download RIS{elseif $cd.id == 'bibtex'}Download BibTeX{else}{$cd.title|escape}{/if}</a>
+				{/foreach}
+				<button class="cfa-btn" type="button" data-close>Close</button>
+			</div>
+		{else}
+			<div class="cfa-cite">{$ftM.citation|escape}</div>
+			<div class="cfa-dlg-row">
+				<button class="cfa-btn" type="button" data-act="copycite">Copy</button>
+				<button class="cfa-btn" type="button" data-act="ris">Download RIS</button>
+				<button class="cfa-btn" type="button" data-act="bib">Download BibTeX</button>
+				<button class="cfa-btn" type="button" data-close>Close</button>
+			</div>
+		{/if}
 	</div></div>
 
 	<div class="cfa-dlg" id="cfaShare" hidden role="dialog" aria-modal="true" aria-labelledby="cfaShareH"><div class="cfa-dlg-box">
@@ -641,19 +634,14 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 			.catch(function(){fill(0,0,0);});
 	})();
 
-	/* How to Cite (plugin Citation Style Language): dropdown gaya sitasi + unduh RIS/BibTeX */
-	(function(){var box=$('#cfa-howtocite');if(!box)return;
-		var btn=$('#cfaDdBtn'),list=$('#cfaDdList'),out=$('#citationOutput'),lab=$('#cfaCslStyle');
-		function toggle(open){list.hidden=!open;btn.setAttribute('aria-expanded',open);}
-		btn.addEventListener('click',function(e){e.stopPropagation();toggle(list.hidden);});
-		D.addEventListener('click',function(e){if(!list.hidden&&!list.contains(e.target))toggle(false);});
-		D.addEventListener('keydown',function(e){if(e.key==='Escape'&&!list.hidden){toggle(false);btn.focus();}});
-		$$('[data-cfa-csl]',list).forEach(function(a){a.addEventListener('click',function(e){
-			e.preventDefault();toggle(false);out.classList.add('loading');
-			fetch(a.getAttribute('data-json-href'),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
-				if(!j||!j.content)throw 0;out.innerHTML=j.content;out.classList.remove('loading');
-				$$('[data-cfa-csl]',list).forEach(function(x){x.classList.toggle('on',x===a);});lab.textContent=a.getAttribute('data-cfa-csl');
-			}).catch(function(){location.href=a.href;});
+	/* Cite (plugin Citation Style Language): pilih gaya di popup, teks sitasi dimuat tanpa pindah halaman */
+	(function(){var out=$('#citationOutput'),btns=$$('.cfa-cstyle');if(!out||!btns.length)return;
+		btns.forEach(function(b){b.addEventListener('click',function(){
+			if(b.classList.contains('on'))return;out.classList.add('loading');
+			fetch(b.getAttribute('data-json-href'),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+				if(!j||!j.content)throw 0;out.innerHTML=j.content;
+				btns.forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});
+			}).catch(function(){location.href=b.getAttribute('data-href');}).then(function(){out.classList.remove('loading');});
 		});});
 	})();
 
@@ -676,7 +664,7 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 		var a=D.createElement('a');a.className='cfa-btn';a.target='_blank';a.rel='noopener';a.href=s[1];a.textContent=s[0];sg.appendChild(a);});
 	R.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var act=b.getAttribute('data-act');
 		if(act==='print')window.print();
-		else if(act==='cite'){var hb=$('#cfa-howtocite');if(hb){showTab('article');goTo(hb);var bb=$('#cfaDdBtn');if(bb)setTimeout(function(){bb.focus({preventScroll:true});},600);}else openDlg('#cfaCite');}
+		else if(act==='cite')openDlg('#cfaCite');
 		else if(act==='copycsl')copy(($('#citationOutput')||{}).innerText||'');
 		else if(act==='share'){if(navigator.share&&window.matchMedia('(max-width:760px)').matches){navigator.share({title:M.title||D.title,url:url}).catch(function(){});}else openDlg('#cfaShare');}
 		else if(act==='copycite')copy(M.citation||'');

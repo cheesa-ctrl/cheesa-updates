@@ -93,10 +93,10 @@
         "cheesaNovelty": {
             "category": "themes",
             "label": "CHEESA Theme",
-            "version": "1.11.1.0",
-            "file": "cheesaNovelty-1.11.1.0.tar.gz",
-            "sha256": "734d14b27e414cccde0086cfa8ec7e1162dcc6a13b9d42c58919126605e44ecf",
-            "size": 116142,
+            "version": "1.11.2.0",
+            "file": "cheesaNovelty-1.11.2.0.tar.gz",
+            "sha256": "7f150a23206e7ca062624d84853fa1c79c90c1d4c974a71d40a1b93669528e21",
+            "size": 115378,
             "released": "2026-12-19"
         },
         "cheesaRecap": {
@@ -172,5 +172,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-12-19T10:46:36+00:00"
+    "generated": "2026-12-19T11:03:24+00:00"
 }
