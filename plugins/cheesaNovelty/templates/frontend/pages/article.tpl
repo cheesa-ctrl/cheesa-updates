@@ -169,6 +169,28 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 .cfa-figrow img{display:block;width:100%;height:84px;object-fit:contain;background:var(--soft)}
 .cfa-figrow span{display:block;padding:4px 7px;font-size:11.5px;font-weight:700;color:var(--navy)}
 .cfa-abs p{margin:0 0 .8em}
+.cfa-csl{margin:22px 0 0;padding:16px 18px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 8px 22px -18px rgba(3,2,113,.5)}
+.cfa-csl-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cfa-csl-head .cfa-h{flex:1;margin-bottom:.5em!important}
+.cfa-csl-style{flex:none;padding:2px 10px;border-radius:999px;background:var(--navy);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.04em}
+.cfa-csl-out{padding:12px 14px;border-radius:9px;background:var(--soft);border-left:4px solid var(--accent);font-size:14px;line-height:1.6;word-break:break-word;transition:opacity .2s}
+.cfa-csl-out.loading{opacity:.45}
+.cfa-csl-out .csl-bib-body,.cfa-csl-out .csl-entry{margin:0;padding:0}
+.cfa-csl-out .csl-left-margin{display:inline;margin-right:.4em}.cfa-csl-out .csl-right-inline{display:inline}
+.cfa-csl-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cfa .cfa-csl-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:700;cursor:pointer;line-height:1.2}
+.cfa .cfa-csl-btn:hover{border-color:var(--navy);background:#fff}
+.cfa .cfa-csl-btn svg{width:15px;height:15px;flex:none}
+.cfa .cfa-dd-btn[aria-expanded=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.cfa-chev{transition:transform .2s}.cfa-dd-btn[aria-expanded=true] .cfa-chev{transform:rotate(180deg)}
+.cfa-dd{position:relative}
+.cfa-dd-list{position:absolute;z-index:50;top:calc(100% + 6px);left:0;width:min(300px,80vw);max-height:60vh;overflow:auto;padding:8px;background:#fff;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;box-shadow:0 18px 40px -14px rgba(3,2,113,.45)}
+.cfa-dd-styles{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.cfa-dd-list a{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:7px;color:#2b3152!important;text-decoration:none!important;font-size:13.5px;font-weight:600}
+.cfa-dd-list a:hover{background:var(--soft);color:var(--navy)!important}
+.cfa-dd-list a.on{background:var(--navy);color:#fff!important}
+.cfa-dd-list a svg{width:15px;height:15px;flex:none;color:var(--accent)}
+.cfa-dd-label{margin:8px 10px 4px;padding-top:8px;border-top:1px solid var(--line);font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .cfa-info{margin:20px 0 28px;padding:16px 18px;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;font-size:13.5px;line-height:1.6}
 .cfa-info p{margin:0 0 .45em}.cfa-info p:last-child{margin:0}
 .cfa .ftcontent{font-size:var(--ftfs,1em)}
@@ -334,8 +356,38 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 				{if $ftM.abstract}
 					<section class="cfa-abs" id="cfa-abstract"><h2 class="cfa-h">Abstract</h2>{$ftM.abstract nofilter}</section>
 				{/if}
+				{if $citation}
+				<section class="cfa-csl" id="cfa-howtocite" aria-labelledby="cfaCslH">
+					<div class="cfa-csl-head">
+						<h2 class="cfa-h" id="cfaCslH">How to Cite</h2>
+						<span class="cfa-csl-style" id="cfaCslStyle">{foreach from=$citationStyles item=cs}{if $cs.isPrimary}{$cs.title|escape}{/if}{/foreach}</span>
+					</div>
+					<div class="cfa-csl-out" id="citationOutput" role="region" aria-live="polite">{$citation nofilter}</div>
+					<div class="cfa-csl-bar">
+						<button type="button" class="cfa-csl-btn" data-act="copycsl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg>Copy citation</button>
+						<div class="cfa-dd">
+							<button type="button" class="cfa-csl-btn cfa-dd-btn" id="cfaDdBtn" aria-expanded="false" aria-controls="cfaDdList">More Citation Formats<svg class="cfa-chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg></button>
+							<div class="cfa-dd-list" id="cfaDdList" hidden>
+								<ul class="cfa-dd-styles">
+									{foreach from=$citationStyles item=cs}
+										<li><a href="{url page="citationstylelanguage" op="get" path=$cs.id params=$citationArgs}" data-cfa-csl="{$cs.title|escape}" data-json-href="{url page="citationstylelanguage" op="get" path=$cs.id params=$citationArgsJson}"{if $cs.isPrimary} class="on"{/if}>{$cs.title|escape}</a></li>
+									{/foreach}
+								</ul>
+								{if $citationDownloads}
+									<div class="cfa-dd-label">Download Citation</div>
+									<ul class="cfa-dd-dl">
+										{foreach from=$citationDownloads item=cd}
+											<li><a href="{url page="citationstylelanguage" op="download" path=$cd.id params=$citationArgs}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3zM5 19h14v2H5z"/></svg>{$cd.title|escape}</a></li>
+										{/foreach}
+									</ul>
+								{/if}
+							</div>
+						</div>
+					</div>
+				</section>
+				{/if}
 				<div class="cfa-info">
-					<p><b>Citation:</b> {$ftM.citation|escape}</p>
+					{if !$citation}<p><b>Citation:</b> {$ftM.citation|escape}</p>{/if}
 					{if $ftM.keywords}<p><b>Keywords:</b> {foreach from=$ftM.keywords item=k name=kw}{$k|escape}{if !$smarty.foreach.kw.last}; {/if}{/foreach}</p>{/if}
 					<p><b>Copyright:</b> © {$ftM.copyrightYear|escape} {if $ftM.copyrightHolder}{$ftM.copyrightHolder|escape}{else}The Authors{/if}.{if $ftM.licenseUrl} This is an open access article distributed under the terms of the <a href="{$ftM.licenseUrl|escape}" target="_blank" rel="noopener">{$ftM.licenseName|escape}</a> license.{/if}</p>
 				</div>
@@ -589,6 +641,22 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 			.catch(function(){fill(0,0,0);});
 	})();
 
+	/* How to Cite (plugin Citation Style Language): dropdown gaya sitasi + unduh RIS/BibTeX */
+	(function(){var box=$('#cfa-howtocite');if(!box)return;
+		var btn=$('#cfaDdBtn'),list=$('#cfaDdList'),out=$('#citationOutput'),lab=$('#cfaCslStyle');
+		function toggle(open){list.hidden=!open;btn.setAttribute('aria-expanded',open);}
+		btn.addEventListener('click',function(e){e.stopPropagation();toggle(list.hidden);});
+		D.addEventListener('click',function(e){if(!list.hidden&&!list.contains(e.target))toggle(false);});
+		D.addEventListener('keydown',function(e){if(e.key==='Escape'&&!list.hidden){toggle(false);btn.focus();}});
+		$$('[data-cfa-csl]',list).forEach(function(a){a.addEventListener('click',function(e){
+			e.preventDefault();toggle(false);out.classList.add('loading');
+			fetch(a.getAttribute('data-json-href'),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+				if(!j||!j.content)throw 0;out.innerHTML=j.content;out.classList.remove('loading');
+				$$('[data-cfa-csl]',list).forEach(function(x){x.classList.toggle('on',x===a);});lab.textContent=a.getAttribute('data-cfa-csl');
+			}).catch(function(){location.href=a.href;});
+		});});
+	})();
+
 	/* sitasi & bagikan */
 	var url=M.url||location.href.split('#')[0];
 	function ris(){var L=['TY  - JOUR','TI  - '+M.title];(M.authors||[]).forEach(function(a){L.push('AU  - '+a.family+(a.given&&a.given!==a.family?', '+a.given:''));});
@@ -608,7 +676,8 @@ body:has(.cfa) .pkp_structure_sidebar,body:has(.cfa) .ch-sb-left,body:has(.cfa) 
 		var a=D.createElement('a');a.className='cfa-btn';a.target='_blank';a.rel='noopener';a.href=s[1];a.textContent=s[0];sg.appendChild(a);});
 	R.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var act=b.getAttribute('data-act');
 		if(act==='print')window.print();
-		else if(act==='cite')openDlg('#cfaCite');
+		else if(act==='cite'){var hb=$('#cfa-howtocite');if(hb){showTab('article');goTo(hb);var bb=$('#cfaDdBtn');if(bb)setTimeout(function(){bb.focus({preventScroll:true});},600);}else openDlg('#cfaCite');}
+		else if(act==='copycsl')copy(($('#citationOutput')||{}).innerText||'');
 		else if(act==='share'){if(navigator.share&&window.matchMedia('(max-width:760px)').matches){navigator.share({title:M.title||D.title,url:url}).catch(function(){});}else openDlg('#cfaShare');}
 		else if(act==='copycite')copy(M.citation||'');
 		else if(act==='copylink')copy(url);
