@@ -1002,7 +1002,9 @@
    ===================================================================== */
 (function () {
   var POLICY_PAGES = ['focusscope', 'ethics', 'malpracticespolicy', 'openaccesspolicy', 'aipolicy', 'plagiarism',
-    'crossmark_cheesa', 'history', 'fees', 'copyrightnotice', 'indexing'];
+    'crossmark_cheesa', 'history', 'fees', 'copyrightnotice', 'indexing', 'authorguidelines'];
+  // halaman statis lain yang namanya menunjukkan pedoman/kebijakan ikut otomatis
+  var POLICY_RE = /guideline|policy|policies|ethic|process|instruction|template|procedure/i;
   var D = document;
 
   function slug() { var m = location.pathname.replace(/\/+$/, '').match(/\/([^\/]+)$/); return m ? m[1].toLowerCase() : ''; }
@@ -1092,12 +1094,13 @@
   function run() {
     var page = D.querySelector('.pkp_structure_main .page');
     if (!page || page.querySelector('.cx-rp') || page.getAttribute('data-cx-done')) return;
-    var on = POLICY_PAGES.indexOf(slug()) > -1 || page.querySelector('.cx-auto');
+    var on = POLICY_PAGES.indexOf(slug()) > -1 || page.querySelector('.cx-auto') || (POLICY_RE.test(slug()) && page.classList.contains('ch-static'));
     if (!on) return;
     page.setAttribute('data-cx-done', '1');
     var keep = page.querySelector(':scope > .ch-page-hero, :scope > h1, :scope > .page_title');
     var box = D.createElement('div'); box.className = 'cx-rp cx-rp-auto';
     [].slice.call(page.childNodes).forEach(function (n) {
+      if (n.nodeType === 1 && n.matches('.ch-page-toc')) { n.remove(); return; }   // daftar isi lama diganti daftar isi baru
       if (n === keep || (n.nodeType === 1 && (n.matches('.ch-page-hero, h1, .page_title, .cmp_breadcrumbs, script, style')))) return;
       box.appendChild(n);
     });
@@ -1118,6 +1121,25 @@
         h3.textContent = txt(h).replace(/^\d+\s*/, ''); h.parentNode.replaceChild(h3, h);
       });
     }
+    // semua judul bernomor: nomor yang kembali ke 1 = sub-bagian (selama urutannya naik); judul utama dinomori ulang bila urutan sumber loncat
+    var allH = [].slice.call(box.querySelectorAll('h2.cx-rp-h'));
+    function isAuto(h) { return !!h.querySelector('.cx-rp-no[data-auto]'); }
+    if (allH.length > 2 && !isAuto(allH[0])) {
+      var topN = 0, subN = -1, tops = [];
+      allH.forEach(function (h) {
+        var no = h.querySelector('.cx-rp-no'), auto = isAuto(h), k = auto ? 0 : (parseInt(no.textContent, 10) || 0);
+        if (subN >= 0) {
+          if (auto) { subN++; toSub(h, 0); return; }   // judul tanpa nomor dihitung sebagai nomor berikutnya
+          if (k > subN) { subN = k; toSub(h, k); return; }
+          subN = -1;
+        }
+        if (!auto && topN > 0 && k === 1) { subN = 1; toSub(h, k); return; }
+        if (!auto) topN = k; tops.push(no);
+      });
+      var bad = tops.some(function (no, i) { return no.hasAttribute('data-auto') || (parseInt(no.textContent, 10) || 0) !== i + 1; });
+      if (bad) tops.forEach(function (no, i) { no.removeAttribute('data-auto'); no.textContent = i + 1; });
+    }
+    function toSub(h, k) { var h3 = D.createElement('h3'); h3.className = 'cx-rp-sub'; if (k) h3.setAttribute('data-mark', String(k)); h3.textContent = txt(h).replace(/^\d+\s*/, ''); h.parentNode.replaceChild(h3, h); }
     // nomor otomatis untuk judul tanpa nomor
     var n = 0; [].forEach.call(box.querySelectorAll('h2.cx-rp-h .cx-rp-no'), function (s) { if (s.getAttribute('data-auto')) s.textContent = ++n; else n = parseInt(s.textContent, 10) || n; });
     // paragraf pertama -> kotak pembuka
@@ -1157,6 +1179,7 @@
     var hs = [].filter.call(box.querySelectorAll('h2, h3.cx-rp-sub'), function (h) { return !h.closest('.cx-rp-card,.cx-rp-stat,.cx-rp-dec,.cx-rp-toc') && txt(h); });
     if (hs.filter(function (h) { return h.tagName === 'H2'; }).length < 3) return;
     box.setAttribute('data-toc', '1');
+    var oldToc = D.querySelector('.ch-page-toc'); if (oldToc) oldToc.remove();   // daftar isi lama tema
     var items = hs.map(function (h, i) {
       if (!h.id) h.id = 'cx-s' + (i + 1);
       return '<li class="lv' + (h.tagName === 'H2' ? 2 : 3) + '"><a href="#' + h.id + '"></a></li>';
