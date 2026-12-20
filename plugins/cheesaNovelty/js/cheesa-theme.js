@@ -1277,18 +1277,22 @@
     var fb = el('div', 'cx-fb'); fb.id = 'cxFb';
     fb.innerHTML =
       '<div class="cx-fb-bar">' +
+        '<button type="button" class="cx-fb-tocb" hidden>☰ Contents</button>' +
         '<div class="cx-fb-nav"><button type="button" class="cx-fb-prev" aria-label="Previous page">◀</button>' +
           '<label class="cx-fb-pg"><input type="number" min="1" value="1" aria-label="Page"><span class="cx-fb-of">/ …</span></label>' +
           '<button type="button" class="cx-fb-next" aria-label="Next page">▶</button></div>' +
         '<div class="cx-fb-tools"><button type="button" class="cx-fb-zo" aria-label="Zoom out">−</button><span class="cx-fb-zv">100%</span><button type="button" class="cx-fb-zi" aria-label="Zoom in">+</button>' +
           '<button type="button" class="cx-fb-fs" aria-label="Full screen">⛶</button></div>' +
       '</div>' +
+      '<nav class="cx-fb-toc" aria-label="Contents"><p>Jump to</p><ol></ol></nav>' +
       '<div class="cx-fb-stage"><div class="cx-fb-zoom"><div class="cx-fb-book"></div></div><div class="cx-fb-load"><span></span>Loading pages…</div></div>';
     D.body.appendChild(fb);
     // pilihan mode di kepala halaman (biru) — selalu terlihat, baik di Flipbook maupun Normal
     var mt = el('div', 'cx-fb-mode', '<button type="button" data-m="flip" class="on">📖 Flipbook</button><button type="button" data-m="normal">Normal</button>');
     mt.setAttribute('role', 'group'); mt.setAttribute('aria-label', 'View mode');
     hv.insertBefore(mt, dl); hv.classList.add('cx-fb-hv');
+    function fitHeader() { mt.style.marginRight = (Math.ceil(dl.getBoundingClientRect().width) + 10) + 'px'; }
+    fitHeader();
     var stage = fb.querySelector('.cx-fb-stage'), zoomBox = fb.querySelector('.cx-fb-zoom'), bookHost = fb.querySelector('.cx-fb-book');
     var inp = fb.querySelector('.cx-fb-pg input'), ofEl = fb.querySelector('.cx-fb-of'), zv = fb.querySelector('.cx-fb-zv'), loadEl = fb.querySelector('.cx-fb-load');
 
@@ -1319,6 +1323,7 @@
         return W.pdfjsLib.getDocument({ url: pdfUrl }).promise;
       }).then(function (doc) {
         pdf = doc; n = doc.numPages; ofEl.textContent = '/ ' + n; inp.max = n;
+        setTimeout(makeToc, 600);
         return doc.getPage(1);
       }).then(function (p1) {
         var v = p1.getViewport({ scale: 1 }); ratio = v.height / v.width;
@@ -1329,7 +1334,7 @@
       });
     }
     function size() {
-      var sw = stage.clientWidth - 24, sh = stage.clientHeight - 24, two = false;   // satu halaman di semua ukuran layar
+      var sw = stage.clientWidth - 24 - 18, sh = stage.clientHeight - 24, two = false;   // 18 px cadangan scrollbar   // satu halaman di semua ukuran layar
       // awal: selebar area baca (maks 900 px) agar teks langsung terbaca; gulir ke bawah untuk sisa halaman
       var w = Math.min(sw, 900) * zoom; pw = Math.max(120, Math.floor(w)); ph = Math.floor(pw * ratio);
       bookHost.style.width = (two ? pw * 2 : pw) + 'px'; bookHost.style.height = ph + 'px';
@@ -1355,7 +1360,7 @@
     }
     function show() {
       var two = pf && pf.getOrientation && pf.getOrientation() === 'landscape';
-      inp.value = cur + 1;
+      inp.value = cur + 1; if (typeof markToc === 'function' && toc) markToc();
       ofEl.textContent = (two && cur > 0 && cur < n - 1 ? '– ' + (cur % 2 ? cur + 2 : cur + 1) + ' ' : '') + '/ ' + n;
       want(cur);
     }
@@ -1387,6 +1392,78 @@
     }
     function relayout() { if (!pf) return; build(cur); }
 
+    // ---------- daftar isi: bookmark PDF bila ada; bila tidak, judul bab dibaca dari teks PDF ----------
+    var toc = [], tocBtn = fb.querySelector('.cx-fb-tocb'), tocNav = fb.querySelector('.cx-fb-toc'), tocOl = tocNav.querySelector('ol');
+    var KEY = /^(abstra(ct|k)|introduction|pendahuluan|latar belakang|(research |experimental )?methods?( and materials?)?|materials? and methods?|metode( penelitian)?|metodologi|bahan dan metode|(results?|hasil)( (and|dan) (discussions?|pembahasan))?|discussions?|pembahasan|conclusions?( and suggestions?)?|kesimpulan( dan saran)?|penutup|acknowledge?ments?|ucapan terima ?kasih|references|daftar pustaka|bibliography)\b/i;
+    function pageOf(dest) {
+      return (typeof dest === 'string' ? pdf.getDestination(dest) : Promise.resolve(dest)).then(function (d) {
+        return d && d[0] != null ? (typeof d[0] === 'object' ? pdf.getPageIndex(d[0]) : d[0]) : null; });
+    }
+    function makeToc() {
+      if (stopped || !pdf) return;
+      pdf.getOutline().then(function (o) {
+        if (!o || !o.length) return scanText();
+        var items = []; o.forEach(function (it) { items.push([it, 2]); (it.items || []).forEach(function (c) { items.push([c, 3]); }); });
+        return Promise.all(items.map(function (x) { return pageOf(x[0].dest).catch(function () { return null; }); })).then(function (pg) {
+          toc = items.map(function (x, i) { return { t: x[0].title, p: pg[i], lv: x[1] }; }).filter(function (e) { return e.p != null; });
+          drawToc();
+        });
+      }).catch(scanText);
+    }
+    function scanText() {
+      var p = 1, top = 0, done = false;
+      (function next() {
+        if (stopped || done || p > n) { drawToc(); return; }
+        var pi = p++;
+        pdf.getPage(pi).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+          var lines = [], ln = null;
+          tc.items.forEach(function (it) {
+            var x = it.transform[4], y = it.transform[5];
+            if (!ln || Math.abs(y - ln.y) > 2 || x < ln.x2 - 5) { ln = { y: y, x2: x, t: '' }; lines.push(ln); }
+            ln.t += it.str; ln.x2 = x + (it.width || 0);
+          });
+          lines.forEach(function (l) {
+            if (done) return;
+            var t = l.t.replace(/\s+/g, ' ').trim(); if (!t || t.length > 80 || !/^[A-Z0-9IVX]/.test(t)) return;
+            var m = t.match(/^(\d+)\.(\d+)?\.?\s+([A-Z].*)$/), kw = KEY.test(t) && t.length <= 45 && !/[.,;:]$/.test(t);
+            if (t === t.toUpperCase() && /[A-Z]{3}/.test(t)) t = t.charAt(0) + t.slice(1).toLowerCase().replace(/^(\d+(\.\d+)*\.?\s+)([a-z])/, function (x, a, b, c) { return a + c.toUpperCase(); });   // HURUF BESAR -> Kalimat
+            if (m && !/[.;:]$/.test(m[3])) {
+              var a = +m[1];
+              if (!m[2] && a === top + 1) { top = a; toc.push({ t: t, p: pi - 1, lv: 2 }); }
+              else if (m[2] && a === top) toc.push({ t: t, p: pi - 1, lv: 3 });
+              else return;
+            } else if (kw && !m && !/^\d/.test(t)) toc.push({ t: t, p: pi - 1, lv: 2 });
+            else return;
+            if (/^(\d+\.?\s+)?(references|daftar pustaka|bibliography)$/i.test(t)) done = true;   // setelah daftar pustaka tidak dipindai lagi
+          });
+          drawToc(); setTimeout(next, 30);
+        }).catch(function () { setTimeout(next, 30); });
+      })();
+    }
+    function drawToc() {
+      // judul ganda (mis. "Abstract" berulang) cukup sekali
+      var seen = {}; toc = toc.filter(function (e) { var k = e.t.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+      // urut per halaman; Abstract/Abstrak selalu di depan pada halamannya
+      toc = toc.map(function (e, i) { e.o = i; return e; }).sort(function (a, b) {
+        var ab = /^abstra/i.test(a.t) ? 0 : 1, bb = /^abstra/i.test(b.t) ? 0 : 1;
+        return a.p - b.p || ab - bb || a.o - b.o; });
+      tocBtn.hidden = !toc.length;
+      tocOl.innerHTML = '';
+      toc.forEach(function (e, i) {
+        var li = el('li', 'lv' + e.lv), a = el('a'); a.href = '#'; a.setAttribute('data-i', i);
+        a.appendChild(el('span', 't')).textContent = e.t; a.appendChild(el('span', 'p')).textContent = e.p + 1;
+        a.onclick = function (ev) { ev.preventDefault(); fb.classList.remove('cx-fb-tocopen'); if (pf) { pf.turnToPage(e.p); cur = e.p; stage.scrollTop = 0; show(); } };
+        li.appendChild(a); tocOl.appendChild(li);
+      });
+      markToc();
+    }
+    function markToc() {
+      var best = -1; toc.forEach(function (e, i) { if (e.p <= cur) best = i; });
+      [].forEach.call(tocOl.querySelectorAll('a'), function (a) { a.classList.toggle('on', +a.getAttribute('data-i') === best); });
+    }
+    tocBtn.onclick = function (e) { e.stopPropagation(); fb.classList.toggle('cx-fb-tocopen'); };
+    fb.addEventListener('click', function (e) { if (fb.classList.contains('cx-fb-tocopen') && !tocNav.contains(e.target) && e.target !== tocBtn) fb.classList.remove('cx-fb-tocopen'); });
+
     // ---------- kontrol ----------
     fb.querySelector('.cx-fb-prev').onclick = function () { pf && pf.flipPrev(); };
     fb.querySelector('.cx-fb-next').onclick = function () { pf && pf.flipNext(); };
@@ -1411,7 +1488,7 @@
     [].forEach.call(hv.querySelectorAll('a.return, a.title'), function (a) { a.addEventListener('click', stop); });
     W.addEventListener('pagehide', stop);
     W.addEventListener('pageshow', function (e) { if (e.persisted && stopped) location.reload(); });   // kembali lewat tombol back: muat ulang bersih
-    var rt; W.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { place(); relayout(); }, 250); });
+    var rt; W.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { fitHeader(); place(); relayout(); }, 250); });
 
     setMode(store('cxPdfMode') === 'normal' ? 'normal' : 'flip');
     // plugin mengisi src iframe saat jQuery ready: jaga agar tetap kosong di mode flipbook
