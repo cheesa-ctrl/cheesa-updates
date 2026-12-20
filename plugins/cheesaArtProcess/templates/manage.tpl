@@ -51,7 +51,7 @@
 	<nav class="nav"><a href="{$apPublicUrl|escape}" target="_blank">Public page ↗</a><a href="{$apDashUrl|escape}">← Dashboard</a></nav>
 </header>
 <main class="wrap">
-	<div class="head"><div class="logo">C</div><div><h1>Article Process — Manager</h1><p>Enter the plagiarism (Turnitin) result — the pre-publish check — and mark payment. Plagiarism shows publicly once entered.</p></div></div>
+	<div class="head"><div class="logo">C</div><div><h1>Article Process — Manager</h1><p>Enter the plagiarism (Turnitin) result — the pre-publish check — and mark payment. Plagiarism shows publicly once entered.</p><p class="muted" style="font-size:12.5px;margin-top:6px">Report: paste a <b>Google Drive link</b> (upload the PDF to Drive → Share → General access: <i>Anyone with the link</i> · Viewer). Files are no longer uploaded to the server.</p></div></div>
 
 	{if $apFlash && $apFlash.ok}<div class="note ok">✓ {$apFlash.ok|escape}</div>{/if}
 	{if $apFlash && $apFlash.err}<div class="note err">! {$apFlash.err|escape}</div>{/if}
@@ -65,12 +65,12 @@
 
 	{* form per-baris didefinisikan di luar tabel; input di dalam baris menunjuk via atribut form= *}
 	{foreach from=$apRows item=r}
-		<form id="apf{$r.id}" method="post" action="{$apSaveUrl|escape}" enctype="multipart/form-data">{csrf}<input type="hidden" name="submissionId" value="{$r.id}"><input type="hidden" name="q" value="{$apQ|escape}"><input type="hidden" name="p" value="{$apPage}"></form>
+		<form id="apf{$r.id}" method="post" action="{$apSaveUrl|escape}" >{csrf}<input type="hidden" name="submissionId" value="{$r.id}"><input type="hidden" name="q" value="{$apQ|escape}"><input type="hidden" name="p" value="{$apPage}"></form>
 	{/foreach}
 
 	<div class="card">
 		<table>
-			<thead><tr><th class="id">ID</th><th>Title</th><th>Stage</th><th>Plagiarism (%)</th><th>Plagiarism report (file)</th><th>Payment</th><th></th></tr></thead>
+			<thead><tr><th class="id">ID</th><th>Title</th><th>Stage</th><th>Plagiarism (%)</th><th>Plagiarism report (Drive link)</th><th>Payment</th><th></th></tr></thead>
 			<tbody>
 			{foreach from=$apRows item=r}
 				<tr>
@@ -79,8 +79,8 @@
 					<td><span class="pill{if $r.published} ok{/if}">{$r.label|escape}</span></td>
 					<td><input class="tn" form="apf{$r.id}" type="text" name="turnitin" value="{$r.turnitin|escape}" placeholder="—"{if !$r.published} title="Biasanya diisi saat artikel terbit"{/if}></td>
 					<td>
-						{if $r.file}<a href="{$r.file|escape}" target="_blank">📄 View</a> <label class="muted" style="font-size:11px"><input form="apf{$r.id}" type="checkbox" name="removeFile" value="1"> remove</label><br>{/if}
-						<input form="apf{$r.id}" type="file" name="turnitinFile" accept=".pdf,image/*" style="font-size:12px;max-width:180px">
+						{if $r.file}<a href="{$r.file|escape}" target="_blank" rel="noopener">📄 View</a>{if $r.localFile} <span class="muted" style="font-size:11px" title="Old upload stored on the server; replace it with a Drive link to free server space">(server file)</span>{/if} <label class="muted" style="font-size:11px"><input form="apf{$r.id}" type="checkbox" name="removeFile" value="1"> remove</label><br>{/if}
+						<input class="tl" form="apf{$r.id}" type="url" name="turnitinLink" value="{if $r.file && !$r.localFile}{$r.file|escape}{/if}" placeholder="https://drive.google.com/…" style="font-size:12px;width:220px;max-width:100%">
 					</td>
 					<td><label style="display:flex;align-items:center;gap:6px;"><input form="apf{$r.id}" type="checkbox" name="paid" value="1"{if $r.paid} checked{/if}> paid</label></td>
 					<td><button class="btn sm" form="apf{$r.id}" type="submit">Save</button></td>

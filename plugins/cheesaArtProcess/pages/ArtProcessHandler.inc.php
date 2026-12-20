@@ -390,6 +390,7 @@ class ArtProcessHandler extends Handler {
 					'turnitin' => (string) ($turn[(string) $sid] ?? ''),
 					'paid' => !empty($pay[(string) $sid]),
 					'file' => (string) ($files[(string) $sid] ?? ''),
+					'localFile' => strpos((string) ($files[(string) $sid] ?? ''), '/cheesaTurnitin-') !== false,   // unggahan lama di server
 				];
 			}
 		}
@@ -424,30 +425,50 @@ class ArtProcessHandler extends Handler {
 
 			if ($request->getUserVar('paid')) $pay[$sid] = true; else unset($pay[$sid]);
 
-			// file hasil Turnitin (PDF/gambar)
-			if ($request->getUserVar('removeFile')) unset($files[$sid]);
-			$up = $this->saveUpload($request, $cid, (int) $sid, 'turnitinFile');
-			if ($up) $files[$sid] = $up;
+			// laporan Turnitin: LINK Google Drive (tidak ada unggahan ke server, agar tidak menambah ukuran backup)
+			$old = (string) ($files[$sid] ?? '');
+			$link = trim((string) $request->getUserVar('turnitinLink'));
+			$up = false;
+			if ($request->getUserVar('removeFile')) { unset($files[$sid]); $link = ''; }
+			if ($link !== '' && $link !== $old) { $files[$sid] = $this->driveLink($link); $up = true; }
+			// berkas lama di server (unggahan versi sebelumnya) dihapus bila sudah diganti link atau dihapus
+			if ($old !== '' && ($files[$sid] ?? '') !== $old) $this->removeLocalFile($cid, $old);
 
 			$plugin->setData($cid, 'turnitin', $turn);
 			$plugin->setData($cid, 'paymentDone', $pay);
 			$plugin->setData($cid, 'turnitinFile', $files);
-			$ok = 'Article #' . $sid . ' saved.' . ($up ? ' Plagiarism file uploaded.' : '');
+			$ok = 'Article #' . $sid . ' saved.' . ($up ? ' Plagiarism report link saved.' : '');
 		} catch (\Throwable $e) { $err = $e->getMessage(); }
 		$request->getSession()->setSessionVar('cheesaApFlash', json_encode(['ok' => $ok, 'err' => $err]));
 		return $request->redirectUrl($plugin->pageUrl($request, 'manage', null, ['q' => (string) $request->getUserVar('q'), 'p' => (string) $request->getUserVar('p')]));
 	}
 
-	/** Simpan berkas (PDF/gambar) ke public files jurnal; kembalikan URL atau null. */
-	private function saveUpload($request, $cid, $sid, $field) {
-		if (empty($_FILES[$field]) || !is_uploaded_file($_FILES[$field]['tmp_name'] ?? '')) return null;
-		import('classes.file.PublicFileManager');
-		$pfm = new PublicFileManager();
-		$ext = strtolower(pathinfo((string) $_FILES[$field]['name'], PATHINFO_EXTENSION));
-		if (!in_array($ext, ['pdf', 'png', 'jpg', 'jpeg'], true)) throw new Exception('File must be a PDF or image (PNG/JPG).');
-		$dest = 'cheesaTurnitin-' . (int) $sid . '.' . $ext;
-		if (!$pfm->copyContextFile($cid, $_FILES[$field]['tmp_name'], $dest)) throw new Exception('Failed to upload the file.');
-		return $request->getBaseUrl() . '/' . $pfm->getContextFilesPath($cid) . '/' . $dest . '?v=' . time();
+	/**
+	 * Rapikan & periksa link laporan Turnitin. Disarankan Google Drive (file → Bagikan → "Siapa saja yang memiliki link").
+	 * Link Drive diseragamkan ke bentuk .../file/d/ID/view; link https lain tetap diterima apa adanya.
+	 */
+	private function driveLink($url) {
+		if (!preg_match('#^https://#i', $url)) throw new Exception('The report link must start with https:// (e.g. a Google Drive share link).');
+		if (strlen($url) > 500 || !filter_var($url, FILTER_VALIDATE_URL)) throw new Exception('The report link is not a valid URL.');
+		$host = strtolower((string) parse_url($url, PHP_URL_HOST));
+		if (preg_match('/(^|\.)(drive|docs)\.google\.com$/', $host)) {
+			$id = '';
+			if (preg_match('#/(?:file/d|document/d|presentation/d|spreadsheets/d)/([A-Za-z0-9_-]{10,})#', $url, $m)) $id = $m[1];
+			elseif (preg_match('#[?&]id=([A-Za-z0-9_-]{10,})#', $url, $m)) $id = $m[1];
+			if ($id && strpos($url, '/document/d/') === false && strpos($url, '/presentation/d/') === false && strpos($url, '/spreadsheets/d/') === false)
+				return 'https://drive.google.com/file/d/' . $id . '/view';
+		}
+		return $url;
+	}
+
+	/** Hapus berkas Turnitin lama hasil unggahan versi sebelumnya (cheesaTurnitin-ID.ext) dari public files jurnal. */
+	private function removeLocalFile($cid, $url) {
+		try {
+			if (!preg_match('#/(cheesaTurnitin-\d+\.(?:pdf|png|jpe?g))(?:\?|$)#i', $url, $m)) return;
+			import('classes.file.PublicFileManager');
+			$pfm = new PublicFileManager();
+			$pfm->removeContextFile($cid, $m[1]);
+		} catch (\Throwable $e) { error_log('cheesaArtProcess remove file: ' . $e->getMessage()); }
 	}
 
 	/* ------------------------------------------------------------------ umum */
