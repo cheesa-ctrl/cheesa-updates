@@ -425,7 +425,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 					'orcid' => (string) $a->getData('orcid'),
 				];
 			}
-			$m = $this->_metrics($article->getId());
+			$m = $this->_issueMetrics($smarty, $article->getId());
 			$data = [
 				'authors' => $authors,
 				'doi' => (string) $pub->getStoredPubId('doi'),
@@ -556,6 +556,62 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		return $f;
 	}
 
+	/** Berkas cache sederhana di folder cache OJS (JSON, dengan umur maksimal). */
+	private function _cacheFile($key) {
+		return rtrim(Core::getBaseDir(), '/') . '/cache/cheesaTheme-' . preg_replace('/[^a-z0-9_-]/i', '', $key) . '.json';
+	}
+	private function _cacheGet($key, $ttl) {
+		$f = $this->_cacheFile($key);
+		if (!is_file($f) || ($ttl && filemtime($f) < time() - $ttl)) return null;
+		$d = json_decode((string) @file_get_contents($f), true);
+		return is_array($d) ? $d : null;
+	}
+	private function _cachePut($key, $data) {
+		$f = $this->_cacheFile($key);
+		@file_put_contents($f . '.tmp', json_encode($data), LOCK_EX) && @rename($f . '.tmp', $f);
+	}
+
+	/**
+	 * Views & Downloads untuk kartu artikel: SATU query untuk semua artikel di halaman issue
+	 * (bukan satu query per artikel), lalu disimpan 30 menit di cache OJS.
+	 */
+	private function _issueMetrics($smarty, $submissionId) {
+		static $map = null;
+		$submissionId = (int) $submissionId;
+		if ($map === null) {
+			$map = [];
+			$ids = [];
+			$groups = $smarty->getTemplateVars('publishedSubmissions');
+			if (is_array($groups)) foreach ($groups as $g) {
+				foreach ((array) (is_array($g) && isset($g['articles']) ? $g['articles'] : []) as $a) if (is_object($a)) $ids[] = (int) $a->getId();
+			}
+			$ids = array_values(array_unique(array_filter($ids)));
+			if (!$ids) $ids = [$submissionId];
+			sort($ids);
+			$key = 'metrics-' . md5(implode(',', $ids));
+			$cached = $this->_cacheGet($key, 1800);
+			if ($cached !== null) $map = $cached;
+			else {
+				foreach ($ids as $id) $map[$id] = ['views' => 0, 'downloads' => 0];
+				try {
+					import('lib.pkp.classes.db.DAO');
+					$dao = new DAO();
+					$in = implode(',', array_fill(0, count($ids), '?'));
+					$rows = $dao->retrieve('SELECT submission_id, assoc_type, SUM(metric) AS n FROM metrics WHERE metric_type = ? AND assoc_type IN (?, ?) AND submission_id IN (' . $in . ') GROUP BY submission_id, assoc_type',
+						array_merge(['ojs::counter', 1048585, 515], $ids));
+					foreach ($rows as $r) {
+						$r = (array) $r; $sid = (int) $r['submission_id'];
+						if (!isset($map[$sid])) $map[$sid] = ['views' => 0, 'downloads' => 0];
+						if ((int) $r['assoc_type'] === 1048585) $map[$sid]['views'] = (int) $r['n']; else $map[$sid]['downloads'] = (int) $r['n'];
+					}
+					$this->_cachePut($key, $map);
+				} catch (\Throwable $e) {}
+			}
+		}
+		if (!isset($map[$submissionId])) $map[$submissionId] = $this->_metrics($submissionId);   // artikel di luar daftar issue
+		return $map[$submissionId] + ['views' => 0, 'downloads' => 0];
+	}
+
 	/** Statistik OJS 3.3 (tabel metrics): abstrak dilihat & berkas diunduh. */
 	private function _metrics($submissionId) {
 		$out = ['views' => 0, 'downloads' => 0];
@@ -572,13 +628,17 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	}
 
 	private function _countryName($code) {
-		static $countries = null;
+		static $countries = null, $names = null;
+		if ($names === null) $names = $this->_cacheGet('countries', 0) ?: [];   // nama negara disimpan permanen di cache
+		if (isset($names[$code])) return $names[$code];
+		$name = $code;
 		try {
 			if ($countries === null) { $f = new \Sokil\IsoCodes\IsoCodesFactory(); $countries = $f->getCountries(); }
 			$c = $countries->getByAlpha2($code);
-			if ($c) return $c->getLocalName();
+			if ($c) $name = $c->getLocalName();
 		} catch (\Throwable $e) {}
-		return $code;
+		$names[$code] = $name; $this->_cachePut('countries', $names);
+		return $name;
 	}
 
 	/** "halaman, halaman | blok, blok" per baris -> [[ [halaman...], [blok...] ], ...] */
