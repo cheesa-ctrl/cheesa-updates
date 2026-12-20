@@ -268,6 +268,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		}
 		$this->addScript('cheesa-theme', 'js/cheesa-theme.js' . $this->_ver());
 
+		if (!empty($_GET['cxprof'])) $this->_profInit();   // pengukur waktu server, hanya dengan ?cxprof=1
 		if ($this->getOption('chCardStats') !== 'off') {
 			HookRegistry::register('Templates::Issue::Issue::Article', [$this, 'addSummaryData']);
 		}
@@ -281,6 +282,40 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		if ($this->getOption('chUpcoming') !== 'off') {
 			HookRegistry::register('Templates::Index::journal', [$this, 'addUpcomingIssue']);
 		}
+	}
+
+	/**
+	 * Pengukur waktu (diagnosa kecepatan): ?cxprof=1 menambahkan komentar HTML di akhir halaman berisi
+	 * waktu total PHP, waktu menyusun tampilan, waktu semua plugin di kartu artikel, dan jumlah/waktu query database.
+	 */
+	private $_prof = ['t0' => 0, 'render' => 0, 'card' => 0, 'cards' => 0, 'mine' => 0, 'cardStart' => 0];
+	private function _profInit() {
+		$this->_prof['t0'] = isset($_SERVER['REQUEST_TIME_FLOAT']) ? $_SERVER['REQUEST_TIME_FLOAT'] : microtime(true);
+		$self = $this;
+		$first = defined('HOOK_SEQUENCE_CORE') ? HOOK_SEQUENCE_CORE : 0;
+		$last = defined('HOOK_SEQUENCE_LAST') ? HOOK_SEQUENCE_LAST : 768;
+		HookRegistry::register('TemplateManager::display', function () use ($self) { if (!$self->_prof['render']) $self->_prof['render'] = microtime(true); return false; }, $first);
+		HookRegistry::register('Templates::Issue::Issue::Article', function () use ($self) { $self->_prof['cardStart'] = microtime(true); return false; }, $first);
+		HookRegistry::register('Templates::Issue::Issue::Article', function () use ($self) { $self->_prof['card'] += microtime(true) - $self->_prof['cardStart']; $self->_prof['cards']++; return false; }, $last);
+		register_shutdown_function(function () use ($self) {
+			$p = $self->_prof; $now = microtime(true);
+			$q = '';
+			try {
+				$conn = class_exists('Illuminate\Database\Capsule\Manager') ? \Illuminate\Database\Capsule\Manager::connection() : null;
+				if ($conn && method_exists($conn, 'getQueryLog')) {
+					$log = $conn->getQueryLog(); $qt = 0; $slow = [];
+					foreach ($log as $l) { $qt += $l['time']; if ($l['time'] > 20) $slow[] = round($l['time']) . 'ms ' . substr(preg_replace('/\s+/', ' ', $l['query']), 0, 90); }
+					$q = ' | db ' . count($log) . ' query ' . round($qt) . 'ms' . ($slow ? ' | lambat: ' . implode(' ;; ', array_slice($slow, 0, 8)) : '');
+				}
+			} catch (\Throwable $e) {}
+			echo "\n<!-- cx-prof: total " . round(($now - $p['t0']) * 1000) . 'ms'
+				. ' | sebelum-tampil ' . ($p['render'] ? round(($p['render'] - $p['t0']) * 1000) : '?') . 'ms'
+				. ' | menyusun-tampilan ' . ($p['render'] ? round(($now - $p['render']) * 1000) : '?') . 'ms'
+				. ' | kartu ' . $p['cards'] . 'x semua-plugin ' . round($p['card'] * 1000) . 'ms'
+				. ' | tema-kartu ' . round($p['mine'] * 1000) . 'ms'
+				. str_replace('--', '- -', $q) . " -->\n";
+		});
+		try { if (class_exists('Illuminate\Database\Capsule\Manager')) \Illuminate\Database\Capsule\Manager::connection()->enableQueryLog(); } catch (\Throwable $e) {}
 	}
 
 	/** Hook TemplateManager::display — hanya untuk halaman pembaca (PageRouter). */
@@ -409,6 +444,10 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	 * penulis (afiliasi, negara dari metadata Country, ORCID), DOI, Views (abstrak) & Downloads (galley).
 	 */
 	public function addSummaryData($hookName, $args) {
+		$t = microtime(true);
+		try { return $this->_addSummaryData($args); } finally { $this->_prof['mine'] += microtime(true) - $t; }
+	}
+	private function _addSummaryData($args) {
 		$smarty = $args[1]; $output =& $args[2];
 		try {
 			$article = $smarty->getTemplateVars('article');
