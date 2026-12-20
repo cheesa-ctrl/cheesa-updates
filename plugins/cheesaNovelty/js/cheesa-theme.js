@@ -1270,7 +1270,8 @@
     [].some.call(D.scripts, function (s) { var m = !s.src && s.textContent.match(/urlBase\s*=\s*"([^"]+)"/); if (m) { base = m[1].replace(/\\\//g, '/').replace(/\/web\/viewer\.html.*$/, ''); } return !!m; });
     var me = [].filter.call(D.scripts, function (s) { return /cheesa-theme\.js/.test(s.src); })[0];
     if (!base || !me) return;
-    var vendor = me.src.replace(/cheesa-theme\.js.*$/, 'vendor/page-flip.browser.js');
+    var vdir = me.src.replace(/cheesa-theme\.js.*$/, 'vendor/'), vendor = vdir + 'page-flip.browser.js';
+    var pdfLib = vdir + 'pdf.min.js', workerUrl = vdir + 'pdf.worker.min.js';   // PDF.js 2.6.347 versi ringkas (sama dengan versi plugin)
     var pdfUrl = dl.href, viewerSrc = base + '/web/viewer.html?file=' + encodeURIComponent(pdfUrl);
 
     // ---------- kerangka ----------
@@ -1304,26 +1305,35 @@
     }
 
     // ---------- mode ----------
-    var started = false;
-    function setMode(m, keep) {
+    var started = false, frameUrl = '';
+    // ganti isi iframe tanpa menambah riwayat browser (agar tombol Back keluar ke halaman artikel)
+    function frameTo(u) {
+      if (frameUrl === u) return; frameUrl = u;
+      try { ifr.contentWindow.location.replace(u); } catch (e) { ifr.setAttribute('src', u); }
+    }
+    function setMode(m, keep, boot) {
       if (!keep) store('cxPdfMode', m);
       var flip = m !== 'normal';
       D.documentElement.classList.toggle('cx-fb-on', flip);
       [].forEach.call(mt.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
-      if (flip) { ifr.setAttribute('src', 'about:blank'); place(); if (!started) { started = true; start(); } else relayout(); }
-      else if (!/viewer\.html/.test(ifr.getAttribute('src') || '')) ifr.setAttribute('src', viewerSrc);
+      if (flip) { if (boot) frameUrl = 'pending'; else frameTo('about:blank'); place(); if (!started) { started = true; start(); } else relayout(); }
+      else if (boot) frameUrl = viewerSrc; else frameTo(viewerSrc);   // saat awal, plugin sendiri yang memuat penampil
     }
     [].forEach.call(mt.querySelectorAll('button'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-m')); }; });
 
     // ---------- buku ----------
-    var stopped = false, pdf, n = 0, ratio = 1.414, pf = null, pages = [], imgs = [], rendered = [], cur = 0, zoom = 1, pw = 0, ph = 0, busy = false, queue = [];
+    var fbWorker = null, tocStarted = false, stopped = false, pdf, n = 0, ratio = 1.414, pf = null, pages = [], imgs = [], rendered = [], cur = 0, zoom = 1, pw = 0, ph = 0, busy = false, queue = [];
     function start() {
-      Promise.all([load(base + '/build/pdf.js'), load(vendor)]).then(function () {
-        W.pdfjsLib.GlobalWorkerOptions.workerSrc = base + '/build/pdf.worker.js';
-        return W.pdfjsLib.getDocument({ url: pdfUrl }).promise;
+      // semua diunduh bersamaan: file PDF, worker, pdf.js, dan pustaka flip
+      var worker = null; try { worker = fbWorker = new Worker(workerUrl); } catch (e) {}
+      var bytes = fetch(pdfUrl, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); });
+      var lib = load(pdfLib).catch(function () { worker = null; return load(base + '/build/pdf.js'); });
+      Promise.all([lib, load(vendor), bytes]).then(function (r) {
+        var L = W.pdfjsLib;
+        if (worker) L.GlobalWorkerOptions.workerPort = worker; else L.GlobalWorkerOptions.workerSrc = base + '/build/pdf.worker.js';
+        return L.getDocument({ data: new Uint8Array(r[2]) }).promise;
       }).then(function (doc) {
         pdf = doc; n = doc.numPages; ofEl.textContent = '/ ' + n; inp.max = n;
-        setTimeout(makeToc, 600);
         return doc.getPage(1);
       }).then(function (p1) {
         var v = p1.getViewport({ scale: 1 }); ratio = v.height / v.width;
@@ -1387,6 +1397,7 @@
       }).then(function (blob) {
         if (imgs[i]) URL.revokeObjectURL(imgs[i]);
         imgs[i] = URL.createObjectURL(blob); rendered[i] = Math.floor(ph * need);
+        if (!tocStarted) { tocStarted = true; (W.requestIdleCallback || function (f) { setTimeout(f, 800); })(makeToc, { timeout: 2500 }); }
         var pg = pages[i]; if (pg) { pg.innerHTML = ''; var im = el('img'); im.src = imgs[i]; im.alt = 'Page ' + (i + 1); pg.appendChild(im); }
       }).catch(function () {}).then(function () { busy = false; if (!stopped) setTimeout(pump, 40); });
     }
@@ -1484,18 +1495,24 @@
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { pf.flipNext(); e.preventDefault(); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { pf.flipPrev(); e.preventDefault(); }
     });
-    function stop() { stopped = true; queue = []; try { if (pdf) pdf.destroy(); } catch (e) {} }
+    function stop() { stopped = true; queue = []; try { if (pdf) pdf.destroy(); } catch (e) {} try { if (fbWorker) fbWorker.terminate(); } catch (e) {} }
     [].forEach.call(hv.querySelectorAll('a.return, a.title'), function (a) { a.addEventListener('click', stop); });
     W.addEventListener('pagehide', stop);
     W.addEventListener('pageshow', function (e) { if (e.persisted && stopped) location.reload(); });   // kembali lewat tombol back: muat ulang bersih
     var rt; W.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { fitHeader(); place(); relayout(); }, 250); });
 
-    setMode(store('cxPdfMode') === 'normal' ? 'normal' : 'flip');
-    // plugin mengisi src iframe saat jQuery ready: jaga agar tetap kosong di mode flipbook
-    var guard = 0, gi = setInterval(function () {
-      if (D.documentElement.classList.contains('cx-fb-on') && /viewer\.html/.test(ifr.getAttribute('src') || '')) ifr.setAttribute('src', 'about:blank');
-      if (++guard > 40) clearInterval(gi);
-    }, 100);
+    setMode(store('cxPdfMode') === 'normal' ? 'normal' : 'flip', true, true);
+    // plugin mengisi src iframe saat jQuery ready: tangkap seketika agar penampil bawaan tidak sempat memuat apa pun di mode flipbook
+    function onPluginSrc() {
+      if (!/viewer\.html/.test(ifr.getAttribute('src') || '')) return false;
+      if (D.documentElement.classList.contains('cx-fb-on')) { frameUrl = ''; frameTo('about:blank'); } else frameUrl = viewerSrc;
+      return true;
+    }
+    if (!onPluginSrc() && W.MutationObserver) {
+      var mo = new MutationObserver(function () { if (onPluginSrc()) mo.disconnect(); });
+      mo.observe(ifr, { attributes: true, attributeFilter: ['src'] });
+      setTimeout(function () { mo.disconnect(); }, 8000);
+    }
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 })();
