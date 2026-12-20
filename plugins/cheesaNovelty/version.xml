@@ -3,7 +3,7 @@
 <version>
 	<application>cheesaNovelty</application>
 	<type>plugins.themes</type>
-	<release>1.12.0.0</release>
+	<release>1.12.3.0</release>
 	<date>2026-12-19</date>
 	<lazy-load>1</lazy-load>
 	<class>CheesaNoveltyThemePlugin</class>

@@ -1277,7 +1277,6 @@
     var fb = el('div', 'cx-fb'); fb.id = 'cxFb';
     fb.innerHTML =
       '<div class="cx-fb-bar">' +
-        '<div class="cx-fb-mode" role="group" aria-label="View mode"><button type="button" data-m="flip" class="on">📖 Flipbook</button><button type="button" data-m="normal">Normal</button></div>' +
         '<div class="cx-fb-nav"><button type="button" class="cx-fb-prev" aria-label="Previous page">◀</button>' +
           '<label class="cx-fb-pg"><input type="number" min="1" value="1" aria-label="Page"><span class="cx-fb-of">/ …</span></label>' +
           '<button type="button" class="cx-fb-next" aria-label="Next page">▶</button></div>' +
@@ -1286,7 +1285,10 @@
       '</div>' +
       '<div class="cx-fb-stage"><div class="cx-fb-zoom"><div class="cx-fb-book"></div></div><div class="cx-fb-load"><span></span>Loading pages…</div></div>';
     D.body.appendChild(fb);
-    var back = el('button', 'cx-fb-back', '📖 Flipbook'); back.type = 'button'; D.body.appendChild(back);
+    // pilihan mode di kepala halaman (biru) — selalu terlihat, baik di Flipbook maupun Normal
+    var mt = el('div', 'cx-fb-mode', '<button type="button" data-m="flip" class="on">📖 Flipbook</button><button type="button" data-m="normal">Normal</button>');
+    mt.setAttribute('role', 'group'); mt.setAttribute('aria-label', 'View mode');
+    hv.insertBefore(mt, dl); hv.classList.add('cx-fb-hv');
     var stage = fb.querySelector('.cx-fb-stage'), zoomBox = fb.querySelector('.cx-fb-zoom'), bookHost = fb.querySelector('.cx-fb-book');
     var inp = fb.querySelector('.cx-fb-pg input'), ofEl = fb.querySelector('.cx-fb-of'), zv = fb.querySelector('.cx-fb-zv'), loadEl = fb.querySelector('.cx-fb-load');
 
@@ -1294,24 +1296,23 @@
       var top = hv.getBoundingClientRect().bottom, tk = D.getElementById('newsTicker'), bot = 0;
       var note = cont.querySelector('.galley_view_notice'); if (note && note.offsetHeight) top = Math.max(top, note.getBoundingClientRect().bottom);
       if (tk && tk.offsetHeight && getComputedStyle(tk).display !== 'none') bot = tk.offsetHeight;
-      fb.style.top = Math.max(0, top) + 'px'; fb.style.bottom = bot + 'px'; back.style.bottom = (bot + 16) + 'px';
+      fb.style.top = Math.max(0, top) + 'px'; fb.style.bottom = bot + 'px';
     }
 
     // ---------- mode ----------
     var started = false;
-    function setMode(m) {
-      store('cxPdfMode', m);
+    function setMode(m, keep) {
+      if (!keep) store('cxPdfMode', m);
       var flip = m !== 'normal';
       D.documentElement.classList.toggle('cx-fb-on', flip);
-      [].forEach.call(fb.querySelectorAll('.cx-fb-mode button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
+      [].forEach.call(mt.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
       if (flip) { ifr.setAttribute('src', 'about:blank'); place(); if (!started) { started = true; start(); } else relayout(); }
       else if (!/viewer\.html/.test(ifr.getAttribute('src') || '')) ifr.setAttribute('src', viewerSrc);
     }
-    [].forEach.call(fb.querySelectorAll('.cx-fb-mode button'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-m')); }; });
-    back.onclick = function () { setMode('flip'); };
+    [].forEach.call(mt.querySelectorAll('button'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-m')); }; });
 
     // ---------- buku ----------
-    var pdf, n = 0, ratio = 1.414, pf = null, pages = [], imgs = [], rendered = [], cur = 0, zoom = 1, pw = 0, ph = 0, busy = false, queue = [];
+    var stopped = false, pdf, n = 0, ratio = 1.414, pf = null, pages = [], imgs = [], rendered = [], cur = 0, zoom = 1, pw = 0, ph = 0, busy = false, queue = [];
     function start() {
       Promise.all([load(base + '/build/pdf.js'), load(vendor)]).then(function () {
         W.pdfjsLib.GlobalWorkerOptions.workerSrc = base + '/build/pdf.worker.js';
@@ -1324,12 +1325,13 @@
         for (var i = 0; i < n; i++) { imgs[i] = null; rendered[i] = 0; }
         build(0);
       }).catch(function () {   // gagal: kembali ke tampilan normal
-        loadEl.innerHTML = 'Flipbook could not be loaded.'; setTimeout(function () { setMode('normal'); }, 1200);
+        loadEl.innerHTML = 'Flipbook could not be loaded.'; setTimeout(function () { setMode('normal', true); }, 1200);
       });
     }
     function size() {
-      var sw = stage.clientWidth - 24, sh = stage.clientHeight - 24, two = sw >= 700;
-      var w = Math.min(two ? sw / 2 : sw, sh / ratio) * zoom; pw = Math.max(120, Math.floor(w)); ph = Math.floor(pw * ratio);
+      var sw = stage.clientWidth - 24, sh = stage.clientHeight - 24, two = false;   // satu halaman di semua ukuran layar
+      // awal: selebar area baca (maks 900 px) agar teks langsung terbaca; gulir ke bawah untuk sisa halaman
+      var w = Math.min(sw, 900) * zoom; pw = Math.max(120, Math.floor(w)); ph = Math.floor(pw * ratio);
       bookHost.style.width = (two ? pw * 2 : pw) + 'px'; bookHost.style.height = ph + 'px';
       return two;
     }
@@ -1344,10 +1346,10 @@
         pg.setAttribute('data-density', i === 0 || i === n - 1 ? 'hard' : 'soft');
         bookHost.appendChild(pg); pages.push(pg);
       }
-      pf = new W.St.PageFlip(bookHost, { width: pw, height: ph, size: 'fixed', showCover: true, usePortrait: !two, autoSize: false,
-        maxShadowOpacity: 0.35, drawShadow: true, flippingTime: 650, mobileScrollSupport: false, startPage: Math.min(at, n - 1) });
+      pf = new W.St.PageFlip(bookHost, { width: pw, height: ph, minWidth: 100, maxWidth: 6000, minHeight: 100, maxHeight: 9000, size: 'fixed', showCover: true, usePortrait: !two, autoSize: false,
+        maxShadowOpacity: 0.35, drawShadow: true, flippingTime: 650, mobileScrollSupport: true, startPage: Math.min(at, n - 1) });
       pf.loadFromHTML(pages);
-      pf.on('flip', function (e) { cur = e.data; show(); });
+      pf.on('flip', function (e) { cur = e.data; stage.scrollTop = 0; show(); });
       loadEl.style.display = 'none';
       cur = Math.min(at, n - 1); show();
     }
@@ -1360,13 +1362,13 @@
     // gambar halaman bertahap: sekitar posisi baca dulu, lalu sisanya
     function want(c) {
       var order = [];
-      for (var d = 0; d <= 3; d++) { [c + d, c - d].forEach(function (i) { if (i >= 0 && i < n && order.indexOf(i) < 0) order.push(i); }); }
-      for (var i = 0; i < n; i++) if (order.indexOf(i) < 0) order.push(i);
+      // hanya sekitar posisi baca (2 halaman ke belakang, 4 ke depan) — browser tidak sibuk menggambar semua halaman
+      [0, 1, 2, -1, 3, -2, 4].forEach(function (d) { var i = c + d; if (i >= 0 && i < n && order.indexOf(i) < 0) order.push(i); });
       queue = order; pump();
     }
-    function needScale() { return Math.min(2.5, Math.max(1.25, W.devicePixelRatio || 1)); }   // kerapatan piksel relatif terhadap ukuran halaman di layar
+    function needScale() { var s = Math.min(2, Math.max(1.25, W.devicePixelRatio || 1)), cap = (W.innerWidth < 700 ? 1800 : 2600) / Math.max(1, ph); return Math.min(s, cap); }   // kerapatan piksel relatif terhadap ukuran halaman di layar
     function pump() {
-      if (busy) return;
+      if (busy || stopped) return;
       var need = needScale(), i = -1;
       while (queue.length) { var k = queue.shift(); if (rendered[k] < ph * need * 0.9) { i = k; break; } }
       if (i < 0) return;
@@ -1381,7 +1383,7 @@
         if (imgs[i]) URL.revokeObjectURL(imgs[i]);
         imgs[i] = URL.createObjectURL(blob); rendered[i] = Math.floor(ph * need);
         var pg = pages[i]; if (pg) { pg.innerHTML = ''; var im = el('img'); im.src = imgs[i]; im.alt = 'Page ' + (i + 1); pg.appendChild(im); }
-      }).catch(function () {}).then(function () { busy = false; setTimeout(pump, 0); });
+      }).catch(function () {}).then(function () { busy = false; if (!stopped) setTimeout(pump, 40); });
     }
     function relayout() { if (!pf) return; build(cur); }
 
@@ -1390,8 +1392,8 @@
     fb.querySelector('.cx-fb-next').onclick = function () { pf && pf.flipNext(); };
     inp.onchange = function () { var k = Math.max(1, Math.min(n, parseInt(inp.value, 10) || 1)) - 1; if (pf) { pf.turnToPage(k); cur = k; show(); } };
     function setZoom(z) {
-      zoom = Math.max(1, Math.min(2.5, Math.round(z * 4) / 4)); zv.textContent = Math.round(zoom * 100) + '%';
-      fb.classList.toggle('cx-fb-zoomed', zoom > 1);
+      zoom = Math.max(0.5, Math.min(2.5, Math.round(z * 4) / 4)); zv.textContent = Math.round(zoom * 100) + '%';
+      fb.classList.toggle('cx-fb-zoomed', zoom !== 1);
       relayout();   // buku digambar ulang lebih besar; area baca bisa digulir
     }
     fb.querySelector('.cx-fb-zi').onclick = function () { setZoom(zoom + 0.25); };
@@ -1405,6 +1407,10 @@
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { pf.flipNext(); e.preventDefault(); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { pf.flipPrev(); e.preventDefault(); }
     });
+    function stop() { stopped = true; queue = []; try { if (pdf) pdf.destroy(); } catch (e) {} }
+    [].forEach.call(hv.querySelectorAll('a.return, a.title'), function (a) { a.addEventListener('click', stop); });
+    W.addEventListener('pagehide', stop);
+    W.addEventListener('pageshow', function (e) { if (e.persisted && stopped) location.reload(); });   // kembali lewat tombol back: muat ulang bersih
     var rt; W.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { place(); relayout(); }, 250); });
 
     setMode(store('cxPdfMode') === 'normal' ? 'normal' : 'flip');
