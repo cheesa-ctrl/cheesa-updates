@@ -3,8 +3,8 @@
 <version>
 	<application>cheesaArtProcess</application>
 	<type>plugins.generic</type>
-	<release>1.4.2.0</release>
-	<date>2026-12-20</date>
+	<release>1.4.3.0</release>
+	<date>2026-12-21</date>
 	<lazy-load>1</lazy-load>
 	<class>CheesaArtProcessPlugin</class>
 </version>

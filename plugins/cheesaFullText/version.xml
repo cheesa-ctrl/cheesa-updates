@@ -3,8 +3,8 @@
 <version>
 	<application>cheesaFullText</application>
 	<type>plugins.generic</type>
-	<release>1.6.0.0</release>
-	<date>2026-12-19</date>
+	<release>1.6.1.0</release>
+	<date>2026-12-21</date>
 	<lazy-load>1</lazy-load>
 	<class>CheesaFullTextPlugin</class>
 </version>

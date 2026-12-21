@@ -53,7 +53,7 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$c = $request->getContext(); $u = $request->getUser();
 		if (!$c || !$u) return false;
 		$ug = DAORegistry::getDAO('UserGroupDAO')->getByUserId($u->getId(), (int) $c->getId());
-		while ($ug && ($g = $ug->next())) if (in_array((int) $g->getRoleId(), [ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR])) return true;
+		while ($ug && ($g = $ug->next())) if (in_array((int) $g->getRoleId(), [ROLE_ID_MANAGER])) return true;
 		return false;
 	}
 
