@@ -333,6 +333,11 @@ class JwRender {
 				. '<td data-v="' . (int) $a['cites'] . '"><b class="jw-sp-cites">' . (int) $a['cites'] . '</b></td></tr>';
 		}
 		$h .= '</tbody></table>';
+		if (!empty($d['sources'])) {
+			$h .= '<p class="jw-sp-foot">Source:';
+			foreach ($d['sources'] as $f) $h .= ' <a href="' . self::u($f[1]) . '" target="_blank" rel="noopener">' . self::ico('file-pdf-o') . ' ' . self::e($f[0]) . '</a>';
+			$h .= '</p>';
+		}
 		return $h . '</section></div>';
 	}
 

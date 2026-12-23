@@ -107,6 +107,11 @@
 			<p class="jw-help">Pilih dua jenis PDF hasil <i>Print &gt; Save as PDF</i>: (1) daftar dokumen CHEESA di Scopus, untuk tabel artikel; (2) halaman <i>View cited by</i>, untuk total sitasi dan grafik per tahun.
 				Sebelum mencetak, ubah <i>Display … results</i> di bagian bawah halaman agar semua dokumen tampil. PDF hanya dibaca di browser dan tidak disimpan di server.</p>
 		</div>
+		<div class="jw-row">
+			<div class="jw-f"><label for="jw-sp1">Link Google Drive: PDF daftar dokumen</label><input type="text" id="jw-sp1" name="scopusDocsPdf" value="{$scopusDocsPdf|escape}" placeholder="https://drive.google.com/file/d/..."></div>
+			<div class="jw-f"><label for="jw-sp2">Link Google Drive: PDF cited by</label><input type="text" id="jw-sp2" name="scopusCitedPdf" value="{$scopusCitedPdf|escape}" placeholder="https://drive.google.com/file/d/..."></div>
+		</div>
+		<p class="jw-help">Ditampilkan sebagai tautan "Source" di bawah tabel halaman Scopus Citedness. Atur berkas di Drive menjadi "Siapa saja yang memiliki link". Bila PDF cited by lebih dari satu, isi dengan link folder. Kolom yang kosong tidak ditampilkan. Klik tombol Save di bawah form untuk menyimpan kolom ini.</p>
 		<div class="jw-f"><label for="jw-su">URL halaman Scopus (opsional, dipakai tautan "Scopus source" selama daftar artikel belum diisi dari PDF)</label><input type="text" id="jw-su" name="scopusUrl" value="{$scopusUrl|escape}" placeholder="https://www.scopus.com/sourceid/..."></div>
 		<div class="jw-row">
 			<div class="jw-f"><label for="jw-s1">CiteScore</label><input type="text" id="jw-s1" name="scopusCiteScore" value="{$scopusCiteScore|escape}"></div>

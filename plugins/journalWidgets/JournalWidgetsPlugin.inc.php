@@ -62,7 +62,7 @@ class JournalWidgetsPlugin extends GenericPlugin {
 			'scholarUrl' => '', 'scholarSince' => '', 'scholarAll' => '', 'scholarAllSince' => '',
 			'scholarH' => '', 'scholarHSince' => '', 'scholarI10' => '', 'scholarI10Since' => '',
 			'scholarYears' => '', 'scholarUpdated' => '',
-			'scopusUrl' => '', 'scopusCiteScore' => '', 'scopusCiteYear' => '', 'scopusSjr' => '', 'scopusSnip' => '', 'scopusQuartile' => '',
+			'scopusUrl' => '', 'scopusDocsPdf' => '', 'scopusCitedPdf' => '', 'scopusCiteScore' => '', 'scopusCiteYear' => '', 'scopusSjr' => '', 'scopusSnip' => '', 'scopusQuartile' => '',
 			'scopusCitations' => '', 'scopusDocs' => '', 'scopusH' => '', 'scopusYears' => '', 'scopusUpdated' => '',
 			'posterTitle' => '', 'posterImg' => '', 'posterUrl' => '', 'posterAlt' => '',
 		];
@@ -561,7 +561,12 @@ class JournalWidgetsPlugin extends GenericPlugin {
 		}
 		usort($articles, function ($a, $b) { return ($b['year'] <=> $a['year']) ?: ($b['cites'] <=> $a['cites']) ?: strcmp($a['title'], $b['title']); });
 		$s = $this->scopusSummary($cid);
-		return ['articles' => $articles, 'citing' => $s['citedby']['total'] ?? 0, 'journal' => $context->getLocalizedAcronym() ?: $context->getLocalizedName()] + $this->dataScopus($context, $request);
+		$sources = [];   // PDF sumber, biasanya di Google Drive
+		foreach (['scopusDocsPdf' => 'Scopus document list (PDF)', 'scopusCitedPdf' => 'Scopus cited by (PDF)'] as $k => $label) {
+			$url = trim($this->opt($cid, $k));
+			if (preg_match('#^https?://#i', $url)) $sources[] = [$label, $url];
+		}
+		return ['articles' => $articles, 'sources' => $sources, 'citing' => $s['citedby']['total'] ?? 0, 'journal' => $context->getLocalizedAcronym() ?: $context->getLocalizedName()] + $this->dataScopus($context, $request);
 	}
 
 	/** Artikel terbit di OJS untuk JwScopusMatch: judul semua bahasa, nama penulis, volume, nomor, tahun, halaman. */

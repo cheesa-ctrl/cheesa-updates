@@ -34,7 +34,7 @@ Settings > bagian **Scopus Citation**: pilih PDF hasil *Print > Save as PDF* dar
 
 Halaman `/scopusCitedness` memuat kartu angka, artikel paling banyak disitir, sitasi per tahun, sitasi menurut tahun terbit, sebaran sitasi, dan tabel artikel. Semuanya dihitung dari PDF.
 
-PDF dibaca di browser dengan pdf.js 3.11.174 (`js/vendor`, Apache-2.0) dan tidak disimpan di server.
+PDF dibaca di browser dengan pdf.js 3.11.174 (`js/vendor`, Apache-2.0) dan tidak disimpan di server. Tautan "Source" di bawah tabel memakai link Google Drive yang diisi di Settings.
 
 ## Dengan Portal Theme
 Portal Theme otomatis menaruh Journal Issue, Author Diversity, News, Keywords, Most Accessed, dan Poster
