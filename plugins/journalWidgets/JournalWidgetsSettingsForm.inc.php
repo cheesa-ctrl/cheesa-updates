@@ -18,7 +18,7 @@ class JournalWidgetsSettingsForm extends Form {
 		$this->addCheck(new FormValidatorCSRF($this));
 	}
 
-	private function fields() { return array_keys(JournalWidgetsPlugin::defaults()); }
+	private function fields() { return array_values(array_diff(array_keys(JournalWidgetsPlugin::defaults()), JournalWidgetsPlugin::SCOPUS_LEGACY)); }
 
 	public function initData() {
 		$contextId = Application::get()->getRequest()->getContext()->getId();
@@ -35,6 +35,10 @@ class JournalWidgetsSettingsForm extends Form {
 		$tm = TemplateManager::getManager($request);
 		$tm->assign('pluginName', $this->plugin->getName());
 		$tm->assign('jwWidgets', JournalWidgetsPlugin::WIDGETS);
+		$tm->assign('jwScopusStatus', $this->plugin->scopusStatus($request->getContext()->getId()));
+		$js = [];
+		foreach (['vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'scopus-parse.js', 'scopus-settings.js'] as $f) $js[] = $this->plugin->assetUrl($request, 'js/' . $f);
+		$tm->assign('jwScopusJs', $js);
 		return parent::fetch($request, $template, $display);
 	}
 

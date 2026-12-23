@@ -1,6 +1,6 @@
 # Journal Portal Widgets (OJS 3.3)
 
-Plugin generic yang menambahkan 12 blok sidebar. Bisa dipakai dengan tema apa pun.
+Plugin generic yang menambahkan 13 blok sidebar. Bisa dipakai dengan tema apa pun.
 
 | Blok | Sumber data |
 |---|---|
@@ -15,6 +15,7 @@ Plugin generic yang menambahkan 12 blok sidebar. Bisa dipakai dengan tema apa pu
 | Widget: Published Volumes | Terbitan per tahun (otomatis) |
 | Widget: Visitors | Statistik OJS per negara (perlu Geo Location di Usage Statistics) |
 | Widget: Google Scholar Citation | Angka diisi manual dari profil Google Scholar |
+| Widget: Scopus Citation | PDF dari Scopus (Settings); tautan "Scopus source" membuka halaman `/scopusCitedness` |
 | Widget: Poster / Flyer | URL gambar + tautan (Settings) |
 
 ## Pasang
@@ -25,6 +26,15 @@ Plugin generic yang menambahkan 12 blok sidebar. Bisa dipakai dengan tema apa pu
 Data statistik (Keywords, Most Accessed, Diversity, Visitors, Volumes) disimpan sementara sesuai pengaturan
 "Simpan data statistik (jam)" agar tidak membebani server; menyimpan Settings akan menghitung ulang.
 Isi `-` pada kolom tautan untuk menyembunyikan tombol (mis. Become a Reviewer).
+
+## Scopus Citation dari PDF
+Settings > bagian **Scopus Citation**: pilih PDF hasil *Print > Save as PDF* dari Scopus, periksa ringkasannya, lalu klik **Simpan data Scopus**.
+- Daftar dokumen CHEESA: tabel artikel dan jumlah dokumen.
+- Halaman *View cited by*: total sitasi dan grafik per tahun. Semua dokumen harus tampil sebelum dicetak (ubah *Display … results*); bila tidak lengkap, grafik lama dipertahankan.
+
+Halaman `/scopusCitedness` memuat kartu angka, artikel paling banyak disitir, sitasi per tahun, sitasi menurut tahun terbit, sebaran sitasi, dan tabel artikel. Semuanya dihitung dari PDF.
+
+PDF dibaca di browser dengan pdf.js 3.11.174 (`js/vendor`, Apache-2.0) dan tidak disimpan di server.
 
 ## Dengan Portal Theme
 Portal Theme otomatis menaruh Journal Issue, Author Diversity, News, Keywords, Most Accessed, dan Poster

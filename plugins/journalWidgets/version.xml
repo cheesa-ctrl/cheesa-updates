@@ -3,8 +3,8 @@
 <version>
 	<application>journalWidgets</application>
 	<type>plugins.generic</type>
-	<release>1.2.1.0</release>
-	<date>2026-11-07</date>
+	<release>1.4.0.0</release>
+	<date>2026-12-23</date>
 	<lazy-load>1</lazy-load>
 	<class>JournalWidgetsPlugin</class>
 </version>

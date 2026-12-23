@@ -36,6 +36,9 @@ class JournalWidgetsPlugin extends GenericPlugin {
 	const AT_SUBMISSION = 1048585;   // ASSOC_TYPE_SUBMISSION (0x0100009)
 	const AT_PUBLICATION = 1048588;  // ASSOC_TYPE_PUBLICATION (0x010000c)
 
+	/** isian Scopus lama (manual): tidak ada lagi di form, tetap dibaca sebagai cadangan sampai PDF dimasukkan */
+	const SCOPUS_LEGACY = ['scopusCitations', 'scopusDocs', 'scopusYears', 'scopusUpdated'];
+
 	/** pengaturan + nilai bawaan */
 	public static function defaults() {
 		return [
@@ -75,6 +78,7 @@ class JournalWidgetsPlugin extends GenericPlugin {
 				PluginRegistry::register('blocks', new JournalWidgetBlockPlugin($id, $label, $this), $this->getPluginPath());
 			}
 			HookRegistry::register('TemplateManager::display', [$this, 'addAssets']);
+			HookRegistry::register('LoadHandler', [$this, 'loadScopusPage']);
 			// data statistik (Author Diversity, Keywords, Volumes, ...) dihitung ulang saat artikel/terbitan diterbitkan atau ditarik
 			foreach (['Publication::publish', 'Publication::unpublish', 'IssueGridHandler::publishIssue', 'IssueGridHandler::unpublishIssue'] as $h) {
 				HookRegistry::register($h, [$this, 'onPublishChange']);
@@ -86,7 +90,7 @@ class JournalWidgetsPlugin extends GenericPlugin {
 	public function getDisplayName() { return 'Journal Portal Widgets'; }
 
 	public function getDescription() {
-		return '12 blok sidebar: Journal Issue, Quick Actions, Journal Menu, Author Diversity, News, Keywords Cloud, Most Accessed, Editorial Board, Published Volumes, Visitors, Google Scholar Citation, Poster. Aktifkan, atur di Settings, lalu tarik blok ke sidebar di Appearance.' . CheesaLicense::notice(CheesaLicense::checkRequest(__DIR__));
+		return '13 blok sidebar: Journal Issue, Quick Actions, Journal Menu, Author Diversity, News, Keywords Cloud, Most Accessed, Editorial Board, Published Volumes, Visitors, Google Scholar Citation, Scopus Citation (diisi dari PDF Scopus), Poster. Aktifkan, atur di Settings, lalu tarik blok ke sidebar di Appearance.' . CheesaLicense::notice(CheesaLicense::checkRequest(__DIR__));
 	}
 
 	/* ---------------- CSS di halaman pembaca ---------------- */
@@ -98,12 +102,28 @@ class JournalWidgetsPlugin extends GenericPlugin {
 		if (!$context) return false;
 		$done = true;
 		$tm = $args[0];
-		$tm->addStyleSheet('journalWidgets', $request->getBaseUrl() . '/' . $this->getPluginPath() . '/css/widgets.css' . (preg_match('#<release>\\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $vm) ? '?v=' . $vm[1] : ''), ['contexts' => 'frontend']);
+		$tm->addStyleSheet('journalWidgets', $this->assetUrl($request, 'css/widgets.css'), ['contexts' => 'frontend']);
 		$cid = $context->getId();
 		$p = $this->color($this->opt($cid, 'primary'), '#030271');
 		$a = $this->color($this->opt($cid, 'accent'), '#ed991f');
-		$tm->addStyleSheet('journalWidgetsVars', '.jw-block{--jw-primary:' . $p . ';--jw-accent:' . $a . ';}', ['contexts' => 'frontend', 'inline' => true]);
+		$tm->addStyleSheet('journalWidgetsVars', '.jw-block,.jw-page{--jw-primary:' . $p . ';--jw-accent:' . $a . ';}', ['contexts' => 'frontend', 'inline' => true]);
 		return false;
+	}
+
+	/** URL berkas plugin + versi, agar browser memuat ulang setelah plugin diperbarui */
+	public function assetUrl($request, $file) {
+		$v = preg_match('#<release>\s*([0-9.]+)#', (string) @file_get_contents(__DIR__ . '/version.xml'), $m) ? '?v=' . $m[1] : '';
+		return $request->getBaseUrl() . '/' . $this->getPluginPath() . '/' . $file . $v;
+	}
+
+	/* ---------------- Halaman publik /scopusCitedness ---------------- */
+	public function loadScopusPage($hookName, $args) {
+		if ($args[0] !== 'scopusCitedness') return false;
+		$args[1] = 'index';
+		$this->import('JwScopusHandler');
+		JwScopusHandler::$plugin = $this;
+		define('HANDLER_CLASS', 'JwScopusHandler');
+		return true;
 	}
 
 	/* ---------------- Pengaturan ---------------- */
@@ -142,6 +162,12 @@ class JournalWidgetsPlugin extends GenericPlugin {
 				return new JSONMessage(true);
 			}
 			return new JSONMessage(true, $form->fetch($request));
+		}
+		if ($request->getUserVar('verb') === 'scopusSave') {
+			if (!$request->isPost() || !$request->checkCSRF()) return new JSONMessage(false, 'sesi kedaluwarsa, muat ulang halaman');
+			$contextId = $request->getContext()->getId();
+			if (!$this->saveScopusPdf($contextId, json_decode((string) $request->getUserVar('payload'), true))) return new JSONMessage(false, 'data tidak lengkap');
+			return new JSONMessage(true, $this->scopusStatus($contextId));
 		}
 		return parent::manage($args, $request);
 	}
@@ -416,18 +442,139 @@ class JournalWidgetsPlugin extends GenericPlugin {
 
 	private function dataScopus($context, $request) {
 		$cid = $context->getId();
+		$s = $this->scopusSummary($cid);
 		$years = [];
-		foreach (preg_split('/[,;\s]+/', (string) $this->opt($cid, 'scopusYears')) as $pair) {
-			if (preg_match('/^(\d{4})\s*[:=]\s*(\d+)$/', trim($pair), $m)) $years[$m[1]] = (int) $m[2];
+		$yearsAsOf = '';
+		if (!empty($s['years'])) {
+			$years = $s['years'];
+			$yearsAsOf = $this->longDate($s['yearsDate']);
+		} else {
+			foreach (preg_split('/[,;\s]+/', (string) $this->opt($cid, 'scopusYears')) as $pair) {
+				if (preg_match('/^(\d{4})\s*[:=]\s*(\d+)$/', trim($pair), $m)) $years[$m[1]] = (int) $m[2];
+			}
+			if ($years) $yearsAsOf = $this->opt($cid, 'scopusUpdated');
 		}
-		ksort($years);
+		if ($years) {   // tahun tanpa sitasi tetap mendapat tempat di grafik
+			$years += array_fill_keys(range(min(array_keys($years)), max(array_keys($years))), 0);
+			ksort($years);
+		}
+		$dates = array_filter([$s['docs']['date'] ?? '', $s['citedby']['date'] ?? '']);
 		return [
 			'url' => $this->opt($cid, 'scopusUrl'),
+			'page' => !empty($s['docs']) ? $request->url(null, 'scopusCitedness') : '',
 			'citeScore' => $this->opt($cid, 'scopusCiteScore'), 'citeYear' => $this->opt($cid, 'scopusCiteYear'),
 			'sjr' => $this->opt($cid, 'scopusSjr'), 'snip' => $this->opt($cid, 'scopusSnip'), 'quartile' => $this->opt($cid, 'scopusQuartile'),
-			'citations' => $this->opt($cid, 'scopusCitations'), 'docs' => $this->opt($cid, 'scopusDocs'), 'h' => $this->opt($cid, 'scopusH'),
-			'years' => $years, 'updated' => $this->opt($cid, 'scopusUpdated'),
+			'citations' => (string) ($s['citedby']['total'] ?? $s['docs']['cites'] ?? $this->opt($cid, 'scopusCitations')),
+			'docs' => (string) ($s['docs']['total'] ?? $this->opt($cid, 'scopusDocs')),
+			'h' => $this->opt($cid, 'scopusH'),
+			'years' => $years, 'yearsAsOf' => $yearsAsOf,
+			'updated' => $dates ? $this->longDate(max($dates)) : $this->opt($cid, 'scopusUpdated'),
 		];
+	}
+
+	/* ---------------- Data Scopus dari PDF ---------------- */
+
+	/** ['docs' => [total, cites, date], 'citedby' => [total, date], 'years' => [tahun => n], 'yearsDate' => ...] */
+	private function scopusSummary($contextId) {
+		$s = json_decode((string) $this->getSetting($contextId, 'scopusPdf'), true);
+		return is_array($s) ? $s : [];
+	}
+
+	/** Daftar artikel disimpan terkompresi: kolom plugin_settings terbatas 64 KB. */
+	private function scopusArticles($contextId) {
+		$raw = base64_decode((string) $this->getSetting($contextId, 'scopusPdfArticles'), true);
+		$list = $raw ? json_decode((string) @gzuncompress($raw), true) : null;
+		return is_array($list) ? $list : [];
+	}
+
+	/** Simpan hasil bacaan PDF dari browser. Bagian yang tidak dikirim tetap memakai data sebelumnya. */
+	private function saveScopusPdf($contextId, $in) {
+		if (!is_array($in)) return false;
+		$s = $this->scopusSummary($contextId);
+		$text = function ($v, $max) {
+			$v = is_scalar($v) ? trim(preg_replace('/\s+/u', ' ', (string) $v)) : '';
+			return mb_substr($v, 0, $max, 'UTF-8');
+		};
+		$date = function ($v) { return is_string($v) && preg_match('/^\d{4}-\d\d-\d\d$/', $v) ? $v : date('Y-m-d'); };
+		$count = function ($v) { return is_numeric($v) ? max(0, (int) $v) : 0; };
+		$changed = false;
+
+		if (!empty($in['docs']['rows']) && is_array($in['docs']['rows'])) {
+			$rows = [];
+			$cites = 0;
+			foreach (array_slice($in['docs']['rows'], 0, 2000) as $r) {
+				if (!is_array($r)) continue;
+				$row = [$text($r['title'] ?? '', 600), $text($r['authors'] ?? '', 400), $text($r['source'] ?? '', 300), $count($r['year'] ?? 0), $count($r['cites'] ?? 0)];
+				if ($row[0] === '' && $row[1] === '') continue;
+				$rows[] = $row;
+				$cites += $row[4];
+			}
+			$packed = $rows ? base64_encode(gzcompress(json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), 9)) : '';
+			if ($packed === '' || strlen($packed) > 65000) return false;
+			$this->updateSetting($contextId, 'scopusPdfArticles', $packed, 'string');
+			$s['docs'] = ['total' => max(count($rows), $count($in['docs']['total'] ?? 0)), 'cites' => $cites, 'date' => $date($in['docs']['date'] ?? '')];
+			$changed = true;
+		}
+		if (!empty($in['citedby']['total']) && $count($in['citedby']['total'])) {
+			$s['citedby'] = ['total' => $count($in['citedby']['total']), 'date' => $date($in['citedby']['date'] ?? '')];
+			$years = [];
+			foreach ((array) ($in['citedby']['years'] ?? []) as $y => $n) {
+				if (preg_match('/^(19|20)\d\d$/', (string) $y)) $years[(int) $y] = $count($n);
+			}
+			if ($years) {
+				ksort($years);
+				$s['years'] = $years;
+				$s['yearsDate'] = $s['citedby']['date'];
+			}
+			$changed = true;
+		}
+		if ($changed) $this->updateSetting($contextId, 'scopusPdf', json_encode($s), 'string');
+		return $changed;
+	}
+
+	/** Satu kalimat untuk form Settings: data mana yang sedang dipakai. */
+	public function scopusStatus($contextId) {
+		$s = $this->scopusSummary($contextId);
+		if (!$s) return 'Belum ada PDF yang dimasukkan. Widget masih memakai angka lama yang dulu diisi manual.';
+		$out = [];
+		if (!empty($s['docs'])) $out[] = $s['docs']['total'] . ' artikel (PDF ' . $s['docs']['date'] . ')';
+		if (!empty($s['citedby'])) $out[] = $s['citedby']['total'] . ' dokumen menyitir (PDF ' . $s['citedby']['date'] . ')';
+		$out[] = !empty($s['years']) ? 'grafik per tahun (PDF ' . $s['yearsDate'] . ')' : 'grafik per tahun masih dari isian manual lama';
+		return 'Data tersimpan: ' . implode(', ', $out) . '.';
+	}
+
+	/** Data halaman /scopusCitedness; null bila daftar artikel belum ada. */
+	public function scopusPageData($context, $request) {
+		$cid = $context->getId();
+		$rows = $this->scopusArticles($cid);
+		if (!$rows) return null;
+		$ids = [];
+		$sql = 'SELECT s.submission_id AS id, ps.setting_value AS title FROM submissions s
+			JOIN publication_settings ps ON ps.publication_id = s.current_publication_id
+			WHERE s.context_id = ? AND s.status = ? AND ps.setting_name = ?';
+		foreach ($this->query($sql, [(int) $cid, self::ST_PUBLISHED, 'title']) as $r) $ids[$this->titleKey($r['title'])] = (int) $r['id'];
+		$articles = [];
+		foreach ($rows as $r) {
+			$key = $this->titleKey($r[0]);
+			$articles[] = ['title' => $r[0], 'authors' => $r[1], 'source' => $r[2], 'year' => (int) $r[3], 'cites' => (int) $r[4],
+				'url' => strlen($key) >= 15 && isset($ids[$key]) ? $request->url(null, 'article', 'view', $ids[$key]) : ''];
+		}
+		usort($articles, function ($a, $b) { return ($b['year'] <=> $a['year']) ?: ($b['cites'] <=> $a['cites']) ?: strcmp($a['title'], $b['title']); });
+		$s = $this->scopusSummary($cid);
+		return ['articles' => $articles, 'citing' => $s['citedby']['total'] ?? 0, 'journal' => $context->getLocalizedAcronym() ?: $context->getLocalizedName()] + $this->dataScopus($context, $request);
+	}
+
+	/** Judul tanpa tag, tanda baca, dan beda huruf besar/kecil, untuk mencocokkan judul Scopus dengan artikel di OJS. */
+	private function titleKey($title) {
+		$t = html_entity_decode(strip_tags((string) $title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$t = str_replace(['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'], range(0, 9), $t);
+		return (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($t, 'UTF-8'));
+	}
+
+	/** "2026-12-23" -> "23 December 2026" */
+	private function longDate($ymd) {
+		$t = strtotime((string) $ymd);
+		return $t ? date('d F Y', $t) : '';
 	}
 
 	private function dataPoster($context, $request) {

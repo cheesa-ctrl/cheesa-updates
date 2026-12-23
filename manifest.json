@@ -156,11 +156,11 @@
         "journalWidgets": {
             "category": "generic",
             "label": "Journal Portal Widgets",
-            "version": "1.2.1.0",
-            "file": "journalWidgets-1.2.1.0.tar.gz",
-            "sha256": "213966e120c302b66e168ee0d9ebd101caf5384f0f2f38d1e4f26fc1711af947",
-            "size": 21135,
-            "released": "2026-11-10"
+            "version": "1.4.0.0",
+            "file": "journalWidgets-1.4.0.0.tar.gz",
+            "sha256": "2645d15be53e1e8ce84b5107039a7338fcf1c145174f401968c6718845961b84",
+            "size": 449525,
+            "released": "2026-12-23"
         },
         "ojtPlugin": {
             "category": "generic",
@@ -181,5 +181,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2026-12-21T08:59:42+00:00"
+    "generated": "2026-12-23T08:00:07+00:00"
 }

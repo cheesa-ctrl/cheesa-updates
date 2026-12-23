@@ -5,6 +5,10 @@
 <script>
 	$(function() {ldelim}
 		$('#journalWidgetsSettings').pkpHandler('$.pkp.controllers.form.AjaxFormHandler');
+		var load = function(url) {ldelim} return $.ajax({ldelim}url: url, dataType: 'script', cache: true{rdelim}); {rdelim};
+		load({$jwScopusJs[0]|json_encode}).then(function() {ldelim} return load({$jwScopusJs[2]|json_encode}); {rdelim})
+			.then(function() {ldelim} return load({$jwScopusJs[3]|json_encode}); {rdelim})
+			.then(function() {ldelim} var box = document.getElementById('jwScopusPdf'); if (box) JwScopusSettings(box); {rdelim});
 	{rdelim});
 </script>
 <style>
@@ -17,6 +21,11 @@
 	#journalWidgetsSettings .jw-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 	#journalWidgetsSettings .jw-help { margin: 3px 0 0; color: #666; font-size: 12px; }
 	#journalWidgetsSettings .jw-intro { padding: 10px 12px; background: #f4f7fb; border-left: 4px solid #006798; margin-bottom: 16px; }
+	#journalWidgetsSettings .jw-pdf { padding: 12px; border: 1px dashed #9aa1b5; border-radius: 4px; }
+	#journalWidgetsSettings .jw-pdf-preview p { margin: 8px 0; }
+	#journalWidgetsSettings .jw-pdf-preview .jw-ok { color: #1b6e36; }
+	#journalWidgetsSettings .jw-pdf-preview .jw-warn { color: #9a3b00; }
+	#journalWidgetsSettings .jw-pdf-save { margin: 8px 0; }
 </style>
 
 <form class="pkp_form" id="journalWidgetsSettings" method="post" action="{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="settings" save=true}">
@@ -87,23 +96,27 @@
 		<div class="jw-f"><label for="jw-gy">Sitasi per tahun (grafik)</label><input type="text" id="jw-gy" name="scholarYears" value="{$scholarYears|escape}" placeholder="2021:5, 2022:15, 2023:20"></div>
 	</fieldset>
 
-	<fieldset><legend>Scopus Citation (isi manual dari halaman sumber jurnal di Scopus)</legend>
-		<div class="jw-row">
-			<div class="jw-f"><label for="jw-su">URL halaman sumber Scopus</label><input type="text" id="jw-su" name="scopusUrl" value="{$scopusUrl|escape}" placeholder="https://www.scopus.com/sourceid/..."></div>
-			<div class="jw-f"><label for="jw-sd">Tanggal update</label><input type="text" id="jw-sd" name="scopusUpdated" value="{$scopusUpdated|escape}"></div>
+	<fieldset><legend>Scopus Citation (diisi dari PDF Scopus)</legend>
+		<div class="jw-f jw-pdf" id="jwScopusPdf" data-worker="{$jwScopusJs[1]|escape}"
+			data-save="{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="scopusSave" escape=false}">
+			<p class="jw-pdf-status">{$jwScopusStatus|escape}</p>
+			<label for="jw-pdf">PDF dari Scopus (boleh pilih beberapa sekaligus)</label>
+			<input type="file" id="jw-pdf" class="jw-pdf-input" accept="application/pdf,.pdf" multiple>
+			<div class="jw-pdf-preview" aria-live="polite"></div>
+			<button type="button" class="pkp_button jw-pdf-save" disabled>Simpan data Scopus</button>
+			<p class="jw-help">Pilih dua jenis PDF hasil <i>Print &gt; Save as PDF</i>: (1) daftar dokumen CHEESA di Scopus, untuk tabel artikel; (2) halaman <i>View cited by</i>, untuk total sitasi dan grafik per tahun.
+				Sebelum mencetak, ubah <i>Display … results</i> di bagian bawah halaman agar semua dokumen tampil. PDF hanya dibaca di browser dan tidak disimpan di server.</p>
 		</div>
+		<div class="jw-f"><label for="jw-su">URL halaman Scopus (opsional, tautan "View in Scopus" di halaman Scopus Citedness)</label><input type="text" id="jw-su" name="scopusUrl" value="{$scopusUrl|escape}" placeholder="https://www.scopus.com/sourceid/..."></div>
 		<div class="jw-row">
 			<div class="jw-f"><label for="jw-s1">CiteScore</label><input type="text" id="jw-s1" name="scopusCiteScore" value="{$scopusCiteScore|escape}"></div>
 			<div class="jw-f"><label for="jw-s2">Tahun CiteScore</label><input type="text" id="jw-s2" name="scopusCiteYear" value="{$scopusCiteYear|escape}" placeholder="2025"></div>
 			<div class="jw-f"><label for="jw-s3">Kuartil</label><input type="text" id="jw-s3" name="scopusQuartile" value="{$scopusQuartile|escape}" placeholder="Q2"></div>
 			<div class="jw-f"><label for="jw-s4">SJR</label><input type="text" id="jw-s4" name="scopusSjr" value="{$scopusSjr|escape}"></div>
 			<div class="jw-f"><label for="jw-s5">SNIP</label><input type="text" id="jw-s5" name="scopusSnip" value="{$scopusSnip|escape}"></div>
-			<div class="jw-f"><label for="jw-s6">Total sitasi</label><input type="text" id="jw-s6" name="scopusCitations" value="{$scopusCitations|escape}"></div>
-			<div class="jw-f"><label for="jw-s7">Jumlah dokumen</label><input type="text" id="jw-s7" name="scopusDocs" value="{$scopusDocs|escape}"></div>
 			<div class="jw-f"><label for="jw-s8">h-index</label><input type="text" id="jw-s8" name="scopusH" value="{$scopusH|escape}"></div>
 		</div>
-		<div class="jw-f"><label for="jw-sy">Sitasi per tahun (grafik)</label><input type="text" id="jw-sy" name="scopusYears" value="{$scopusYears|escape}" placeholder="2020:1, 2021:1, 2022:4, 2023:6, 2024:17"></div>
-		<p class="jw-help">Isian yang dikosongkan tidak ditampilkan. Widget tidak tampil bila CiteScore, total sitasi, dan grafik kosong.</p>
+		<p class="jw-help">CiteScore, kuartil, SJR, SNIP, dan h-index tidak ada di PDF tersebut. Biarkan kosong bila tidak ingin ditampilkan.</p>
 	</fieldset>
 
 	<fieldset><legend>Poster / Flyer</legend>

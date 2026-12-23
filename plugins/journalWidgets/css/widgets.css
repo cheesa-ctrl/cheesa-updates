@@ -2,7 +2,7 @@
    Journal Portal Widgets — gaya blok sidebar
    Warna: --jw-primary dan --jw-accent (diatur dari Settings plugin).
    ========================================================================== */
-.jw-block {
+.jw-block, .jw-page {
   --jw-primary: #030271;
   --jw-accent: #ed991f;
   --jw-line: #e3e7ef;
@@ -180,6 +180,76 @@
 .jw-sc-tiles b { display: block; font-size: 1rem; color: var(--jw-primary); }
 .jw-sc-tiles span { font-size: .62rem; color: var(--jw-muted); text-transform: uppercase; letter-spacing: .04em; }
 .jw-sc-chart .jw-gs-col:last-child i { background: #e9711c; }
+
+/* Halaman Scopus Citedness */
+.jw-page, .jw-page * { box-sizing: border-box; }
+.jw-sp section { margin: 32px 0 0; }
+.jw-sp h2 { margin: 0 0 12px; font-size: 1.2rem; color: var(--jw-primary); }
+.jw-sp p { text-align: left !important; }
+.jw-sp .jw-sp-kicker { margin: 0 0 4px; font-weight: 700; color: var(--jw-primary); }
+.jw-sp .jw-sp-intro { margin: 0 0 18px; max-width: 70ch; }
+.jw-sp .jw-sp-note { margin: 8px 0; font-size: .84rem; line-height: 1.5; color: var(--jw-muted); }
+.jw-sp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+.jw-sp-card { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--jw-line); border-radius: 8px; background: #fff; }
+.jw-sp-hex { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 43px; background: var(--jw-primary); color: #fff; font-size: .95rem;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.jw-sp-card b { display: block; font-size: 1.3rem; line-height: 1.2; color: var(--jw-primary); white-space: nowrap; }
+.jw-sp-card small { display: block; font-size: .78rem; line-height: 1.3; color: var(--jw-muted); }
+.jw-sp-facts { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+.jw-sp-fact { padding: 16px; border: 1px solid var(--jw-line); border-radius: 8px; background: var(--jw-soft); }
+.jw-sp-fact small { display: block; font-size: .82rem; color: var(--jw-muted); }
+.jw-sp-fact b { display: block; margin: 2px 0 6px; font-size: 1.3rem; line-height: 1.25; color: var(--jw-primary); }
+.jw-sp .jw-sp-fact p { margin: 0; font-size: .88rem; line-height: 1.5; }
+.jw-sp-fact.is-top { border-color: var(--jw-primary); background: var(--jw-primary); }
+.jw-sp .is-top small, .jw-sp .is-top p, .jw-sp .is-top p a { color: #fff !important; }
+.jw-sp .jw-sp-fact.is-top b { color: var(--jw-accent) !important; }
+.jw-sp .is-top a { background: none !important; text-decoration: underline !important; }
+.jw-sp-scroll { overflow-x: auto; }
+.jw-sp .jw-sp-chart { display: flex; min-width: min-content; }
+.jw-sp-col { flex: 1 0 36px; text-align: center; }
+.jw-sp-plot { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 236px; border-bottom: 1px solid #c3c9d8; }
+.jw-sp-plot b { flex: none; margin-bottom: 4px; font-size: .88rem; color: var(--jw-ink); }
+.jw-sp-plot i { display: block; flex: none; width: 60%; max-width: 44px; background: var(--jw-primary); border-radius: 4px 4px 0 0; }
+.jw-sp-col.is-peak i { background: var(--jw-accent); }
+.jw-sp-col:hover i { opacity: .82; }
+.jw-sp-year { display: block; padding-top: 6px; font-size: .82rem; color: var(--jw-ink); }
+.jw-sp-sub { display: block; padding: 0 2px; font-size: .72rem; line-height: 1.3; color: var(--jw-muted); }
+.jw-sp .jw-sp-scroll + .jw-sp-note { margin-top: 14px; }
+.jw-sp-band { display: grid; grid-template-columns: 110px 1fr 130px; align-items: center; gap: 12px; padding: 7px 0; font-size: .88rem; }
+.jw-sp-track { height: 14px; border-radius: 4px; background: #eceff5; overflow: hidden; }
+.jw-sp-track i { display: block; height: 100%; background: var(--jw-primary); border-radius: 0 4px 4px 0; }
+.jw-sp .jw-sp-table { width: 100%; border-collapse: collapse; counter-reset: jw-row; font-size: .92rem; }
+.jw-sp-table th { padding: 8px; border-bottom: 2px solid var(--jw-primary); text-align: left; font-size: .84rem; white-space: nowrap; color: var(--jw-primary); }
+.jw-sp-table th button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.jw-sp-table th button::after { content: " \2195"; opacity: .45; }
+.jw-sp-table th[aria-sort=ascending] button::after { content: " \2191"; opacity: 1; }
+.jw-sp-table th[aria-sort=descending] button::after { content: " \2193"; opacity: 1; }
+.jw-sp-table td { padding: 10px 8px; border-bottom: 1px solid var(--jw-line); vertical-align: top; }
+.jw-sp-table tbody tr { counter-increment: jw-row; }
+.jw-sp-table td:first-child { width: 2.6em; color: var(--jw-muted); }
+.jw-sp-table td:first-child::before { content: counter(jw-row); }
+.jw-sp .jw-sp-table :is(th, td):nth-child(n+3) { width: 1%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jw-sp .jw-sp-table :is(th, td):nth-child(4) { text-align: left; }
+.jw-sp-title { display: block; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.jw-sp-title em { font-weight: 400; color: var(--jw-muted); }
+.jw-sp .jw-sp-title a { background: none !important; color: var(--jw-primary); text-decoration: none !important; }
+.jw-sp .jw-sp-title a:hover { text-decoration: underline !important; }
+.jw-sp-au, .jw-sp-src { display: block; margin-top: 3px; font-size: .82rem; line-height: 1.5; color: var(--jw-muted); }
+.jw-sp-src { display: none; }
+.jw-sp .jw-sp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 20px 0 0; font-size: .84rem; line-height: 1.5; color: var(--jw-muted); }
+@media (max-width: 700px) {
+  .jw-sp-cards { grid-template-columns: 1fr 1fr; }
+  .jw-sp-facts { grid-template-columns: 1fr; }
+  .jw-sp-card { padding: 10px 8px; gap: 8px; }
+  .jw-sp-card b { font-size: 1.15rem; }
+  .jw-sp-col { flex-basis: 32px; }
+  .jw-sp-sub { width: min-content; margin: 0 auto; padding: 0; font-size: .66rem; }
+  .jw-sp-band { grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .jw-sp-track { grid-column: 1 / -1; grid-row: 2; }
+  .jw-sp .jw-sp-table :is(th, td) { padding: 10px 6px !important; }
+  .jw-sp .jw-sp-table :is(th, td):first-child, .jw-sp .jw-sp-table :is(th, td):nth-child(4) { display: none; }
+  .jw-sp-src { display: block; }
+}
 
 /* 12. Poster */
 .jw-poster { display: block; }
