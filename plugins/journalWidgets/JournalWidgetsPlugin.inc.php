@@ -548,27 +548,52 @@ class JournalWidgetsPlugin extends GenericPlugin {
 		$cid = $context->getId();
 		$rows = $this->scopusArticles($cid);
 		if (!$rows) return null;
-		$ids = [];
-		$sql = 'SELECT s.submission_id AS id, ps.setting_value AS title FROM submissions s
-			JOIN publication_settings ps ON ps.publication_id = s.current_publication_id
-			WHERE s.context_id = ? AND s.status = ? AND ps.setting_name = ?';
-		foreach ($this->query($sql, [(int) $cid, self::ST_PUBLISHED, 'title']) as $r) $ids[$this->titleKey($r['title'])] = (int) $r['id'];
+		$this->import('JwScopusMatch');
+		$match = new JwScopusMatch($this->publishedArticles($cid));
 		$articles = [];
 		foreach ($rows as $r) {
-			$key = $this->titleKey($r[0]);
-			$articles[] = ['title' => $r[0], 'authors' => $r[1], 'source' => $r[2], 'year' => (int) $r[3], 'cites' => (int) $r[4],
-				'url' => strlen($key) >= 15 && isset($ids[$key]) ? $request->url(null, 'article', 'view', $ids[$key]) : ''];
+			$a = ['title' => $r[0], 'authors' => $r[1], 'source' => $r[2], 'year' => (int) $r[3], 'cites' => (int) $r[4], 'url' => ''];
+			if ($hit = $match->find($a)) {
+				$a['url'] = $request->url(null, 'article', 'view', $hit['id']);
+				if (JwScopusMatch::isUntitled($a['title'])) $a['title'] = $hit['titles'][0];   // judul kosong di Scopus: pakai judul di OJS
+			}
+			$articles[] = $a;
 		}
 		usort($articles, function ($a, $b) { return ($b['year'] <=> $a['year']) ?: ($b['cites'] <=> $a['cites']) ?: strcmp($a['title'], $b['title']); });
 		$s = $this->scopusSummary($cid);
 		return ['articles' => $articles, 'citing' => $s['citedby']['total'] ?? 0, 'journal' => $context->getLocalizedAcronym() ?: $context->getLocalizedName()] + $this->dataScopus($context, $request);
 	}
 
-	/** Judul tanpa tag, tanda baca, dan beda huruf besar/kecil, untuk mencocokkan judul Scopus dengan artikel di OJS. */
-	private function titleKey($title) {
-		$t = html_entity_decode(strip_tags((string) $title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-		$t = str_replace(['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'], range(0, 9), $t);
-		return (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($t, 'UTF-8'));
+	/** Artikel terbit di OJS untuk JwScopusMatch: judul semua bahasa, nama penulis, volume, nomor, tahun, halaman. */
+	private function publishedArticles($contextId) {
+		$where = ' WHERE s.context_id = ? AND s.status = ?';
+		$params = [(int) $contextId, self::ST_PUBLISHED];
+		$out = [];
+		$rows = $this->query('SELECT s.submission_id AS id, ps.setting_name AS name, ps.setting_value AS val FROM submissions s
+			JOIN publication_settings ps ON ps.publication_id = s.current_publication_id' . $where . " AND ps.setting_name IN ('title', 'pages', 'issueId')", $params);
+		$issueOf = [];
+		foreach ($rows as $r) {
+			$id = (int) $r['id'];
+			if (!isset($out[$id])) $out[$id] = ['id' => $id, 'titles' => [], 'authors' => [], 'volume' => '', 'number' => '', 'year' => 0, 'pages' => ''];
+			if ($r['name'] === 'title') { if (trim((string) $r['val']) !== '') $out[$id]['titles'][] = trim(strip_tags($r['val'])); }
+			elseif ($r['name'] === 'pages') $out[$id]['pages'] = (string) $r['val'];
+			else $issueOf[$id] = (int) $r['val'];
+		}
+		foreach ($out as $id => $a) if (!$a['titles']) unset($out[$id]);
+		foreach ($this->query('SELECT s.submission_id AS id, a.author_id AS author, aus.setting_value AS val FROM submissions s
+			JOIN authors a ON a.publication_id = s.current_publication_id
+			JOIN author_settings aus ON aus.author_id = a.author_id' . $where . " AND aus.setting_name IN ('givenName', 'familyName') ORDER BY a.seq, a.author_id", $params) as $r) {
+			$id = (int) $r['id'];
+			if (isset($out[$id])) $out[$id]['authors'][$r['author']] = ($out[$id]['authors'][$r['author']] ?? '') . ' ' . $r['val'];
+		}
+		$issues = [];
+		foreach ($this->query('SELECT issue_id AS id, volume, number, year FROM issues WHERE journal_id = ?', [(int) $contextId]) as $r) $issues[(int) $r['id']] = $r;
+		foreach ($issueOf as $id => $issueId) {
+			if (!isset($out[$id], $issues[$issueId])) continue;
+			$i = $issues[$issueId];
+			$out[$id] = ['volume' => (string) $i['volume'], 'number' => trim((string) $i['number']), 'year' => (int) $i['year']] + $out[$id];
+		}
+		return $out;
 	}
 
 	/** "2026-12-23" -> "23 December 2026" */

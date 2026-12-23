@@ -107,7 +107,7 @@
 			<p class="jw-help">Pilih dua jenis PDF hasil <i>Print &gt; Save as PDF</i>: (1) daftar dokumen CHEESA di Scopus, untuk tabel artikel; (2) halaman <i>View cited by</i>, untuk total sitasi dan grafik per tahun.
 				Sebelum mencetak, ubah <i>Display … results</i> di bagian bawah halaman agar semua dokumen tampil. PDF hanya dibaca di browser dan tidak disimpan di server.</p>
 		</div>
-		<div class="jw-f"><label for="jw-su">URL halaman Scopus (opsional, tautan "View in Scopus" di halaman Scopus Citedness)</label><input type="text" id="jw-su" name="scopusUrl" value="{$scopusUrl|escape}" placeholder="https://www.scopus.com/sourceid/..."></div>
+		<div class="jw-f"><label for="jw-su">URL halaman Scopus (opsional, dipakai tautan "Scopus source" selama daftar artikel belum diisi dari PDF)</label><input type="text" id="jw-su" name="scopusUrl" value="{$scopusUrl|escape}" placeholder="https://www.scopus.com/sourceid/..."></div>
 		<div class="jw-row">
 			<div class="jw-f"><label for="jw-s1">CiteScore</label><input type="text" id="jw-s1" name="scopusCiteScore" value="{$scopusCiteScore|escape}"></div>
 			<div class="jw-f"><label for="jw-s2">Tahun CiteScore</label><input type="text" id="jw-s2" name="scopusCiteYear" value="{$scopusCiteYear|escape}" placeholder="2025"></div>

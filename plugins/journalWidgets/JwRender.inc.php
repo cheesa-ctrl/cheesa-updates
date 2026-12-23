@@ -333,12 +333,7 @@ class JwRender {
 				. '<td data-v="' . (int) $a['cites'] . '"><b class="jw-sp-cites">' . (int) $a['cites'] . '</b></td></tr>';
 		}
 		$h .= '</tbody></table>';
-		if ($d['citing'] && $sum > $d['citing']) {
-			$h .= '<p class="jw-sp-note">' . self::plural($d['citing'], 'document') . ' in Scopus cite these articles. A document that cites several articles counts once for each of them, so total citations is higher.</p>';
-		}
-		$h .= '</section><p class="jw-sp-foot"><span>Source: Scopus (' . self::plural($n, 'document') . ', ' . self::plural($sum, 'citation') . '). Updated ' . self::e($d['updated']) . '. Titles, years, and volumes are shown as recorded in Scopus.</span>'
-			. ($d['url'] !== '' ? ' <a href="' . self::u($d['url']) . '" target="_blank" rel="noopener">' . self::ico('external-link') . ' View in Scopus</a>' : '') . '</p>';
-		return $h . '</div>';
+		return $h . '</section></div>';
 	}
 
 	private static function plural($n, $word) { return (int) $n . ' ' . $word . ((int) $n === 1 ? '' : 's'); }
@@ -351,16 +346,16 @@ class JwRender {
 	}
 
 	private static function articleTitle($a) {
-		if ($a['title'] === '' || preg_match('/^\[?no title available\]?$/i', $a['title'])) return '<em>(Title not recorded in Scopus)</em>';
+		if (JwScopusMatch::isUntitled($a['title'])) return '<em>(Title not recorded in Scopus)</em>';
 		return $a['url'] !== '' ? '<a href="' . self::u($a['url']) . '">' . self::e($a['title']) . '</a>' : self::e($a['title']);
 	}
 
 	/** "Cheesa Chem Eng Res Artic, 4(2)" -> "Vol. 4, No. 2" */
 	private static function volNo($source) {
-		if (!preg_match('/,\s*(\d+)?\s*(?:\(([^()]+)\))?\s*$/', $source, $m)) return '';
+		list($vol, $no) = JwScopusMatch::volNo($source);
 		$out = [];
-		if (!empty($m[1])) $out[] = 'Vol. ' . $m[1];
-		if (!empty($m[2])) $out[] = 'No. ' . $m[2];
+		if ($vol !== '') $out[] = 'Vol. ' . $vol;
+		if ($no !== '') $out[] = 'No. ' . $no;
 		return implode(', ', $out);
 	}
 
