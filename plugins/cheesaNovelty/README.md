@@ -30,3 +30,10 @@ Stylesheet dan script CHEESA lama sudah dibawa di dalam tema (`styles/cheesa-leg
 
 ## Copot / kembali
 Pilih kembali *Default Theme* di Appearance > Theme, lalu tempel lagi backup kode lama bila sudah dihapus.
+
+## Dashboard tema (1.13.0)
+Buka dari dasbor OJS: **CHEESA Plugin > Theme Dashboard**, atau tombol *Theme dashboard* di kiri bawah situs saat login sebagai pengelola.
+- Hanya untuk Journal Manager / Journal Editor.
+- Pengaturan yang sama tetap ada di Appearance > Theme; keduanya memakai data yang sama.
+- Pratinjau menampilkan perubahan sebelum disimpan. Pengunjung baru melihatnya setelah Save.
+- Hero memerlukan plugin Journal Hero, halaman statis memerlukan Static Pages Plugin.

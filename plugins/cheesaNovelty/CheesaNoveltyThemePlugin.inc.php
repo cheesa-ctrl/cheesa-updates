@@ -12,6 +12,9 @@
 import('lib.pkp.classes.plugins.ThemePlugin');
 require_once(__DIR__ . '/classes/CheesaLicense.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeArticleMeta.inc.php');
+require_once(__DIR__ . '/classes/CheesaThemeDashboard.inc.php');
+require_once(__DIR__ . '/classes/CheesaThemeBoard.inc.php');
+require_once(__DIR__ . '/classes/CheesaThemePageTemplates.inc.php');
 
 class CheesaNoveltyThemePlugin extends ThemePlugin {
 
@@ -50,168 +53,172 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 
 		/* ---------------- Opsi tema (Settings > Website > Appearance > Theme) ---------------- */
 		$this->addOption('chNavy', 'FieldColor', [
-			'label' => 'Warna utama (navy)',
-			'description' => 'Warna header, menu, judul blok, dan tombol.',
+			'label' => 'Main colour (navy)',
+			'description' => 'Colour of the header, menu, block titles and buttons.',
 			'default' => '#030271',
 		]);
 		$this->addOption('chAccent', 'FieldColor', [
-			'label' => 'Warna aksen (area putih)',
-			'description' => 'Ikon kartu artikel, garis aktif, penanda, dan sorotan pada area berlatar putih. Warna teks di atas aksen dipilih otomatis (putih/gelap).',
+			'label' => 'Accent colour (on white)',
+			'description' => 'Article card icons, active lines, markers and highlights on white. The text colour on the accent (white or dark) is chosen automatically.',
 			'default' => '#ed991f',
 		]);
 		$this->addOption('chHeaderAccent', 'FieldColor', [
-			'label' => 'Warna sorotan header & menu (di atas navy)',
-			'description' => 'Sorotan lain di atas latar navy: pita judul artikel & halaman, footer, tombol Register (dropdown), dan hover. Bila terlalu gelap di atas warna utama, otomatis dipakai versi lebih terang dari warna yang sama.',
+			'label' => 'Header and menu highlight (on navy)',
+			'description' => 'Other highlights on navy: article and page title bands, footer, Register button (dropdown) and hover. If it is too dark on the main colour, a lighter version is used automatically.',
 			'default' => '#ed991f',
 		]);
 		$this->addOption('chLayout', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Lebar halaman',
+			'label' => 'Page width',
 			'options' => [
-				['value' => 'full', 'label' => 'Penuh (header & isi selebar layar)'],
-				['value' => 'wide', 'label' => 'Lebar (maksimal 1440px, di tengah layar; tidak melebar saat browser di-zoom out)'],
-				['value' => 'boxed', 'label' => 'Kotak (maksimal 1160px, bawaan OJS)'],
+				['value' => 'full', 'label' => 'Full (header and content across the screen)'],
+				['value' => 'wide', 'label' => 'Wide (up to 1440px, centred; does not widen when the browser is zoomed out)'],
+				['value' => 'boxed', 'label' => 'Boxed (up to 1160px, the OJS default)'],
 			],
 			'default' => 'full',
 		]);
 		/* --- warna bagian header (masing-masing bisa dipilih sendiri) --- */
 		$this->addOption('chIssnColor', 'FieldColor', [
-			'label' => 'Header: angka ISSN',
-			'description' => 'Warna angka pada kapsul Online ISSN / Print ISSN di kanan atas.',
+			'label' => 'Header: ISSN numbers',
+			'description' => 'Colour of the numbers in the Online ISSN and Print ISSN labels at the top right.',
 			'default' => '#ffffff',
 		]);
 		$this->addOption('chMenuIconColor', 'FieldColor', [
-			'label' => 'Header: ikon menu',
-			'description' => 'Warna ikon di depan Home, Issue, Editorial Team, dan menu lainnya.',
+			'label' => 'Header: menu icons',
+			'description' => 'Colour of the icons before Home, Issue, Editorial Team and the other menu items.',
 			'default' => '#ffffff',
 		]);
 		$this->addOption('chLoginBg', 'FieldColor', [
-			'label' => 'Header: tombol Login / nama pengguna (latar)',
+			'label' => 'Header: Login button / username (background)',
 			'default' => '#ffffff',
 		]);
 		$this->addOption('chLoginText', 'FieldColor', [
-			'label' => 'Header: tombol Login / nama pengguna (tulisan & ikon)',
+			'label' => 'Header: Login button / username (text and icon)',
 			'default' => '#111111',
 		]);
 		$this->addOption('chSearchBg', 'FieldColor', [
-			'label' => 'Header: tombol Search',
-			'description' => 'Warna tulisan tombol dipilih otomatis (putih/gelap) supaya terbaca.',
+			'label' => 'Header: Search button',
+			'description' => 'The button text colour (white or dark) is chosen automatically so that it stays readable.',
 			'default' => '#1e88e5',
 		]);
 		$this->addOption('chMenuLine', 'FieldColor', [
-			'label' => 'Header: garis bawah menu & penanda menu aktif',
+			'label' => 'Header: line below the menu and active menu marker',
 			'default' => '#1e88e5',
 		]);
 		$this->addOption('chLeftBlocks', 'FieldText', [
-			'label' => 'Blok kolom KIRI (beranda)',
-			'description' => 'Judul blok sidebar, dipisah koma, urut dari atas. Huruf besar/kecil tidak berpengaruh.',
+			'label' => 'LEFT column blocks (home page)',
+			'description' => 'Titles of sidebar blocks, separated by commas, from top to bottom. Upper and lower case do not matter.',
 			'default' => 'Additional Information, Journal Archive, Diversity of Authors',
 		]);
 		$this->addOption('chRightBlocks', 'FieldText', [
-			'label' => 'Blok kolom KANAN (beranda)',
-			'description' => 'Judul blok sidebar, dipisah koma. Blok yang tidak tercantum ditaruh di bawah kolom kanan.',
+			'label' => 'RIGHT column blocks (home page)',
+			'description' => 'Titles of sidebar blocks, separated by commas. Blocks that are not listed go to the bottom of the right column.',
 			'default' => 'Submission Menu, CHEESA Profiles, Additional Menu, Visitors',
 		]);
 		$this->addOption('chSidebarPages', 'FieldTextarea', [
-			'label' => 'Blok sidebar kiri per halaman (selain beranda)',
-			'description' => 'Satu baris per aturan: halaman | blok, blok, ... Halaman = bagian alamat setelah /cheesa/ (boleh beberapa, pisahkan koma). Tanda * = semua halaman lain. Nama blok = judul blok (Additional Information, Submission Menu, Published Volumes, Article Info, Actions, dll). Kosongkan untuk susunan bawaan.',
+			'label' => 'Left sidebar blocks by page (except the home page)',
+			'description' => 'One rule per line: page | block, block, ... Page = the part of the address after /cheesa/ (several allowed, separated by commas). * = all other pages. Block name = block title (Additional Information, Submission Menu, Published Volumes, Article Info, Actions, etc.). Leave empty for the default order.',
 			'default' => "* | Additional Information, Actions\narticle/view | Article Info, Published Volumes\nissue | Published Volumes, Additional Information\nabout/submissions, authorguidelines | Submission Menu, Additional Information, Actions",
 		]);
 		$this->addOption('chCoverCard', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Kartu "Journal Issue" (cover terbitan) di kolom kiri beranda',
-			'description' => 'Kartu ini dibuat oleh tema (bukan plugin terpisah), jadi diatur dari sini.',
-			'options' => [['value' => 'on', 'label' => 'Tampilkan'], ['value' => 'off', 'label' => 'Sembunyikan']],
+			'label' => '"Journal Issue" card (issue cover) in the left column of the home page',
+			'description' => 'The theme makes this card (not a separate plugin), so it is set here.',
+			'options' => [['value' => 'on', 'label' => 'Show'], ['value' => 'off', 'label' => 'Hide']],
 			'default' => 'on',
 		]);
 		$this->addOption('chCardStats', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Kartu artikel: negara penulis & statistik dari OJS',
-			'description' => 'Negara diambil dari metadata Country penulis; Views & Downloads dari statistik OJS.',
-			'options' => [['value' => 'on', 'label' => 'Tampilkan'], ['value' => 'off', 'label' => 'Sembunyikan']],
+			'label' => 'Article cards: author countries and OJS statistics',
+			'description' => 'Countries come from the Country metadata of the authors, views and downloads from the OJS statistics.',
+			'options' => [['value' => 'on', 'label' => 'Show'], ['value' => 'off', 'label' => 'Hide']],
 			'default' => 'on',
 		]);
 		$this->addOption('chCardCitations', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Kartu artikel: badge sitasi Dimensions',
-			'description' => 'Badge resmi Dimensions (jumlah sitasi) di samping Downloads, untuk artikel yang punya DOI.',
-			'options' => [['value' => 'on', 'label' => 'Tampilkan'], ['value' => 'off', 'label' => 'Sembunyikan']],
+			'label' => 'Article cards: Dimensions citation badge',
+			'description' => 'The official Dimensions badge (number of citations) beside Downloads, for articles with a DOI.',
+			'options' => [['value' => 'on', 'label' => 'Show'], ['value' => 'off', 'label' => 'Hide']],
 			'default' => 'on',
 		]);
 		$this->addOption('chCorrEmail', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Penulis korespondensi di halaman artikel',
-			'description' => 'Penulis korespondensi = Primary Contact pada metadata artikel.',
+			'label' => 'Corresponding author on the article page',
+			'description' => 'Corresponding author = Primary Contact in the article metadata.',
 			'options' => [
-				['value' => 'on', 'label' => 'Tandai dan tautkan ke email penulis'],
-				['value' => 'mark', 'label' => 'Tandai saja (email tidak ditampilkan)'],
+				['value' => 'on', 'label' => 'Mark, and link to the email of the author'],
+				['value' => 'mark', 'label' => 'Mark only (email not shown)'],
 			],
 			'default' => 'on',
 		]);
 		$this->addOption('chArticleFacts', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Halaman artikel: tanggal proses, editor, hak cipta & lisensi',
-			'description' => 'Received, Revised, Accepted, Available online, Published (dari riwayat naskah), Editor(s) yang menangani, serta Copyright dan lisensi.',
+			'label' => 'Article page: process dates, editor, copyright and licence',
+			'description' => 'Received, Revised, Accepted, Available online and Published (from the manuscript history), the handling editor(s), and the copyright and licence.',
 			'options' => [
-				['value' => 'on', 'label' => 'Tampilkan semua'],
-				['value' => 'noeditor', 'label' => 'Tampilkan tanpa nama editor'],
-				['value' => 'off', 'label' => 'Sembunyikan'],
+				['value' => 'on', 'label' => 'Show all'],
+				['value' => 'noeditor', 'label' => 'Show without editor names'],
+				['value' => 'off', 'label' => 'Hide'],
 			],
 			'default' => 'on',
 		]);
 		$this->addOption('chSubmitUrl', 'FieldText', [
-			'label' => 'Tautan tombol "Submit Your Paper"',
-			'description' => 'Kosongkan untuk memakai halaman Submissions jurnal.',
+			'label' => '"Submit Your Paper" button link',
+			'description' => 'Leave empty to use the Submissions page of the journal.',
 			'default' => '',
 		]);
 		$this->addOption('chReviewerUrl', 'FieldText', [
-			'label' => 'Tautan tombol "Become a Reviewer"',
-			'description' => 'Kosongkan untuk memakai halaman /rolereg.',
+			'label' => '"Become a Reviewer" button link',
+			'description' => 'Leave empty to use the /rolereg page.',
 			'default' => '',
 		]);
 		$this->addOption('chRegisterMenu', 'FieldTextarea', [
-			'label' => 'Tombol Register di header (untuk pengunjung yang belum login)',
-			'description' => 'Baris pertama: Teks|URL tombol. Baris berikutnya yang diawali tanda minus (-) menjadi isi dropdown, mis. "- Author|https://..." dan "- Editor/Reviewer|https://...". Kosongkan untuk memakai menu pengguna OJS saja. Bila menu pengguna OJS sudah punya item Register, isian ini tidak dipakai (tidak dobel).',
+			'label' => 'Register button in the header (for visitors who are not logged in)',
+			'description' => 'First line: button text|URL. Later lines that start with a minus sign (-) become dropdown items, e.g. "- Author|https://..." and "- Editor/Reviewer|https://...". Leave empty to use only the OJS user menu. If the OJS user menu already has a Register item, this is not used, so it never appears twice.',
 			'default' => "Register|https://journal-ft.unipma.ac.id/cheesa/auth-reg",
 		]);
 		$this->addOption('chSocial', 'FieldTextarea', [
-			'label' => 'Media sosial (panel tombol cepat)',
-			'description' => 'Satu baris per akun: Nama|URL. Nama yang dikenali: Instagram, Whatsapp, Facebook, Twitter, X, Youtube, Linkedin, Telegram, Email.',
+			'label' => 'Social media (quick button panel)',
+			'description' => 'One account per line: Name|URL. Known names: Instagram, Whatsapp, Facebook, Twitter, X, Youtube, Linkedin, Telegram, Email.',
 			'default' => "Instagram|https://www.instagram.com/\nWhatsapp|https://wa.me/\nEmail|mailto:cheesa@unipma.ac.id",
 		]);
 		$this->addOption('chIndexing', 'FieldTextarea', [
-			'label' => 'Logo indeksasi (carousel di beranda)',
-			'description' => 'Satu baris per logo: Nama|URL gambar logo|URL tautan. Kosongkan untuk membuat otomatis dari blok "CHEESA Profiles" (tampil sebagai label teks).',
+			'label' => 'Indexing logos (carousel on the home page)',
+			'description' => 'One logo per line: Name|logo image URL|link URL. Leave empty to build it automatically from the "CHEESA Profiles" block (shown as text labels).',
 			'default' => '',
 		]);
 		$this->addOption('chUpcoming', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Tab "Upcoming Issue" di beranda',
+			'label' => '"Upcoming Issue" tab on the home page',
 			'options' => [
-				['value' => 'on', 'label' => 'Tampilkan (terbitan berikutnya yang belum dipublikasikan + daftar artikel terjadwal)'],
-				['value' => 'off', 'label' => 'Sembunyikan'],
+				['value' => 'on', 'label' => 'Show (the next unpublished issue and its scheduled articles)'],
+				['value' => 'off', 'label' => 'Hide'],
 			],
 			'default' => 'on',
 		]);
 		$this->addOption('chHomeArticles', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Daftar artikel Current Issue di beranda',
+			'label' => 'Current Issue articles on the home page',
 			'options' => [
-				['value' => 'on', 'label' => 'Tampilkan sebagai kartu bergambar (gaya portal)'],
-				['value' => 'off', 'label' => 'Sembunyikan (hanya info terbitan + tombol See Current Issue)'],
+				['value' => 'on', 'label' => 'Show as cards with images (portal style)'],
+				['value' => 'off', 'label' => 'Hide (only the issue details and the See Current Issue button)'],
 			],
 			'default' => 'on',
 		]);
 		$this->addOption('chLegacy', 'FieldOptions', [
 			'type' => 'radio',
-			'label' => 'Kode CHEESA lama (stylesheet + script)',
-			'description' => 'Fitur lama (slider pengumuman, Journal Archive, bendera, tab artikel, Cite Article, statistik negara, dsb.) sudah dibawa di dalam tema. Bila kode lama masih ada di pengaturan Appearance, bagian yang sama di tema dilewati otomatis.',
+			'label' => 'Older CHEESA code (stylesheet and script)',
+			'description' => 'The older features (announcement slider, Journal Archive, flags, article tabs, Cite Article, country statistics, etc.) are part of the theme. If the older code is still in the Appearance settings, the same parts of the theme are skipped automatically.',
 			'options' => [
-				['value' => 'on', 'label' => 'Muat dari tema (disarankan)'],
-				['value' => 'off', 'label' => 'Jangan muat (pakai kode di pengaturan Appearance saja)'],
+				['value' => 'on', 'label' => 'Load from the theme (recommended)'],
+				['value' => 'off', 'label' => 'Do not load (use only the code in the Appearance settings)'],
 			],
 			'default' => 'on',
 		]);
+
+		/* ---------------- Dashboard tema ---------------- */
+		$this->_loadDraft();   // hanya untuk ?chpreview=1 oleh pengelola jurnal
+		HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addDashboardMenu']);
 
 		/* ---------------- Gaya ---------------- */
 		$this->addStyle('cheesa-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&family=Noto+Serif:wght@400;700&display=swap', ['baseUrl' => '']);
@@ -242,6 +249,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			. ';--nv-search-fg:' . $this->_onColor($sb)
 			. ';--nv-menu-line:' . $this->_color($this->getOption('chMenuLine'), '#1e88e5')
 			. ';--nv-hl:' . $hl . ';--nv-on-hl:' . $this->_onColor($hl) . ';}', ['inline' => true]);
+		$this->_dashStyles();
 		if ($this->getOption('chHomeArticles') === 'off') {
 			$this->addStyle('cheesa-hide-home-articles', ':root body .page_index_journal .current_issue .sections{display:none!important}', ['inline' => true]);
 		}
@@ -278,6 +286,9 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		// plugin CHEESA Full Text hanya menambahkan isi teks lengkap bila DOCX sudah dikonversi
 		HookRegistry::register('ArticleHandler::view', [$this, 'prepareArticlePage']);
 
+		HookRegistry::register('TemplateManager::display', [$this, 'addBoard']);
+		if ($this->extra('chBoardHome') === 'on') HookRegistry::register('Templates::Index::journal', [$this, 'addHomeBoard']);
+
 		/* ---------------- Upcoming Issue (dikirim tersembunyi, disusun jadi tab oleh script) ---------------- */
 		if ($this->getOption('chUpcoming') !== 'off') {
 			HookRegistry::register('Templates::Index::journal', [$this, 'addUpcomingIssue']);
@@ -304,8 +315,16 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 				$conn = class_exists('Illuminate\Database\Capsule\Manager') ? \Illuminate\Database\Capsule\Manager::connection() : null;
 				if ($conn && method_exists($conn, 'getQueryLog')) {
 					$log = $conn->getQueryLog(); $qt = 0; $slow = [];
-					foreach ($log as $l) { $qt += $l['time']; if ($l['time'] > 20) $slow[] = round($l['time']) . 'ms ' . substr(preg_replace('/\s+/', ' ', $l['query']), 0, 90); }
-					$q = ' | db ' . count($log) . ' query ' . round($qt) . 'ms' . ($slow ? ' | lambat: ' . implode(' ;; ', array_slice($slow, 0, 8)) : '');
+					$shape = [];
+					foreach ($log as $l) {
+						$qt += $l['time']; if ($l['time'] > 20) $slow[] = round($l['time']) . 'ms ' . substr(preg_replace('/\s+/', ' ', $l['query']), 0, 90);
+						$k = substr(preg_replace(['/\s+/', '/\b\d+\b/', "/'[^']*'/", '/(\?\s*,\s*)+\?/'], [' ', '?', '?', '?,?'], $l['query']), 0, 110);
+						if (!isset($shape[$k])) $shape[$k] = [0, 0]; $shape[$k][0]++; $shape[$k][1] += $l['time'];
+					}
+					uasort($shape, function ($a, $b) { return $b[0] - $a[0]; });
+					$top = []; foreach (array_slice($shape, 0, 14, true) as $k => $v) $top[] = $v[0] . 'x ' . round($v[1]) . 'ms: ' . $k;
+					$q = ' | db ' . count($log) . ' query ' . round($qt) . 'ms' . ($slow ? ' | lambat: ' . implode(' ;; ', array_slice($slow, 0, 8)) : '')
+						. "\n   TERBANYAK:\n   " . implode("\n   ", $top);
 				}
 			} catch (\Throwable $e) {}
 			echo "\n<!-- cx-prof: total " . round(($now - $p['t0']) * 1000) . 'ms'
@@ -354,6 +373,8 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 					],
 				];
 			}
+			if (!empty($_GET['chpreview'])) $cfg['preview'] = true;
+			elseif ($user && CheesaThemeDashboard::canUse($request)) $cfg['dash'] = CheesaThemeDashboard::url($request, $this);
 			$args[0]->addJavaScript('cheesa-config', 'window.CHEESA_CFG=' . json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';',
 				['inline' => true, 'contexts' => 'frontend', 'priority' => STYLE_SEQUENCE_CORE]);
 		} catch (\Throwable $e) {
@@ -364,6 +385,119 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 
 	public function getDisplayName() {
 		return 'CHEESA Theme';
+	}
+
+	/* ================================================================
+	 * Dashboard tema (classes/CheesaThemeDashboard.inc.php)
+	 * ================================================================ */
+
+	/** @var array nilai belum disimpan yang sedang dipratinjau */
+	private $_draft = [];
+
+	public function licenseReason() { return $this->license(); }
+	public function version() { return ltrim(str_replace('?v=', '', $this->_ver())); }
+	/** Opsi milik tema ini saja (tanpa opsi Default Theme). */
+	public function dashOptions() { return $this->options; }
+
+	/** Data tambahan dari dashboard; draf didahulukan saat pratinjau. */
+	public function extra($name) {
+		if (array_key_exists($name, $this->_draft)) return (string) $this->_draft[$name];
+		$c = Application::get()->getRequest()->getContext();
+		$v = $c ? $this->getSetting($c->getId(), $name) : null;
+		return $v === null ? CheesaThemeDashboard::EXTRAS[$name] : (string) $v;
+	}
+
+	private function _loadDraft() {
+		if (empty($_GET['chpreview'])) return;
+		try {
+			$request = Application::get()->getRequest(); $c = $request->getContext();
+			if (!$c) return;
+			$this->_draft = (new CheesaThemeDashboard($this))->readDraft($request);
+			if (!$this->_draft) return;
+			$this->_optionValues = array_merge($this->getOptionValues($c->getId()), array_intersect_key($this->_draft, $this->options));
+			// Journal Hero membaca pengaturannya dari cache OJS; ganti salinan di memori saja (berkas cache & database tidak disentuh)
+			$hero = [];
+			foreach ($this->_draft as $k => $v) if (strpos($k, 'hero.') === 0) $hero[substr($k, 5)] = $v;
+			if ($hero) {
+				$cache = DAORegistry::getDAO('PluginSettingsDAO')->_getCache($c->getId(), 'journalheroplugin');
+				$cache->get('enabled');
+				if (isset($cache->cache) && is_array($cache->cache)) $cache->cache = array_merge($cache->cache, $hero);
+			}
+		} catch (\Throwable $e) { error_log('CHEESA Theme preview: ' . $e->getMessage()); }
+	}
+
+	/** Font, warna footer, dan CSS tambahan dari dashboard. */
+	private function _dashStyles() {
+		$f = CheesaThemeDashboard::FONTS[$this->extra('chFont')] ?? null;
+		if ($f && $f[1]) $this->addStyle('cheesa-font-extra', 'https://fonts.googleapis.com/css2?family=' . $f[1] . '&display=swap', ['baseUrl' => '']);
+		$css = $f && $f[2] ? ':root{--nv-sans:' . $f[2] . ',Arial,sans-serif}:root body{font-family:var(--nv-sans)}' : '';
+		if (($bg = $this->_color($this->extra('chFooterBg'), '')) !== '') {
+			$css .= ':root body .pkp_structure_footer_wrapper{background:' . $bg . '!important}';
+		}
+		if (($ln = $this->_color($this->extra('chFooterLine'), '')) !== '') $css .= ':root body .pkp_structure_footer_wrapper{border-top-color:' . $ln . '!important}';
+		$css .= str_ireplace('</style', '', $this->extra('chCustomCss'));
+		if (trim($css) !== '') $this->addStyle('cheesa-dash', $css, ['inline' => true]);
+	}
+
+	/** Hook TemplateManager::display — kartu di halaman tim editorial, dan pratinjau footer. */
+	public function addBoard($hookName, $args) {
+		try {
+			if ($args[1] === 'frontend/pages/editorialTeam.tpl' && $this->extra('chBoardTeam') === 'on' && ($rows = CheesaThemeBoard::rows($this->extra('chBoard')))) {
+				$args[0]->assign('chBoardHtml', CheesaThemeBoard::cards($rows, function ($cc) { return $this->_countryName($cc); }));
+			}
+			if (array_key_exists('ctx.pageFooter', $this->_draft)) $args[0]->assign('pageFooter', $this->_draft['ctx.pageFooter']);
+		} catch (\Throwable $e) { error_log('CHEESA Theme board: ' . $e->getMessage()); }
+		return false;
+	}
+
+	/** Hook Templates::Index::journal — kartu dewan editor di beranda (letaknya diatur script tema). */
+	public function addHomeBoard($hookName, $args) {
+		$output =& $args[2];
+		try {
+			$rows = CheesaThemeBoard::rows($this->extra('chBoard'));
+			if (!$rows) return false;
+			$n = (int) $this->extra('chBoardHomeCount');
+			$h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
+			$output .= '<section class="ch-board ch-board-home"><div class="ch-board-head"><h2>' . $h($this->extra('chBoardTitle') ?: 'Editorial Board') . '</h2>'
+				. ($n && count($rows) > $n ? '<a href="' . $h(Application::get()->getRequest()->url(null, 'about', 'editorialTeam')) . '">View all</a>' : '') . '</div>'
+				. CheesaThemeBoard::cards($n ? array_slice($rows, 0, $n) : $rows, function ($cc) { return $this->_countryName($cc); }) . '</section>';
+		} catch (\Throwable $e) { error_log('CHEESA Theme home board: ' . $e->getMessage()); }
+		return false;
+	}
+
+	/** Menu "CHEESA Plugin > Dashboard tema" di dasbor OJS. */
+	public function addDashboardMenu($hookName, $args) {
+		try {
+			$request = Application::get()->getRequest();
+			if (!CheesaThemeDashboard::canUse($request)) return false;
+			$tm = TemplateManager::getManager($request);
+			$menu = $tm->getState('menu');
+			if (!is_array($menu)) return false;
+			if (!isset($menu['cheesaPlugin'])) {
+				$parent = ['name' => 'CHEESA Plugin', 'submenu' => []]; $new = []; $placed = false;
+				foreach ($menu as $k => $v) { $new[$k] = $v; if ($k === 'announcements') { $new['cheesaPlugin'] = $parent; $placed = true; } }
+				if (!$placed) $new['cheesaPlugin'] = $parent;
+				$menu = $new;
+			}
+			if (!isset($menu['cheesaPlugin']['submenu']) || !is_array($menu['cheesaPlugin']['submenu'])) $menu['cheesaPlugin']['submenu'] = [];
+			$menu['cheesaPlugin']['submenu']['themeDashboard'] = ['name' => 'Theme Dashboard', 'url' => CheesaThemeDashboard::url($request, $this), 'isCurrent' => false];
+			$tm->setState(['menu' => $menu]);
+		} catch (\Throwable $e) { error_log('CHEESA Theme menu: ' . $e->getMessage()); }
+		return false;
+	}
+
+	/** Tautan "Dashboard tema" di daftar plugin. */
+	public function getActions($request, $actionArgs) {
+		$actions = parent::getActions($request, $actionArgs);
+		if (!$this->getEnabled() || !$request->getContext()) return $actions;
+		import('lib.pkp.classes.linkAction.LinkAction');
+		import('lib.pkp.classes.linkAction.request.RedirectAction');
+		array_unshift($actions, new LinkAction('dashboard', new RedirectAction(CheesaThemeDashboard::url($request, $this)), 'Theme dashboard', null));
+		return $actions;
+	}
+
+	public function manage($args, $request) {
+		(new CheesaThemeDashboard($this))->handle($request);
 	}
 
 	public function getDescription() {

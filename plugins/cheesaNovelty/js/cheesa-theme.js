@@ -964,6 +964,21 @@
     setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 50);
   }
 
+  /* ---------- 18. Dewan editor di beranda + tombol dashboard ---------- */
+  function homeBoard() {
+    var b = D.querySelector('.ch-board-home'), home = D.querySelector('.page_index_journal');
+    if (!b || !home || b.classList.contains('ch-placed')) return;
+    b.classList.add('ch-placed');
+    var tabs = home.querySelector('.ch-itabs') || home.querySelector('.current_issue');
+    if (tabs) tabs.parentNode.insertBefore(b, tabs.nextSibling); else home.appendChild(b);
+  }
+  function dashButton() {
+    if (!CFG.dash || window.top !== window.self || D.querySelector('.ch-dash-btn')) return;
+    var a = el('a', 'ch-dash-btn'); a.href = CFG.dash;
+    a.appendChild(icon('fa-sliders')); a.appendChild(D.createTextNode('Theme dashboard'));
+    D.body.appendChild(a);
+  }
+
   /* ---------- jalankan ---------- */
   function run() {
     userBar();
@@ -983,6 +998,8 @@
     staticPage();
     annFallback();
     addlFull();
+    homeBoard();
+    dashButton();
     D.documentElement.classList.add('ch-nv-ready');
   }
   ready(function () {
