@@ -38,6 +38,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	}
 
 	public function init() {
+		$this->_loadDraft();   // hanya untuk ?chpreview=1 oleh pengelola jurnal
 		$this->setParent('defaultthemeplugin');
 		// Bila "Default Theme" dinonaktifkan di daftar plugin, OJS diam-diam tidak memuat tema induk
 		// (gaya dasar, ikon, menu hilang). Muat langsung supaya tampilan tidak rusak.
@@ -217,7 +218,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		]);
 
 		/* ---------------- Dashboard tema ---------------- */
-		$this->_loadDraft();   // hanya untuk ?chpreview=1 oleh pengelola jurnal
+		if ($this->_draft) $this->_optionValues = array_merge($this->getOptionValues(Application::get()->getRequest()->getContext()->getId()), array_intersect_key($this->_draft, $this->options));
 		HookRegistry::register('TemplateManager::setupBackendPage', [$this, 'addDashboardMenu']);
 
 		/* ---------------- Gaya ---------------- */
@@ -391,13 +392,30 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	 * Dashboard tema (classes/CheesaThemeDashboard.inc.php)
 	 * ================================================================ */
 
+	/** Opsi Default Theme yang diatur dari dashboard. */
+	const BASE_OPTIONS = ['typography', 'baseColour', 'showDescriptionInJournalIndex', 'useHomepageImageAsHeader'];
+
 	/** @var array nilai belum disimpan yang sedang dipratinjau */
 	private $_draft = [];
 
 	public function licenseReason() { return $this->license(); }
 	public function version() { return ltrim(str_replace('?v=', '', $this->_ver())); }
-	/** Opsi milik tema ini saja (tanpa opsi Default Theme). */
-	public function dashOptions() { return $this->options; }
+	/** Semua opsi tema: Default Theme lebih dulu, lalu CHEESA. */
+	public function dashOptions() { return parent::getOptionsConfig(); }
+
+	/**
+	 * Isian tema dipindah ke dashboard: di Appearance > Theme yang tampil hanya tautannya.
+	 * Pengguna yang tidak bisa membuka dashboard (dan tema tanpa lisensi) tetap melihat isian biasa.
+	 */
+	public function getOptionsConfig() {
+		$request = Application::get()->getRequest();
+		if ($this->license() || !CheesaThemeDashboard::canUse($request)) return parent::getOptionsConfig();
+		$url = htmlspecialchars(CheesaThemeDashboard::url($request, $this), ENT_QUOTES, 'UTF-8');
+		return ['chDashboardLink' => new \PKP\components\forms\FieldHTML('chDashboardLink', [
+			'label' => 'Appearance settings',
+			'description' => '<p>Colours, fonts, logo, images, footer, sidebar and every other appearance setting are in the Theme Dashboard.</p><p><a class="pkpButton" href="' . $url . '">Open Theme Dashboard</a></p>',
+		])];
+	}
 
 	/** Data tambahan dari dashboard; draf didahulukan saat pratinjau. */
 	public function extra($name) {
@@ -412,9 +430,22 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		try {
 			$request = Application::get()->getRequest(); $c = $request->getContext();
 			if (!$c) return;
-			$this->_draft = (new CheesaThemeDashboard($this))->readDraft($request);
+			$dash = new CheesaThemeDashboard($this);
+			$this->_draft = $dash->readDraft($request);
 			if (!$this->_draft) return;
-			$this->_optionValues = array_merge($this->getOptionValues($c->getId()), array_intersect_key($this->_draft, $this->options));
+			// opsi Default Theme harus sudah terisi sebelum tema induk dimuat
+			if (($p = PluginRegistry::getPlugin('themes', 'defaultthemeplugin')) && is_a($p, 'ThemePlugin')) {
+				$base = array_intersect_key($this->_draft, array_flip(self::BASE_OPTIONS));
+				if ($base) $p->_optionValues = array_merge((array) DAORegistry::getDAO('PluginSettingsDAO')->getPluginSettings($c->getId(), $p->getName()), $base);
+			}
+			// logo, gambar, footer, sidebar, stylesheet: hanya di memori untuk permintaan ini
+			$put = function () use ($dash, $request) {
+				$c = $request->getContext();
+				if ($c) foreach ($dash->ctxParams($c, $this->_draft) as $k => $v) $c->setData($k, is_array($v) ? array_filter($v, function ($x) { return $x !== null; }) : $v);
+				return false;
+			};
+			$put();
+			HookRegistry::register('LoadHandler', $put);   // OJS memuat ulang data jurnal setelah plugin generic dimuat
 			// Journal Hero membaca pengaturannya dari cache OJS; ganti salinan di memori saja (berkas cache & database tidak disentuh)
 			$hero = [];
 			foreach ($this->_draft as $k => $v) if (strpos($k, 'hero.') === 0) $hero[substr($k, 5)] = $v;
@@ -445,7 +476,14 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			if ($args[1] === 'frontend/pages/editorialTeam.tpl' && $this->extra('chBoardTeam') === 'on' && ($rows = CheesaThemeBoard::rows($this->extra('chBoard')))) {
 				$args[0]->assign('chBoardHtml', CheesaThemeBoard::cards($rows, function ($cc) { return $this->_countryName($cc); }));
 			}
-			if (array_key_exists('ctx.pageFooter', $this->_draft)) $args[0]->assign('pageFooter', $this->_draft['ctx.pageFooter']);
+			// Gaya dasar (LESS) biasanya dari cache; saat pratinjau disusun langsung dari nilai draf
+			if (array_intersect_key($this->_draft, ['typography' => 1, 'baseColour' => 1])) foreach (['stylesheet', 'font'] as $n) {
+				$st = $this->parent->getStyle($n);
+				if (!$st || substr($st['style'], -5) !== '.less') continue;
+				$arg = array_intersect_key($st, ['baseUrl' => 1, 'addLess' => 1, 'addLessVariables' => 1]);
+				unset($st['style']);
+				$args[0]->addStyleSheet($n, $args[0]->compileLess($n, $this->parent->getStyle($n)['style'], $arg), ['inline' => true] + $st);
+			}
 		} catch (\Throwable $e) { error_log('CHEESA Theme board: ' . $e->getMessage()); }
 		return false;
 	}
@@ -471,6 +509,8 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			$request = Application::get()->getRequest();
 			if (!CheesaThemeDashboard::canUse($request)) return false;
 			$tm = TemplateManager::getManager($request);
+			// Isian Appearance > Setup dan Advanced sudah ada di dashboard; tabnya disembunyikan selama tema ini aktif
+			$tm->addStyleSheet('cheesaAppearanceTabs', '#appearance [id="appearance-setup-button"],#appearance [id="advanced-button"]{display:none}', ['inline' => true, 'contexts' => 'backend']);
 			$menu = $tm->getState('menu');
 			if (!is_array($menu)) return false;
 			if (!isset($menu['cheesaPlugin'])) {

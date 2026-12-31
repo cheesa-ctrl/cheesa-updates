@@ -19,7 +19,7 @@ Stylesheet dan script CHEESA lama sudah dibawa di dalam tema (`styles/cheesa-leg
   - *Additional content in footer*: hapus blok `<script>`/`<style>`, **tetap simpan HTML footer** (alamat, kontak, ticker, View Statistic).
 - Bila kode lama ingin tetap dipakai dari Appearance, set opsi *Kode CHEESA lama* = "Jangan muat".
 
-## Opsi tema (Appearance > Theme)
+## Opsi tema (CHEESA Plugin > Theme Dashboard)
 - Warna utama & aksen
 - Urutan blok kolom kiri / kanan (judul blok, dipisah koma)
 - Tautan tombol *Submit Your Paper* dan *Become a Reviewer*
@@ -34,6 +34,7 @@ Pilih kembali *Default Theme* di Appearance > Theme, lalu tempel lagi backup kod
 ## Dashboard tema (1.13.0)
 Buka dari dasbor OJS: **CHEESA Plugin > Theme Dashboard**, atau tombol *Theme dashboard* di kiri bawah situs saat login sebagai pengelola.
 - Hanya untuk Journal Manager / Journal Editor.
-- Pengaturan yang sama tetap ada di Appearance > Theme; keduanya memakai data yang sama.
+- Sejak 1.14.0 semua isian Appearance (Theme, Setup, Advanced) ada di dashboard. Di Appearance > Theme hanya tersisa pilihan tema dan tautan ke dashboard;
+  tab Setup dan Advanced disembunyikan selama tema ini aktif. Datanya tetap disimpan di tempat yang sama dengan OJS, jadi muncul lagi bila tema diganti.
 - Pratinjau menampilkan perubahan sebelum disimpan. Pengunjung baru melihatnya setelah Save.
 - Hero memerlukan plugin Journal Hero, halaman statis memerlukan Static Pages Plugin.

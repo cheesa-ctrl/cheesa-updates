@@ -9,7 +9,8 @@
  * Nama nilai:
  *   chXxx        opsi tema (sama dengan Appearance > Theme) atau data tambahan dashboard (EXTRAS)
  *   hero.xxx     pengaturan plugin Journal Hero (bila aktif)
- *   ctx.pageFooter  "Page Footer" jurnal di OJS (bahasa utama)
+ *   ctx.NAMA     isian Appearance > Setup / Advanced milik jurnal (lihat CTX), bahasa utama;
+ *                ctx.NAMA@id_ID = bahasa lain, ctx.NAMA.alt = teks alternatif gambar
  */
 class CheesaThemeDashboard {
 
@@ -24,6 +25,18 @@ class CheesaThemeDashboard {
 		'chBoardHomeCount' => '4',
 		'chBoardTitle' => 'Editorial Board',
 		'chCustomCss' => '',
+	];
+
+	/** Isian Appearance > Setup dan Advanced. Disimpan di tempat yang sama dengan OJS. */
+	const CTX = [
+		'pageHeaderLogoImage' => 'image',
+		'journalThumbnail' => 'image',
+		'homepageImage' => 'image',
+		'favicon' => 'image',
+		'pageFooter' => 'html',
+		'additionalHomeContent' => 'html',
+		'sidebar' => 'blocks',
+		'styleSheet' => 'css',
 	];
 
 	const FONTS = [
@@ -143,13 +156,14 @@ class CheesaThemeDashboard {
 			$options[$name] = ['label' => $o->label ?? $name, 'description' => $o->description ?? '', 'default' => $o->default ?? '', 'options' => $o->options ?? null];
 		}
 		$defaults = self::EXTRAS;
-		foreach ($options as $n => $o) $defaults[$n] = (string) $o['default'];
+		foreach ($options as $n => $o) $defaults[$n] = is_bool($o['default']) ? $o['default'] : (string) $o['default'];
 		$hero = $this->hero();
 		if ($hero) foreach (JournalHeroPlugin::DEFAULTS as $n => $v) $defaults['hero.' . $n] = $v;
 		$name = (string) $c->getLocalizedAcronym();
 		return $this->live($request) + [
 			'urls' => ['api' => self::url($request, $this->theme, 'VERB'), 'back' => $back, 'site' => $u('index'), 'login' => $u('login'),
-				'plugins' => $u('management', 'settings', 'website') . '#plugins', 'panel' => $u('cheesapanel')],
+				'plugins' => $u('management', 'settings', 'website') . '#plugins', 'panel' => $u('cheesapanel'), 'files' => $request->getBaseUrl() . '/' . $this->filesPath($c) . '/'],
+			'langs' => $this->langs($c), 'lang' => $c->getPrimaryLocale(), 'blocks' => $this->blocks($c),
 			'journal' => ['name' => $c->getLocalizedName(), 'mark' => mb_substr($name !== '' ? $name : $c->getLocalizedName(), 0, 2), 'path' => $c->getPath(), 'id' => (int) $c->getId()],
 			'values' => $this->values($c), 'defaults' => $defaults, 'options' => $options, 'hero' => (bool) $hero,
 			'fonts' => array_map(function ($f) { return $f[0]; }, self::FONTS),
@@ -161,14 +175,92 @@ class CheesaThemeDashboard {
 	private function values($c) {
 		$cid = (int) $c->getId(); $out = [];
 		$saved = $this->theme->getOptionValues($cid);
-		foreach ($this->theme->dashOptions() as $n => $o) $out[$n] = trim((string) (isset($saved[$n]) ? $saved[$n] : ($o->default ?? '')));
+		foreach ($this->theme->dashOptions() as $n => $o) {
+			$v = isset($saved[$n]) ? $saved[$n] : ($o->default ?? '');
+			$out[$n] = is_bool($o->default ?? '') ? (bool) $v : trim((string) $v);
+		}
 		foreach (self::EXTRAS as $n => $def) { $v = $this->theme->getSetting($cid, $n); $out[$n] = $v === null ? $def : (string) $v; }
 		if ($hero = $this->hero()) foreach (JournalHeroPlugin::DEFAULTS as $n => $def) {
 			$v = $hero->getHeroSetting($cid, $n);
 			$out['hero.' . $n] = is_bool($def) ? (bool) $v : (is_int($def) ? (int) $v : (string) $v);
 		}
-		$out['ctx.pageFooter'] = (string) $c->getData('pageFooter', $c->getPrimaryLocale());
+		return $out + $this->ctxValues($c);
+	}
+
+	/* ---------- isian Appearance > Setup / Advanced ---------- */
+
+	private function filesPath($c) {
+		import('classes.file.PublicFileManager');
+		return (new PublicFileManager())->getContextFilesPath((int) $c->getId());
+	}
+
+	/** @return array kode bahasa => nama, bahasa utama lebih dulu */
+	private function langs($c) {
+		$names = AppLocale::getAllLocales(); $p = $c->getPrimaryLocale(); $out = [$p => $names[$p] ?? $p];
+		foreach ((array) $c->getSupportedFormLocales() as $l) $out[$l] = $names[$l] ?? $l;
 		return $out;
+	}
+
+	private function ctxValues($c) {
+		$out = [];
+		foreach (self::CTX as $n => $type) {
+			if ($type === 'blocks') { $out['ctx.' . $n] = implode(',', array_filter((array) $c->getData($n), 'is_string')); continue; }
+			if ($type === 'css') { $v = $c->getData($n); $out['ctx.' . $n] = is_array($v) ? (string) ($v['uploadName'] ?? '') : ''; continue; }
+			foreach ($this->langs($c) as $l => $x) {
+				$at = $l === $c->getPrimaryLocale() ? '' : '@' . $l; $v = $c->getData($n, $l);
+				if ($type === 'html') $out['ctx.' . $n . $at] = (string) $v;
+				else {
+					$out['ctx.' . $n . $at] = is_array($v) ? (string) ($v['uploadName'] ?? '') : '';
+					$out['ctx.' . $n . '.alt' . $at] = is_array($v) ? (string) ($v['altText'] ?? '') : '';
+				}
+			}
+		}
+		return $out;
+	}
+
+	/** @return array|null [nama isian, bagian alt?, bahasa] */
+	private function ctxKey($c, $key) {
+		if (!preg_match('/^ctx\.(\w+?)(\.alt)?(?:@(.+))?$/', $key, $m) || !isset(self::CTX[$m[1]])) return null;
+		$l = $m[3] ?? '';
+		if ($l === '') $l = $c->getPrimaryLocale();
+		$multi = in_array(self::CTX[$m[1]], ['image', 'html'], true);
+		if (!isset($this->langs($c)[$l]) || (!$multi && isset($m[3])) || (!empty($m[2]) && self::CTX[$m[1]] !== 'image')) return null;
+		return [$m[1], !empty($m[2]), $l];
+	}
+
+	/** Blok sidebar yang tersedia di jurnal ini. */
+	private function blocks($c) {
+		$out = [];
+		try { foreach ((array) PluginRegistry::loadCategory('blocks', true) as $name => $p) $out[$name] = trim(strip_tags((string) $p->getDisplayName())) ?: $name; } catch (\Throwable $e) {}
+		return (object) $out;
+	}
+
+	/** Ubah nilai dashboard menjadi data jurnal seperti yang disimpan OJS. */
+	public function ctxParams($c, $set) {
+		$out = []; $now = Core::getCurrentDate(); $dir = Core::getBaseDir() . '/' . $this->filesPath($c) . '/';
+		foreach ($set as $key => $v) {
+			if (strpos($key, 'ctx.') !== 0 || !($k = $this->ctxKey($c, $key))) continue;
+			list($n, $alt, $l) = $k; $type = self::CTX[$n];
+			if ($type === 'blocks') { $out[$n] = $v === '' ? [] : explode(',', $v); continue; }
+			if ($type === 'css') { $out[$n] = $v === '' ? null : ['name' => $v, 'uploadName' => $v, 'dateUploaded' => $now]; continue; }
+			if (!isset($out[$n])) $out[$n] = (array) $c->getData($n);
+			if ($type === 'html') { $out[$n][$l] = $v; continue; }
+			$old = $out[$n][$l] ?? null;
+			if ($alt) { if (is_array($old)) $out[$n][$l]['altText'] = $v; continue; }
+			if ($v === '') { $out[$n][$l] = null; continue; }
+			$i = @getimagesize($dir . $v);
+			$out[$n][$l] = ['name' => $v, 'uploadName' => $v, 'width' => $i ? $i[0] : 0, 'height' => $i ? $i[1] : 0, 'dateUploaded' => $now,
+				'altText' => (string) ($set[str_replace('ctx.' . $n, 'ctx.' . $n . '.alt', $key)] ?? (is_array($old) ? ($old['altText'] ?? '') : ''))];
+		}
+		return $out;
+	}
+
+	/** Hapus unggahan dashboard yang tidak jadi dipakai, supaya folder jurnal dan backup tidak membengkak. */
+	private function cleanUploads($c) {
+		$used = array_flip(array_filter($this->ctxValues($c), 'strlen'));
+		foreach ((array) glob(Core::getBaseDir() . '/' . $this->filesPath($c) . '/cheesa-ctx-*') as $f) {
+			if (!isset($used[basename($f)]) && filemtime($f) < time() - 86400) @unlink($f);
+		}
 	}
 
 	private function hero() {
@@ -219,18 +311,24 @@ class CheesaThemeDashboard {
 		$c = $request->getContext(); $cid = (int) $c->getId();
 		$set = $this->clean((array) ($in['set'] ?? []));   // semua diperiksa dulu; bila satu salah, tidak ada yang tersimpan
 		$opts = $this->theme->dashOptions(); $hero = $this->hero();
+		$css = false;
 		foreach ($set as $n => $v) {
 			if (isset($opts[$n])) {
+				if (strpos($n, 'ch') !== 0) $css = true;
 				// OJS menghapus nilai kosong sehingga kembali ke bawaan; satu spasi berarti "memang dikosongkan"
 				$this->theme->saveOption($n, $v === '' && (string) ($opts[$n]->default ?? '') !== '' ? ' ' : $v, $cid);
 			} elseif (isset(self::EXTRAS[$n])) {
 				$this->theme->updateSetting($cid, $n, $v, 'string');
 			} elseif (strpos($n, 'hero.') === 0 && $hero) {
 				$hero->updateSetting($cid, substr($n, 5), $v, is_bool($v) ? 'bool' : (is_int($v) ? 'int' : 'string'));
-			} elseif ($n === 'ctx.pageFooter') {
-				$all = (array) $c->getData('pageFooter'); $all[$c->getPrimaryLocale()] = $v;
-				Services::get('context')->edit($c, ['pageFooter' => $all], $request);
 			}
+		}
+		if ($params = $this->ctxParams($c, $set)) {
+			$new = Services::get('context')->edit($c, $params, $request);
+			$this->cleanUploads($new ?: $c);
+		}
+		if ($css) {   // gaya Default Theme disusun dari LESS lalu disimpan di cache OJS
+			$tm = TemplateManager::getManager($request); $tm->clearTemplateCache(); $tm->clearCssCache();
 		}
 		@unlink($this->draftFile($request));
 		return ['saved' => count($set)];
@@ -267,8 +365,20 @@ class CheesaThemeDashboard {
 				$def = JournalHeroPlugin::DEFAULTS[$k];
 				$v = is_bool($def) ? (bool) $v : (is_int($def) ? max(0, (int) $v) : trim((string) $v));
 				if (strpos($k, 'color') === 0 && !$this->isColor($v)) $err = 'Hero colours must be a code such as #0F2A4A.';
-			} elseif ($n === 'ctx.pageFooter') {
-				$v = (string) $v;
+			} elseif (strpos($n, 'ctx.') === 0) {
+				$c = Application::get()->getRequest()->getContext();
+				if (!($k = $this->ctxKey($c, $n))) continue;
+				$v = (string) $v; $type = $k[1] ? 'alt' : self::CTX[$k[0]];
+				if ($type === 'alt') $v = trim(strip_tags($v));
+				elseif ($type === 'blocks') {
+					$have = (array) $this->blocks($c); $was = (array) $c->getData('sidebar');
+					$v = implode(',', array_unique(array_filter(array_map('trim', explode(',', $v)), function ($b) use ($have, $was) { return isset($have[$b]) || ($b !== '' && in_array($b, $was, true)); })));
+				} elseif ($type !== 'html' && $v !== '' && $v !== $this->ctxValues($c)[$n]) {
+					$ok = preg_match($type === 'css' ? '/^[\w.-]+\.css$/i' : '/^[\w.-]+\.(jpe?g|png|gif|webp|ico)$/i', $v);
+					if (!$ok || !is_file(Core::getBaseDir() . '/' . $this->filesPath($c) . '/' . $v)) $err = 'The uploaded file "' . $v . '" is no longer on the server. Upload it again.';
+				}
+			} elseif (isset($opts[$n]) && is_bool($opts[$n]->default ?? '')) {
+				$v = (bool) $v;
 			} elseif (isset($opts[$n])) {
 				$v = trim(str_replace("\r\n", "\n", (string) $v));
 				$o = $opts[$n];
@@ -320,6 +430,8 @@ class CheesaThemeDashboard {
 	}
 
 	private function doUpload($request, $in) {
+		$for = (string) ($in['for'] ?? '');
+		if (isset(self::CTX[$for])) return $this->uploadCtx($request, $for, $in);
 		$bin = base64_decode(preg_replace('#^data:[^,]*,#', '', (string) ($in['image'] ?? '')), true);
 		if (!$bin) throw new CheesaDashError('The image cannot be read.');
 		if (strlen($bin) > self::MAX_IMAGE) throw new CheesaDashError('The image is too large.');
@@ -331,6 +443,26 @@ class CheesaThemeDashboard {
 		$name = 'cheesa-dash-' . substr(sha1($bin), 0, 16) . '.' . $ext[$i['mime']];
 		if (!$pfm->writeContextFile($cid, $name, $bin)) throw new CheesaDashError('The image could not be saved in the public folder of the journal.');
 		return ['url' => $request->getBaseUrl() . '/' . $pfm->getContextFilesPath($cid) . '/' . $name];
+	}
+
+	/** Logo, gambar jurnal, favicon, dan stylesheet. Berkas baru dipakai setelah Save. */
+	private function uploadCtx($request, $for, $in) {
+		$c = $request->getContext();
+		$bin = base64_decode(preg_replace('#^data:[^,]*,#', '', (string) ($in['file'] ?? '')), true);
+		if (!$bin) throw new CheesaDashError('The file cannot be read.');
+		if (strlen($bin) > self::MAX_IMAGE) throw new CheesaDashError('The file is too large.');
+		if (self::CTX[$for] === 'css') {
+			if (strpos($bin, "\0") !== false || stripos($bin, '<?php') !== false || stripos($bin, '<script') !== false) throw new CheesaDashError('This is not a CSS file.');
+			$ext = 'css';
+		} elseif (self::CTX[$for] === 'image') {
+			$i = @getimagesizefromstring($bin);
+			$ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif', 'image/vnd.microsoft.icon' => 'ico', 'image/x-icon' => 'ico'][$i['mime'] ?? ''] ?? null;
+			if (!$ext || ($ext === 'ico' && $for !== 'favicon')) throw new CheesaDashError('The image must be JPG, PNG, GIF or WebP.');
+		} else throw new CheesaDashError('Unknown command.');
+		import('classes.file.PublicFileManager');
+		$name = 'cheesa-ctx-' . $for . '-' . substr(sha1($bin), 0, 12) . '.' . $ext;
+		if (!(new PublicFileManager())->writeContextFile((int) $c->getId(), $name, $bin)) throw new CheesaDashError('The file could not be saved in the public folder of the journal.');
+		return ['name' => $name];
 	}
 
 	/* ================================================================

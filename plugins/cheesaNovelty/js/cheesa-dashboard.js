@@ -32,6 +32,7 @@
     link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', people: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.500c2 .8 3.500 2.800 3.500 5.500',
     index: 'M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3Zm0 0v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5', copy: 'M12 4v11m-5-5 5 5 5-5M4 20h16', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
     up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', plus: 'M12 5v14M5 12h14', grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+    image: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.500 9h.01', menu: 'M4 6h16M4 12h16M4 18h16', next: 'M9 6l6 6-6 6',
     desktop: 'M3 5h18v11H3zM9 20h6M12 16v4', tablet: 'M6 3h12v18H6zM11 18h2', phone: 'M8 3h8v18H8zM11 18h2', out: 'M8 16 17 7M9 7h8v8', check: 'M5 12.500l4.500 4.500L19 7.500', eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', x: 'M6 6l12 12M18 6 6 18'
   };
   function ico(n) {
@@ -266,6 +267,7 @@
   function opt(k, label, help) {
     var o = S.options[k]; if (!o) return null;
     var id = 'f' + (++uid), v = cur[k]; label = label || o.label; help = help === undefined ? o.description : help;
+    if (typeof o['default'] === 'boolean') return switchRow(label, help, v, function (x) { set(k, x); });
     if (o.options) {
       var vals = o.options.map(function (x) { return x.value; });
       if (vals.length === 2 && vals.indexOf('on') > -1 && vals.indexOf('off') > -1) return switchRow(label, help, v === 'on', function (x) { set(k, x ? 'on' : 'off'); });
@@ -281,6 +283,71 @@
     var c = kind === 'color' ? color(v, fn, id, arg) : kind === 'select' ? select(v, arg, fn, { id: id }) : kind === 'code' ? area(v, fn, { id: id, rows: arg || 12, class: 'cd-in is-code', spellcheck: 'false' }) : kind === 'area' ? area(v, fn, { id: id }) :
       kind === 'num' ? text(v, function (x) { fn(parseInt(x, 10) || 0); }, { id: id, type: 'number', min: 0 }) : kind === 'image' ? image(v, fn, 1600) : text(v, fn, { id: id });
     return row(label, help, c, id, kind === 'code');
+  }
+  /* ---------- isian Appearance > Setup / Advanced (nilai ctx.*) ---------- */
+  var lang = S.lang, langKeys = Object.keys(S.langs);
+  function at(k) { return k + (lang === S.lang ? '' : '@' + lang); }
+  function langTabs() {
+    return langKeys.length > 1 && h('div', { class: 'cd-tabs', role: 'group', 'aria-label': 'Language' }, langKeys.map(function (l) { return h('button', { type: 'button', 'aria-pressed': l === lang ? 'true' : 'false', on: { click: function () { lang = l; show(section, true); } } }, S.langs[l]); }));
+  }
+  function b64file(blob) { return new Promise(function (ok, no) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.onerror = function () { no(fail('The file cannot be read.')); }; f.readAsDataURL(blob); }); }
+  /** Gambar kecil dikirim apa adanya; yang besar dikecilkan dulu di browser. */
+  async function shrink(file, max, png) {
+    var b = await createImageBitmap(file).catch(function () { return null; });
+    if (!b) { if (file.size < 1400000) return b64file(file); throw fail('The image cannot be read. Use JPG, PNG or WebP.'); }
+    if (Math.max(b.width, b.height) <= max && file.size <= (png ? 60000 : 350000)) return b64file(file);
+    var z = Math.min(1, max / Math.max(b.width, b.height)), c = h('canvas', { width: Math.max(1, Math.round(b.width * z)), height: Math.max(1, Math.round(b.height * z)) });
+    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    var d = png ? c.toDataURL('image/png') : c.toDataURL(file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp', .88);
+    return d.length * .75 < file.size || z < 1 ? d : b64file(file);
+  }
+  function upBtn(accept, work) {
+    var f = h('input', { type: 'file', accept: accept, hidden: true }), b = btn('Upload', function () { f.click(); });
+    f.addEventListener('change', async function () {
+      var file = f.files[0]; f.value = ''; if (!file) return;
+      b.disabled = true; b.textContent = 'Uploading…';
+      try { await work(file); } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); }
+      b.disabled = false; b.textContent = 'Upload';
+    });
+    return [b, f];
+  }
+  function ctxImage(name, label, help, max, png) {
+    var k = at('ctx.' + name), ka = at('ctx.' + name + '.alt'), ph = h('span', { class: 'cd-ph is-wide' }), rm = btn('Remove', function () { set(k, ''); draw(); }), info = h('div', { class: 'cd-mini' });
+    var id = 'f' + (++uid), alt = h('div', null, h('label', { class: 'cd-mini', for: id, text: 'Alternative text' }), text(cur[ka], function (v) { set(ka, v); }, { id: id }));
+    function draw() {
+      ph.textContent = ''; ph.hidden = rm.hidden = !cur[k]; alt.hidden = !cur[k] || name === 'favicon'; info.textContent = cur[k] ? '' : 'No image yet';
+      if (cur[k]) ph.appendChild(h('img', { src: S.urls.files + encodeURIComponent(cur[k]), alt: '', on: { load: function () { info.textContent = this.naturalWidth + ' × ' + this.naturalHeight + ' px'; } } }));
+    }
+    var up = upBtn(png ? 'image/png,image/gif,image/x-icon,image/webp,image/jpeg,.ico' : 'image/png,image/jpeg,image/webp,image/gif', async function (file) { set(k, (await api('upload', { 'for': name, file: await shrink(file, max, png) })).name); draw(); });
+    draw();
+    return row(label, help, h('div', { class: 'cd-stack' }, ph, h('div', { class: 'cd-btns' }, up, rm), info, alt));
+  }
+  function ctxHtml(name, label) { var k = at('ctx.' + name); return editor(cur[k] || '', function (v) { set(k, v); }, label); }
+  function ctxCss() {
+    var box = h('div', { class: 'cd-stack' }), k = 'ctx.styleSheet';
+    var up = upBtn('.css,text/css', async function (file) { if (!/\.css$/i.test(file.name)) throw fail('Choose a file that ends in .css.'); if (file.size > 1400000) throw fail('The file is too large.'); set(k, (await api('upload', { 'for': 'styleSheet', file: await b64file(file) })).name); draw(); });
+    function draw() {
+      box.textContent = '';
+      add(box, [h('div', { class: 'cd-mini' }, cur[k] ? h('a', { href: S.urls.files + encodeURIComponent(cur[k]), target: '_blank', rel: 'noopener', text: cur[k] }) : 'No style sheet'), h('div', { class: 'cd-btns' }, up, cur[k] && btn('Remove', function () { set(k, ''); draw(); }))]);
+    }
+    draw(); return row('Journal style sheet', 'A .css file loaded after the theme.', box);
+  }
+  /** Blok sidebar: yang aktif di atas sesuai urutan, sisanya di bawah. */
+  function sideBlocks() {
+    var k = 'ctx.sidebar', box = h('div', { class: 'cd-list' });
+    function draw() {
+      var on = cur[k].split(',').filter(Boolean), off = Object.keys(S.blocks).filter(function (b) { return on.indexOf(b) < 0; }).sort(function (a, b) { return S.blocks[a].localeCompare(S.blocks[b]); });
+      function put(a) { set(k, a.join(',')); draw(); }
+      function move(i, j) { var a = on.slice(), x = a.splice(i, 1)[0]; a.splice(j, 0, x); put(a); }
+      box.textContent = '';
+      on.concat(off).forEach(function (b, i) {
+        var act = i < on.length, name = S.blocks[b] || b;
+        box.appendChild(h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-block' }, h('span', { class: 'cd-who' }, h('b', { text: name })),
+          act && [ibtn('up', 'Move ' + name + ' up', function () { move(i, i - 1); }, i === 0), ibtn('down', 'Move ' + name + ' down', function () { move(i, i + 1); }, i === on.length - 1)],
+          h('button', { type: 'button', role: 'switch', class: 'cd-sw', 'aria-label': name, 'aria-checked': act ? 'true' : 'false', on: { click: function () { put(act ? on.filter(function (x) { return x !== b; }) : on.concat(b)); } } }))));
+      });
+    }
+    draw(); return box;
   }
   function group(title, help) { return h('section', { class: 'cd-group' }, title && h('h2', { text: title }), help && h('p', { class: 'cd-gh', text: help }), h('div', { class: 'cd-card' }, [].slice.call(arguments, 2))); }
   function free(title, help, node) { return h('section', { class: 'cd-group' }, h('h2', { text: title }), help && h('p', { class: 'cd-gh', text: help }), node); }
@@ -351,10 +418,11 @@
     draw();
   }
   /** Editor sederhana. Halaman berisi script, style, iframe, form, atau atribut on… hanya dibuka sebagai HTML supaya tidak rusak. */
-  function editor(html, fn) {
+  function editor(html, fn, name) {
+    name = name || 'Page content';
     var complex = /<(script|style|iframe|form|object|embed|svg|canvas)\b|\son\w+\s*=|javascript:/i.test(html), code = complex, wrap = h('div', { class: 'cd-ed' });
-    var ta = h('textarea', { class: 'cd-in is-code', rows: 22, spellcheck: 'false', 'aria-label': 'Page content (HTML)', on: { input: function () { html = ta.value; fn(html); } } });
-    var ed = h('div', { class: 'cd-rich', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Page content', on: { input: function () { html = ed.innerHTML; fn(html); }, paste: function (e) { e.preventDefault(); D.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); } } });
+    var ta = h('textarea', { class: 'cd-in is-code', rows: 22, spellcheck: 'false', 'aria-label': name + ' (HTML)', on: { input: function () { html = ta.value; fn(html); } } });
+    var ed = h('div', { class: 'cd-rich', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': name, on: { input: function () { html = ed.innerHTML; fn(html); }, paste: function (e) { e.preventDefault(); D.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); } } });
     function cmd(c, v) { ed.focus(); D.execCommand('styleWithCSS', false, false); D.execCommand(c, false, v); html = ed.innerHTML; fn(html); }
     function t(label, title, fn2) { return h('button', { type: 'button', title: title, 'aria-label': title, on: { mousedown: function (e) { e.preventDefault(); }, click: fn2 } }, label); }
     function draw() {
@@ -362,7 +430,7 @@
       var tools = h('div', { class: 'cd-tb' }, !code && [t(h('b', { text: 'B' }), 'Bold', function () { cmd('bold'); }), t(h('i', { text: 'I' }), 'Italic', function () { cmd('italic'); }), t('Heading', 'Section heading', function () { cmd('formatBlock', 'h2'); }), t('Subheading', 'Subheading', function () { cmd('formatBlock', 'h3'); }), t('Paragraph', 'Normal paragraph', function () { cmd('formatBlock', 'p'); }),
         t('• List', 'Bulleted list', function () { cmd('insertUnorderedList'); }), t('1. List', 'Numbered list', function () { cmd('insertOrderedList'); }), t('Link', 'Insert a link', function () { var u = prompt('Link address', 'https://'); if (u && /^(https?:\/\/|mailto:|\/|#)/i.test(u)) cmd('createLink', u); }), t('Undo', 'Undo', function () { cmd('undo'); })],
         h('button', { type: 'button', class: 'is-mode', disabled: complex && code, 'aria-pressed': code ? 'true' : 'false', on: { click: function () { if (!code) { code = true; } else if (/<(script|style|iframe|form|object|embed|svg|canvas)\b|\son\w+\s*=|javascript:/i.test(html)) { complex = true; } else code = false; draw(); } } }, 'HTML'));
-      add(wrap, [tools, complex && h('p', { class: 'cd-gh', text: 'This page contains special code, so it can only be edited as HTML.' })]);
+      add(wrap, [tools, complex && h('p', { class: 'cd-gh', text: 'This text contains special code, so it can only be edited as HTML.' })]);
       if (code) { ta.value = html; wrap.appendChild(ta); } else { ed.innerHTML = html || '<p><br></p>'; wrap.appendChild(ed); }
     }
     draw(); return wrap;
@@ -374,16 +442,17 @@
       var file = f.files[0]; f.value = ''; if (!file) return;
       try {
         var j = JSON.parse(await file.text()); if (j.type !== 'cheesa-theme-settings' || !j.values) throw 0;
-        var n = 0; for (var k in j.values) if (k in cur && typeof j.values[k] === typeof cur[k]) { cur[k] = j.values[k]; n++; }
+        var n = 0, own = j.journal === S.journal.path, file = /^ctx\.(pageHeaderLogoImage|journalThumbnail|homepageImage|favicon|styleSheet)/;
+        for (var k in j.values) if (k in cur && typeof j.values[k] === typeof cur[k] && (own || !file.test(k))) { cur[k] = j.values[k]; n++; }   // berkas gambar tidak ikut ke jurnal lain
         stash(); show('copy', true); refresh(); say(n + ' settings loaded. Check the preview, then click Save.', 'ok');
       } catch (e) { say('This file does not contain settings from the CHEESA theme dashboard.', 'bad'); }
     } } });
     return [h('div', { class: 'cd-card' },
-      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Save the settings as a file' }), h('p', { text: 'Contains every setting in this dashboard except static pages. Useful as a backup before big changes.' })), btn('Download settings', function () {
+      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Save the settings as a file' }), h('p', { text: 'Contains every setting in this dashboard except static pages. Uploaded images stay on the server and are not in the file.' })), btn('Download settings', function () {
         var a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ type: 'cheesa-theme-settings', version: S.version, journal: S.journal.path, values: cur }, null, 1)], { type: 'application/json' })), download: 'cheesa-theme-' + S.journal.path + '-' + new Date().toISOString().slice(0, 10) + '.json' }); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       })),
       h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Load settings from a file' }), h('p', { text: 'The result shows in the preview first. The site changes only after you click Save.' })), btn('Choose a file', function () { f.click(); }), f),
-      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Return to the theme defaults' }), h('p', { text: 'Footer content, the hero and static pages stay as they are. The site changes only after you click Save.' })), btn('Reset everything', function () {
+      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Return to the theme defaults' }), h('p', { text: 'Logo, images, footer content, sidebar blocks, the hero and static pages stay as they are. The site changes only after you click Save.' })), btn('Reset everything', function () {
         if (!confirm('Reset all theme settings to the defaults? This also empties the editorial board.')) return;
         for (var k in S.defaults) if (k in cur && k.indexOf('hero.')) cur[k] = S.defaults[k];
         stash(); show('copy', true); refresh(); say('Defaults loaded. Click Save to apply them.', 'ok');
@@ -395,17 +464,21 @@
     ['Look', [
       ['look', 'Colours and fonts', 'color', 'Base colours, the font and the page width.', 'home', function () {
         return [free('Ready-made palettes', '', h('div', { class: 'cd-pals' }, PALETTES.map(function (p) { return h('button', { type: 'button', on: { click: function () { cur.chNavy = p[1]; cur.chAccent = p[2]; cur.chHeaderAccent = p[2]; set('chNavy', p[1]); show('look', true); } } }, h('span', { style: 'background:linear-gradient(120deg,' + p[1] + ' 62%,' + p[2] + ' 62%)' }), p[0]); }))),
-          group('Colours', '', opt('chNavy'), opt('chAccent'), opt('chHeaderAccent')), group('Font and width', '', ext('chFont', 'Site font', 'Some special text keeps its original font.', 'select', Object.keys(S.fonts).map(function (k) { return [k, S.fonts[k]]; })), opt('chLayout'))];
+          group('Colours', '', opt('chNavy'), opt('chAccent'), opt('chHeaderAccent')), group('Font and width', '', ext('chFont', 'Site font', 'Some special text keeps its original font.', 'select', Object.keys(S.fonts).map(function (k) { return [k, S.fonts[k]]; })), opt('chLayout')),
+          group('Base styles', 'From the OJS Default Theme. They apply where CHEESA has no style of its own.', opt('typography', 'Typography', ''), opt('baseColour', 'Base colour', ''))];
       }],
+      ['brand', 'Logo and images', 'image', 'The logo, homepage image, thumbnail and browser icon.', 'home', function () { return [langTabs(), group('', '', ctxImage('pageHeaderLogoImage', 'Logo', 'Shown at the top of every page.', 1200), ctxImage('homepageImage', 'Homepage image', '', 1920), opt('useHomepageImageAsHeader', 'Use the homepage image behind the header', ''),
+        ctxImage('journalThumbnail', 'Journal thumbnail', 'A small image for the list of journals on this site.', 600), opt('showDescriptionInJournalIndex', 'Journal summary in the list of journals', ''), ctxImage('favicon', 'Favicon', 'The icon on the browser tab. A square image works best.', 96, true))]; }],
       ['header', 'Header', 'header', 'The top of the site and the main menu.', 'home', function () { return [group('Colours', '', opt('chIssnColor', 'ISSN numbers'), opt('chMenuIconColor', 'Menu icons'), opt('chLoginBg', 'Login button background'), opt('chLoginText', 'Login button text'), opt('chSearchBg', 'Search button'), opt('chMenuLine', 'Line below the menu')), free('Register button', 'Shown to visitors who are not logged in. Leave the text empty to use only the OJS user menu.', regMenu('chRegisterMenu'))]; }],
       ['hero', 'Hero', 'hero', 'The large banner on the home page, from the Journal Hero plugin.', 'home', heroPanel],
-      ['footer', 'Footer', 'footer', 'The bottom of every page.', 'home', function () { return [group('Colours', '', ext('chFooterBg', 'Footer background', 'Leave empty to follow the main colour.', 'color', 'Same as the main colour'), ext('chFooterLine', 'Line above the footer', 'Leave empty to follow the accent colour.', 'color', 'Same as the accent colour')), group('Content', 'The same as "Page Footer" under Website > Setup in OJS.', ext('ctx.pageFooter', 'Footer HTML', 'Scripts in this code run on the site, so edit it with care.', 'code', 16))]; }]
+      ['footer', 'Footer', 'footer', 'The bottom of every page.', 'home', function () { return [group('Colours', '', ext('chFooterBg', 'Footer background', 'Leave empty to follow the main colour.', 'color', 'Same as the main colour'), ext('chFooterLine', 'Line above the footer', 'Leave empty to follow the accent colour.', 'color', 'Same as the accent colour')), free('Content', 'Scripts in this code run on the site, so edit it with care.', h('div', null, langTabs(), ctxHtml('pageFooter', 'Footer content')))]; }]
     ]],
     ['Pages', [
       ['home', 'Home page', 'home', 'What the front page shows, and in which order.', 'home', function () { return [group('Home page sections', '', opt('chCoverCard', 'Journal Issue card', 'Cover of the latest issue in the left column.'), opt('chUpcoming', 'Upcoming Issue tab', 'The next issue and its scheduled articles.'), opt('chHomeArticles', 'Articles of the latest issue', 'Off: the home page shows only the issue details.')),
-        free('Left column', 'From top to bottom. Use the titles of sidebar blocks.', blockList('chLeftBlocks')), free('Right column', 'Blocks that are in neither list go to the bottom of this column.', blockList('chRightBlocks'))]; }],
+        free('Left column', 'From top to bottom. Use the titles of sidebar blocks.', blockList('chLeftBlocks')), free('Right column', 'Blocks that are in neither list go to the bottom of this column.', blockList('chRightBlocks')),
+        free('Additional content', 'Text shown on the home page.', h('div', null, langTabs(), ctxHtml('additionalHomeContent', 'Additional content')))]; }],
       ['articles', 'Articles and archive', 'article', 'Article cards and the article page.', 'article', function () { return [group('Article cards', '', opt('chCardStats', 'Author countries and statistics'), opt('chCardCitations', 'Dimensions citation badge')), group('Article page', '', opt('chCorrEmail', 'Corresponding author'), opt('chArticleFacts', 'Process dates, editor and licence'))]; }],
-      ['side', 'Sidebar by page', 'side', 'Blocks in the left column of pages other than the home page.', 'about', function () { return [free('Rules', 'Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
+      ['side', 'Sidebar', 'side', 'Which blocks are on, and where they appear.', 'about', function () { return [free('Blocks', 'Turn a block on to show it on the site.', sideBlocks()), free('Left column by page', 'For pages other than the home page. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
       ['pages', 'Static pages', 'page', 'Create and edit guidelines and policies. Changes to pages are saved at once.', null, pagesPanel]
     ]],
     ['Journal', [
@@ -414,7 +487,7 @@
       ['indexing', 'Indexing', 'index', 'The moving strip of indexing logos on the home page.', 'home', function () { return [free('Logo', 'If empty, the list is made automatically from the "CHEESA Profiles" block.', lines('chIndexing', [['Name', 'Google Scholar'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a logo', empty: 'No logos yet.' }))]; }]
     ]],
     ['System', [
-      ['advanced', 'Advanced', 'code', 'Settings for people who know CSS.', 'home', function () { return [group('', '', ext('chCustomCss', 'Extra CSS', 'Loaded after the theme styles on every public page.', 'code', 14), opt('chLegacy', 'Load the older CHEESA code from the theme'))]; }],
+      ['advanced', 'Advanced', 'code', 'Settings for people who know CSS.', 'home', function () { return [group('', '', ctxCss(), ext('chCustomCss', 'Extra CSS', 'Loaded after the theme styles on every public page.', 'code', 14), opt('chLegacy', 'Load the older CHEESA code from the theme'))]; }],
       ['copy', 'Copy and reset', 'copy', 'Back up the settings, take them to another journal, or start again.', 'home', copyPanel],
       ['plugins', 'Plugins and versions', 'info', 'CHEESA plugins installed on the server.', null, function () { return [h('div', { class: 'cd-card' }, S.plugins.map(function (p) { return h('div', { class: 'cd-row is-switch' }, h('div', { class: 'cd-lab' }, h('label', { text: p.name }), h('p', { text: p.version })), h('span', { class: 'cd-tag' + (p.on ? '' : ' is-off'), text: p.on ? 'Enabled' : 'Disabled' })); })), h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.panel, text: 'Open CHEESA Control Panel' }), h('a', { class: 'cd-btn', href: S.urls.plugins, text: 'OJS plugin list' }))]; }]
     ]]
@@ -423,11 +496,21 @@
   var main = h('main', { class: 'cd-main', tabindex: '-1' }), links = {};
   var nav = h('nav', { class: 'cd-nav', 'aria-label': 'Dashboard sections' }, NAV.map(function (g) { return [h('h3', { text: g[0] }), g[1].map(function (s) { ALL[s[0]] = s; return links[s[0]] = h('a', { href: '#' + s[0] }, ico(s[2]), h('span', { text: s[1] })); })]; }));
   var side = h('aside', { class: 'cd-side' }, h('a', { class: 'cd-back', href: S.urls.back }, ico('back'), 'Back to OJS'), h('div', { class: 'cd-brand' }, h('span', { class: 'cd-hex', text: S.journal.mark }), h('div', null, h('strong', { text: 'Theme dashboard' }), h('small', { text: S.journal.name }))), nav);
-  var mobile = h('div', { class: 'cd-top' }, h('a', { class: 'cd-ib', href: S.urls.back, 'aria-label': 'Back to OJS' }, ico('back')), h('select', { class: 'cd-in', 'aria-label': 'Section', on: { change: function () { location.hash = this.value; } } }, NAV.map(function (g) { return h('optgroup', { label: g[0] }, g[1].map(function (s) { return h('option', { value: s[0], text: s[1] }); })); })), btn('Preview', function () { app.classList.add('is-pv'); fit(); }, 'cd-pvopen', 'eye'));
+  // HP: halaman pertama adalah daftar semua bagian; tombol di kiri atas kembali ke daftar itu
+  var small = window.matchMedia('(max-width: 760px)');
+  function openPv() { app.classList.add('is-pv'); fit(); }
+  var title = h('strong'), backTo = h('a', { class: 'cd-tb-back' }, ico('back'), h('span'));
+  var mobile = h('div', { class: 'cd-top' }, backTo, title, btn('Preview', openPv, 'cd-pvopen', 'eye'));
+  bar.insertBefore(btn('Preview', openPv, 'cd-pvopen', 'eye'), bar.firstChild);
+  function menuPanel() {
+    return NAV.map(function (g) { return h('section', { class: 'cd-group' }, h('h2', { text: g[0] }), h('div', { class: 'cd-card cd-menu' }, g[1].map(function (s) { return h('a', { href: '#' + s[0] }, ico(s[2]), h('span', null, h('b', { text: s[1] }), h('small', { text: s[3] })), ico('next')); }))); });
+  }
+  ALL.menu = ['menu', 'Theme dashboard', '', S.journal.name, 'home', menuPanel];
   function show(id, keep) {
-    var s = ALL[id] || ALL.look, y = main.scrollTop; section = s[0]; pageEd = null;
+    var s = ALL[id] || (small.matches ? ALL.menu : ALL.look), y = main.scrollTop; section = s[0]; pageEd = null;
     for (var k in links) if (k === section) links[k].setAttribute('aria-current', 'page'); else links[k].removeAttribute('aria-current');
-    mobile.querySelector('select').value = section;
+    var top = section === 'menu';
+    title.textContent = top ? 'Theme dashboard' : s[1]; backTo.href = top ? S.urls.back : '#menu'; backTo.lastChild.textContent = top ? 'OJS' : 'All settings'; app.classList.toggle('is-menu', top);
     app.classList.toggle('is-full', !s[4]); bar.hidden = false; main.textContent = '';
     add(main, h('div', { class: 'cd-in-main' }, h('h1', { text: s[1] }), h('p', { class: 'cd-lead', text: s[3] }), s[5]()));
     main.scrollTop = keep ? y : 0;
@@ -442,5 +525,5 @@
   links.pages.addEventListener('click', function () { if (section === 'pages' && pageEd) pageEd.close(); });
 
   try { var old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old) { for (var k in old) if (k in cur && typeof old[k] === typeof cur[k]) cur[k] = old[k]; if (isDirty()) note = ['Your unsaved changes were restored', 'ok']; } } catch (e) {}
-  var first = note; show(location.hash.slice(1) || 'look'); note = first; paintBar(); fit(); push();
+  var first = note; show(location.hash.slice(1)); note = first; paintBar(); fit(); push();
 })();
