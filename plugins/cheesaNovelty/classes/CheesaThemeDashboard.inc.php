@@ -10,6 +10,7 @@
  *   chXxx        opsi tema (sama dengan Appearance > Theme) atau data tambahan dashboard (EXTRAS)
  *   hero.xxx     pengaturan hero (classes/CheesaThemeHero.inc.php)
  *   w.xxx        pengaturan widget sidebar (classes/widgets/CheesaWidgets.inc.php)
+ *   cb.xxx       isi blok buatan sendiri (classes/CheesaThemeBlocks.inc.php)
  *   ctx.NAMA     isian Appearance > Setup / Advanced milik jurnal (lihat CTX), bahasa utama;
  *                ctx.NAMA@id_ID = bahasa lain, ctx.NAMA.alt = teks alternatif gambar
  */
@@ -34,7 +35,7 @@ class CheesaThemeDashboard {
 		'chCustomCss' => '',
 	];
 
-	/** Isian Appearance > Setup dan Advanced. Disimpan di tempat yang sama dengan OJS. */
+	/** Isian Appearance > Setup dan Advanced, Website > Setup, dan Journal > Masthead. Disimpan di tempat yang sama dengan OJS. */
 	const CTX = [
 		'pageHeaderLogoImage' => 'image',
 		'journalThumbnail' => 'image',
@@ -44,7 +45,23 @@ class CheesaThemeDashboard {
 		'additionalHomeContent' => 'html',
 		'sidebar' => 'blocks',
 		'styleSheet' => 'css',
+		// identitas jurnal
+		'name' => 'text', 'acronym' => 'text', 'description' => 'html', 'about' => 'html',
+		'onlineIssn' => 'plain', 'printIssn' => 'plain', 'publisherInstitution' => 'plain', 'publisherUrl' => 'plain',
+		// Website > Setup
+		'readerInformation' => 'html', 'authorInformation' => 'html', 'librarianInformation' => 'html', 'privacyStatement' => 'html',
+		'enableAnnouncements' => 'bool', 'announcementsIntroduction' => 'html', 'numAnnouncementsHomepage' => 'int',
+		'itemsPerPage' => 'int', 'numPageLinks' => 'int',
+		'dateFormatLong' => 'text', 'dateFormatShort' => 'text', 'timeFormat' => 'text', 'datetimeFormatLong' => 'text', 'datetimeFormatShort' => 'text',
 	];
+	const CTX_LANG = ['image', 'html', 'text'];   // jenis yang diisi per bahasa
+
+	/** Kode milik plugin Custom Header (bila terpasang). */
+	const CODE = ['code.header' => 'content', 'code.footer' => 'footerContent'];
+	private function headerPlugin($cid) {
+		$p = PluginRegistry::getPlugin('generic', 'customheaderplugin');
+		return $p && $p->getEnabled($cid) ? $p : null;
+	}
 
 	/** Kolom pengaturan plugin OJS hanya memuat 64 KB. Daftar panjang dipadatkan; isi yang tetap terlalu panjang ditolak, bukan terpotong. */
 	const MAX_SETTING = 64000;
@@ -98,7 +115,7 @@ class CheesaThemeDashboard {
 		if ($verb === 'dashboard') $this->page($request);
 		if (!self::canUse($request)) $this->json(['ok' => false, 'code' => 'auth', 'error' => 'This account has no access to the theme dashboard.']);
 		if ($verb === 'state') $this->json(['ok' => true] + $this->live($request));
-		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete', 'navSave', 'itemSave', 'itemDelete', 'scopusSave'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
+		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete', 'navSave', 'itemSave', 'itemDelete', 'scopusSave', 'blockCreate', 'blockDelete'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->json(['ok' => false, 'error' => 'POST is required.']);
 		// Token OJS kedaluwarsa setelah 1 jam. Token baru ikut dikirim supaya dashboard bisa mengulang sendiri tanpa memuat ulang halaman.
 		if (!$request->checkCSRF()) $this->json(['ok' => false, 'code' => 'csrf', 'token' => $request->getSession()->getCSRFToken()]);
@@ -177,13 +194,14 @@ class CheesaThemeDashboard {
 		$w = CheesaWidgets::defaults();
 		foreach (CheesaWidgets::fields() as $n) $defaults['w.' . $n] = $w[$n];
 		if ($c->getData('enableAnnouncements')) $preview[] = ['Announcements', $u('announcement'), 'news'];
+		foreach ([['For readers', 'information', 'readers'], ['For authors', 'information', 'authors'], ['For librarians', 'information', 'librarians'], ['Privacy statement', 'about', 'privacy']] as $x) $preview[] = [$x[0], $u($x[1], $x[2]), $x[2]];
 		if ($this->theme->widgets()->hasScopusPage($c->getId())) $preview[] = ['Scopus citedness', $u('scopusCitedness'), 'scopus'];
 		$asset = function ($f) use ($request) { return $this->theme->assetUrl($request, 'js/' . $f); };
 		$name = (string) $c->getLocalizedAcronym();
 		return $this->live($request) + [
 			'urls' => ['api' => self::url($request, $this->theme, 'VERB'), 'back' => $back, 'site' => $u('index'), 'login' => $u('login'),
-				'plugins' => $u('management', 'settings', 'website') . '#plugins', 'panel' => $u('cheesapanel'), 'files' => $request->getBaseUrl() . '/' . $this->filesPath($c) . '/'],
-			'langs' => $this->langs($c), 'lang' => $c->getPrimaryLocale(), 'blocks' => $this->blocks($c),
+				'plugins' => $u('management', 'settings', 'website') . '#plugins', 'news' => $u('management', 'settings', 'announcements'), 'panel' => $u('cheesapanel'), 'files' => $request->getBaseUrl() . '/' . $this->filesPath($c) . '/'],
+			'langs' => $this->langs($c), 'lang' => $c->getPrimaryLocale(), 'blocks' => $this->blocks($c), 'custom' => CheesaThemeBlocks::names((int) $c->getId()),
 			'journal' => ['name' => $c->getLocalizedName(), 'mark' => mb_substr($name !== '' ? $name : $c->getLocalizedName(), 0, 2), 'path' => $c->getPath(), 'id' => (int) $c->getId()],
 			'values' => $this->values($c), 'defaults' => $defaults, 'options' => $options,
 			'scopus' => $this->theme->widgets()->scopusStatus($c->getId()), 'scopusJs' => [$asset('vendor/pdf.min.js'), $asset('scopus-parse.js'), $asset('vendor/pdf.worker.min.js')],
@@ -206,7 +224,13 @@ class CheesaThemeDashboard {
 			$out['hero.' . $n] = is_bool($def) ? (bool) $v : (is_int($def) ? (int) $v : (string) $v);
 		}
 		foreach (CheesaWidgets::fields() as $n) $out['w.' . $n] = (string) $this->theme->widgets()->opt($cid, $n);
-		return $out + $this->ctxValues($c);
+		return $out + CheesaThemeBlocks::values($c, array_keys($this->langs($c))) + $this->codeValues($cid) + $this->ctxValues($c);
+	}
+
+	private function codeValues($cid) {
+		$out = [];
+		if ($p = $this->headerPlugin($cid)) foreach (self::CODE as $n => $f) $out[$n] = (string) $p->getSetting($cid, $f);
+		return $out;
 	}
 
 	/* ---------- isian Appearance > Setup / Advanced ---------- */
@@ -228,9 +252,12 @@ class CheesaThemeDashboard {
 		foreach (self::CTX as $n => $type) {
 			if ($type === 'blocks') { $out['ctx.' . $n] = implode(',', array_filter((array) $c->getData($n), 'is_string')); continue; }
 			if ($type === 'css') { $v = $c->getData($n); $out['ctx.' . $n] = is_array($v) ? (string) ($v['uploadName'] ?? '') : ''; continue; }
+			if ($type === 'plain') { $out['ctx.' . $n] = (string) $c->getData($n); continue; }
+			if ($type === 'int') { $out['ctx.' . $n] = (int) $c->getData($n); continue; }
+			if ($type === 'bool') { $out['ctx.' . $n] = (bool) $c->getData($n); continue; }
 			foreach ($this->langs($c) as $l => $x) {
 				$at = $l === $c->getPrimaryLocale() ? '' : '@' . $l; $v = $c->getData($n, $l);
-				if ($type === 'html') $out['ctx.' . $n . $at] = (string) $v;
+				if ($type === 'html' || $type === 'text') $out['ctx.' . $n . $at] = (string) $v;
 				else {
 					$out['ctx.' . $n . $at] = is_array($v) ? (string) ($v['uploadName'] ?? '') : '';
 					$out['ctx.' . $n . '.alt' . $at] = is_array($v) ? (string) ($v['altText'] ?? '') : '';
@@ -245,7 +272,7 @@ class CheesaThemeDashboard {
 		if (!preg_match('/^ctx\.(\w+?)(\.alt)?(?:@(.+))?$/', $key, $m) || !isset(self::CTX[$m[1]])) return null;
 		$l = $m[3] ?? '';
 		if ($l === '') $l = $c->getPrimaryLocale();
-		$multi = in_array(self::CTX[$m[1]], ['image', 'html'], true);
+		$multi = in_array(self::CTX[$m[1]], self::CTX_LANG, true);
 		if (!isset($this->langs($c)[$l]) || (!$multi && isset($m[3])) || (!empty($m[2]) && self::CTX[$m[1]] !== 'image')) return null;
 		return [$m[1], !empty($m[2]), $l];
 	}
@@ -265,8 +292,10 @@ class CheesaThemeDashboard {
 			list($n, $alt, $l) = $k; $type = self::CTX[$n];
 			if ($type === 'blocks') { $out[$n] = $v === '' ? [] : explode(',', $v); continue; }
 			if ($type === 'css') { $out[$n] = $v === '' ? null : ['name' => $v, 'uploadName' => $v, 'dateUploaded' => $now]; continue; }
+			if (!in_array($type, self::CTX_LANG, true)) { $out[$n] = $v === '' ? null : $v; continue; }
 			if (!isset($out[$n])) $out[$n] = (array) $c->getData($n);
 			if ($type === 'html') { $out[$n][$l] = $v; continue; }
+			if ($type === 'text') { $out[$n][$l] = $v === '' ? null : $v; continue; }
 			$old = $out[$n][$l] ?? null;
 			if ($alt) { if (is_array($old)) $out[$n][$l]['altText'] = $v; continue; }
 			if ($v === '') { $out[$n][$l] = null; continue; }
@@ -343,6 +372,8 @@ class CheesaThemeDashboard {
 			}
 		}
 		if ($widgets) $this->theme->widgets()->clearCache($cid);
+		CheesaThemeBlocks::save($cid, $this->blockSet($c, $set));
+		foreach (self::CODE as $n => $f) if (isset($set[$n])) $this->headerPlugin($cid)->updateSetting($cid, $f, $set[$n], 'string');
 		if ($params = $this->ctxParams($c, $set)) {
 			$new = Services::get('context')->edit($c, $params, $request);
 			$this->cleanUploads($new ?: $c);
@@ -352,6 +383,35 @@ class CheesaThemeDashboard {
 		}
 		@unlink($this->draftFile($request));
 		return ['saved' => count($set)];
+	}
+
+	/** Perubahan pada blok buatan sendiri, siap disimpan atau dipratinjau. */
+	public function blockSet($c, $set) { return CheesaThemeBlocks::merge($c, array_keys($this->langs($c)), $set); }
+
+	private function needBlocks($request) {
+		$n = CheesaThemeBlocks::names((int) $request->getContext()->getId());
+		if ($n === null) throw new CheesaDashError('Custom blocks need the Custom Block Manager plugin. Turn it on under Website > Plugins, then reload this page.');
+		return $n;
+	}
+
+	private function doBlockCreate($request, $in) {
+		$this->needBlocks($request); $c = $request->getContext();
+		$t = trim(strip_tags((string) ($in['title'] ?? '')));
+		if ($t === '') throw new CheesaDashError('The block needs a title.');
+		$n = CheesaThemeBlocks::create($c, mb_substr($t, 0, 200), (array) $this->blocks($c));
+		return ['name' => $n, 'values' => CheesaThemeBlocks::values($c, array_keys($this->langs($c)), $n)];
+	}
+
+	/** Blok dihapus beserta isinya, lalu dilepas dari susunan sidebar yang tersimpan. */
+	private function doBlockDelete($request, $in) {
+		$n = (string) ($in['name'] ?? ''); $c = $request->getContext(); $cid = (int) $c->getId();
+		if (!in_array($n, $this->needBlocks($request), true)) throw new CheesaDashError('This block no longer exists. Reload the page.');
+		$side = (array) $c->getData('sidebar');
+		if (in_array($n, $side, true)) Services::get('context')->edit($c, ['sidebar' => array_values(array_diff($side, [$n]))], $request);
+		$cols = (string) $this->theme->getSetting($cid, 'chHomeCols');
+		if (strpos($cols, '|') !== false) $this->theme->updateSetting($cid, 'chHomeCols', implode('|', array_map(function ($x) use ($n) { return implode(',', array_diff(explode(',', $x), [$n])); }, explode('|', $cols, 2))), 'string');
+		CheesaThemeBlocks::delete($cid, $n);
+		return [];
 	}
 
 	/** Hasil bacaan PDF Scopus dari browser; langsung tersimpan (berkas PDF tidak dikirim). */
@@ -395,11 +455,21 @@ class CheesaThemeDashboard {
 			} elseif (strpos($n, 'w.') === 0) {
 				if (!in_array(substr($n, 2), CheesaWidgets::fields(), true)) continue;
 				$v = trim(str_replace("\r\n", "\n", (string) $v));
+			} elseif (isset(self::CODE[$n])) {
+				if (!$this->headerPlugin((int) Application::get()->getRequest()->getContext()->getId())) continue;
+				$v = (string) $v;
+			} elseif (strpos($n, 'cb.') === 0) {
+				$c = Application::get()->getRequest()->getContext();
+				if (!($k = CheesaThemeBlocks::key($c, array_keys($this->langs($c)), $n))) continue;
+				$v = $k[0] === 'show' ? (bool) $v : ($k[0] === 'title' ? trim((string) $v) : (string) $v);
 			} elseif (strpos($n, 'ctx.') === 0) {
 				$c = Application::get()->getRequest()->getContext();
 				if (!($k = $this->ctxKey($c, $n))) continue;
 				$v = (string) $v; $type = $k[1] ? 'alt' : self::CTX[$k[0]];
-				if ($type === 'alt') $v = trim(strip_tags($v));
+				if ($type === 'int') $v = max(0, (int) $v);
+				elseif ($type === 'bool') $v = (bool) $v;
+				elseif ($type === 'text' || $type === 'plain') $v = trim($v);
+				elseif ($type === 'alt') $v = trim(strip_tags($v));
 				elseif ($type === 'blocks') {
 					$have = (array) $this->blocks($c); $was = (array) $c->getData('sidebar');
 					$v = implode(',', array_unique(array_filter(array_map('trim', explode(',', $v)), function ($b) use ($have, $was) { return isset($have[$b]) || ($b !== '' && in_array($b, $was, true)); })));
@@ -433,7 +503,27 @@ class CheesaThemeDashboard {
 			if ($err) { if ($draft) continue; throw new CheesaDashError($err); }
 			$out[$n] = $v;
 		}
+		if (!$draft) {
+			$c = Application::get()->getRequest()->getContext();
+			if ($err = CheesaThemeBlocks::problem($c, $this->blockSet($c, $out), self::MAX_SETTING)) throw new CheesaDashError($err);
+			$this->checkCtx($c, $out);
+		}
 		return $out;
+	}
+
+	/** Aturan OJS sendiri untuk data jurnal: ISSN, tautan, isian wajib. */
+	private function checkCtx($c, $set) {
+		$langs = array_keys($this->langs($c)); $props = [];
+		foreach ($this->ctxParams($c, $set) as $n => $v) {
+			if (in_array(self::CTX[$n], ['image', 'css', 'blocks'], true)) continue;
+			$props[$n] = is_array($v) ? array_map('strval', array_intersect_key($v, array_flip($langs))) : $v;
+		}
+		if (!$props) return;
+		$labels = ['name' => 'Journal title', 'acronym' => 'Initials', 'onlineIssn' => 'Online ISSN', 'printIssn' => 'Print ISSN', 'publisherUrl' => 'Publisher link', 'itemsPerPage' => 'Items per page', 'numPageLinks' => 'Page links'];
+		foreach ((array) Services::get('context')->validate(VALIDATE_ACTION_EDIT, $props, $langs, $c->getPrimaryLocale()) as $n => $e) {
+			while (is_array($e)) $e = reset($e);
+			throw new CheesaDashError(($labels[$n] ?? $n) . ': ' . $e);
+		}
 	}
 
 	private function isColor($v) { return is_string($v) && preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $v); }

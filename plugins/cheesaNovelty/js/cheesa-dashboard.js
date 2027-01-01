@@ -393,6 +393,7 @@
     var id = 'f' + (++uid), v = cur[k], fn = function (x) { set(k, x); };
     if (kind === 'switch') return switchRow(label, help, v === 'on', function (x) { fn(x ? 'on' : 'off'); });
     if (kind === 'bool') return switchRow(label, help, !!v, fn);
+    if (kind === 'count0') return row(label, help, text(v || '', function (x) { if (/^\d+$/.test(x) && +x > 0) fn(+x); }, { id: id, type: 'number', min: 1 }), id);
     if (kind === 'count') return row(label, help, text(v, function (x) { if (/^\d+$/.test(x) && +x > 0) fn(String(+x)); }, { id: id, type: 'number', min: 1 }), id);
     var c = kind === 'color' ? color(v, fn, id, arg) : kind === 'select' ? select(v, arg, fn, { id: id }) : kind === 'code' ? area(v, fn, { id: id, rows: arg || 12, class: 'cd-in is-code', spellcheck: 'false' }) : kind === 'area' ? area(v, fn, { id: id }) :
       kind === 'num' ? text(v, function (x) { fn(parseInt(x, 10) || 0); }, { id: id, type: 'number', min: 0 }) : kind === 'image' ? image(v, fn, 1600) : text(v, fn, { id: id });
@@ -437,6 +438,35 @@
     return row(label, help, h('div', { class: 'cd-stack' }, ph, h('div', { class: 'cd-btns' }, up, rm), info, alt));
   }
   function ctxHtml(name, label) { var k = at('ctx.' + name); return editor(cur[k] || '', function (v) { set(k, v); }, label); }
+  function ctxText(name, label, help) { return ext(at('ctx.' + name), label, help); }
+  function ctxFormat(name, label, help, opts) {
+    var k = at('ctx.' + name), o = [['', 'OJS default']].concat(opts);
+    if (cur[k] && !opts.some(function (x) { return x[0] === cur[k]; })) o.push([cur[k], cur[k]]);
+    return ext(k, label, help, 'select', o);
+  }
+  function ctxPart(title, help, name) { return free(title, help, h('div', null, ctxHtml(name, title))); }
+  function infoPanel() {
+    return [langTabs(), group('Identity', '', ctxText('name', 'Journal title'), ctxText('acronym', 'Initials'), ext('ctx.onlineIssn', 'Online ISSN'), ext('ctx.printIssn', 'Print ISSN'), ext('ctx.publisherInstitution', 'Publisher'), ext('ctx.publisherUrl', 'Publisher link', 'A full address that starts with https://.')),
+      ctxPart('Journal summary', 'A short description. The hero uses it when its own description is empty.', 'description'), ctxPart('About the journal', 'The text of the About page.', 'about')];
+  }
+  function textsPanel() {
+    return [langTabs(), ctxPart('For readers', 'Shown in the Information block. Leave a text empty to hide its link.', 'readerInformation'), ctxPart('For authors', '', 'authorInformation'), ctxPart('For librarians', '', 'librarianInformation'), ctxPart('Privacy statement', '', 'privacyStatement')];
+  }
+  function newsPanel() {
+    return [group('', '', ext('ctx.enableAnnouncements', 'Use announcements', 'Off: the announcement page and its links are hidden.', 'bool'), ext('ctx.numAnnouncementsHomepage', 'Announcements on the home page', '0 = none in the middle of the page. The News widget has its own number under Widgets.', 'num')),
+      h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.news, target: '_blank', rel: 'noopener', text: 'Write announcements in OJS' })), langTabs(), ctxPart('Introduction', 'Shown above the list of announcements.', 'announcementsIntroduction')];
+  }
+  function formatsPanel() {
+    return [group('Lists', '', ext('ctx.itemsPerPage', 'Items per page', 'For example issues in the archive and search results.', 'count0'), ext('ctx.numPageLinks', 'Page links', 'How many page numbers are shown below a list.', 'count0')), langTabs(),
+      group('Dates and times', '', ctxFormat('dateFormatLong', 'Long date', '', [['%B %e, %Y', 'January 5, 2027'], ['%B %e %Y', 'January 5 2027'], ['%e %B %Y', '5 January 2027'], ['%Y %B %e', '2027 January 5']]),
+        ctxFormat('dateFormatShort', 'Short date', '', [['%Y-%m-%d', '2027-01-05'], ['%d-%m-%Y', '05-01-2027'], ['%m/%d/%Y', '01/05/2027'], ['%d.%m.%Y', '05.01.2027']]), ctxFormat('timeFormat', 'Time', '', [['%H:%M', '14:30'], ['%I:%M %p', '02:30 PM'], ['%l:%M%P', '2:30pm']]),
+        ctxFormat('datetimeFormatLong', 'Long date with time', '', [['%B %e, %Y - %H:%M', 'January 5, 2027 - 14:30'], ['%B %e, %Y - %I:%M %p', 'January 5, 2027 - 02:30 PM'], ['%e %B %Y - %H:%M', '5 January 2027 - 14:30']]),
+        ctxFormat('datetimeFormatShort', 'Short date with time', '', [['%Y-%m-%d %H:%M', '2027-01-05 14:30'], ['%Y-%m-%d %I:%M %p', '2027-01-05 02:30 PM'], ['%d-%m-%Y %H:%M', '05-01-2027 14:30']]))];
+  }
+  function codePanel() {
+    if (!('code.header' in cur)) return null;
+    return group('Custom Header plugin', 'Scripts and tags loaded on every public page. A mistake here can break the site, so check the preview first.', ext('code.header', 'Header content', 'Placed inside <head>.', 'code', 12), ext('code.footer', 'Footer content', 'Placed at the end of the page.', 'code', 12));
+  }
   function ctxCss() {
     var box = h('div', { class: 'cd-stack' }), k = 'ctx.styleSheet';
     var up = upBtn('.css,text/css', async function (file) { if (!/\.css$/i.test(file.name)) throw fail('Choose a file that ends in .css.'); if (file.size > 1400000) throw fail('The file is too large.'); set(k, (await api('upload', { 'for': 'styleSheet', file: await b64file(file) })).name); draw(); });
@@ -455,8 +485,9 @@
   function readCols(d) {
     if (!d.querySelector('.page_index_journal')) return;
     function names(sel, own, key) { var o = []; [].forEach.call(d.querySelectorAll(sel + ' > *'), function (x) { var n = x.matches(own) ? key : x.getAttribute('data-chb'); if (n && o.indexOf(n) < 0) o.push(n); }); return o; }
+    var was = JSON.stringify(seen);
     seen = [names('.ch-sb-left', '.ch-cover-card', 'journalwidgetissue'), names('.ch-sb-right', '.ch-quick', 'journalwidgetactions')];
-    if (drawCols && section === 'side' && !cur.chHomeCols) drawCols();
+    if (drawCols && section === 'side' && !cur.chHomeCols && JSON.stringify(seen) !== was) drawCols();
   }
   function columnsNow() {
     var set0 = cur.chHomeCols.indexOf('|') > -1 ? cur.chHomeCols.split('|').map(function (x) { return x.split(',').filter(Boolean); }) : seen;
@@ -467,20 +498,61 @@
     on.forEach(function (b) { if (c[0].indexOf(b) < 0 && c[1].indexOf(b) < 0) c[1].push(b); });   // tidak tampil di beranda (mis. kosong) atau baru
     return c;
   }
+  /* Blok buatan sendiri (plugin Custom Block Manager): judul, isi per bahasa, dan sakelar judul ikut Save dan pratinjau seperti isian lain. */
+  var openBlock = '';
+  function isCustom(b) { return !!S.custom && S.custom.indexOf(b) > -1; }
+  function blockName(b) { return isCustom(b) ? new DOMParser().parseFromString(cur['cb.title.' + b] || '', 'text/html').body.textContent.trim() || b : S.blocks[b] || b; }
+  function customBody(b, retitle) {
+    var id = 'f' + (++uid), kt = at('cb.title.' + b), kc = at('cb.content.' + b);
+    return h('div', { class: 'cd-body is-custom' }, langTabs(),
+      row('Title', 'Rules under "Other pages" use this title. Change it there too if this block is in a rule.', text(cur[kt], function (v) { set(kt, v); retitle(); }, { id: id }), id),
+      switchRow('Show the title', '', cur['cb.show.' + b], function (v) { set('cb.show.' + b, v); }),
+      h('div', { class: 'cd-edbox' }, editor(cur[kc] || '', function (v) { set(kc, v); }, 'Block content')),
+      h('div', { class: 'cd-row' }, btn('Delete this block', function () { removeBlock(b); }, '', 'trash')));
+  }
+  async function removeBlock(b) {
+    if (!confirm('Permanently delete the block "' + blockName(b) + '"? Its content cannot be recovered. To only hide it, turn it off instead.')) return;
+    try { await api('blockDelete', { name: b }); } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); return; }
+    function drop(l) { return l.split(',').filter(function (x) { return x && x !== b; }).join(','); }
+    [saved, cur].forEach(function (o) {
+      for (var k in o) if (/^cb\./.test(k) && k.replace(/^cb\.\w+\./, '').replace(/@\w+$/, '') === b) delete o[k];
+      o['ctx.sidebar'] = drop(o['ctx.sidebar']); if (o.chHomeCols.indexOf('|') > -1) o.chHomeCols = o.chHomeCols.split('|').map(drop).join('|');
+    });
+    S.custom.splice(S.custom.indexOf(b), 1); delete S.blocks[b]; openBlock = ''; stash(); show('side', true); say('Block deleted', 'ok'); refresh();
+  }
+  function newBlock() {
+    if (!S.custom) return free('Custom blocks', '', h('p', { class: 'cd-gh' }, 'Your own blocks need the Custom Block Manager plugin. Turn it on under ', h('a', { href: S.urls.plugins, target: '_blank', rel: 'noopener', text: 'Plugins' }), ', then reload this page.'));
+    var t = text('', function () {}, { 'aria-label': 'Title of the new block', placeholder: 'Title of the new block' }), b = btn('Add block', async function () {
+      if (!t.value.trim()) { t.focus(); return; }
+      b.disabled = true;
+      try {
+        var c = columnsNow(), j = await api('blockCreate', { title: t.value.trim() });
+        S.custom.push(j.name); S.blocks[j.name] = j.name; Object.assign(saved, j.values); Object.assign(cur, j.values); openBlock = j.name;
+        if (c) { c[1].unshift(j.name); putCols(c); }
+        show('side', true); var el = main.querySelector('.cd-item.is-open'); if (el) el.scrollIntoView({ block: 'start' });
+        say('Block added at the top of the right column. Fill it in, then click Save.', 'ok');
+      } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); }
+      b.disabled = false;
+    }, '', 'plus');
+    t.addEventListener('keydown', function (e) { if (e.key === 'Enter') b.click(); });
+    return free('New custom block', 'Your own text, links or images. To change an existing block, click Edit below its name.', h('div', { class: 'cd-two' }, t, b));
+  }
+  function putCols(c) { cur.chHomeCols = c[0].join(',') + '|' + c[1].join(','); for (var b in OWN) cur[OWN[b]] = 'off'; set('ctx.sidebar', c[0].concat(c[1]).join(',')); }
   function sideBlocks() {
     var box = h('div');
     function draw() {
       var c = columnsNow(); box.textContent = '';
       if (!c) { box.appendChild(h('p', { class: 'cd-empty', text: 'Reading the current layout of the home page…' })); return; }
-      function put() { cur.chHomeCols = c[0].join(',') + '|' + c[1].join(','); for (var b in OWN) cur[OWN[b]] = 'off'; set('ctx.sidebar', c[0].concat(c[1]).join(',')); draw(); }
+      function put() { putCols(c); draw(); }
       function line(b, n, i) {
-        var name = S.blocks[b] || b, l = c[n], on = n > -1;
-        return h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-block' }, h('span', { class: 'cd-who' }, h('b', { text: name }), b.indexOf('journalwidget') === 0 && b !== 'journalwidgetissue' && h('a', { class: 'cd-mini', href: '#' + (GOTO[b] || 'widgets'), text: 'Settings' })),
+        var name = blockName(b), l = c[n], on = n > -1, mine = isCustom(b), isOpen = mine && openBlock === b, nm = h('b', { text: name });
+        return h('div', { class: 'cd-item' + (isOpen ? ' is-open' : '') }, h('div', { class: 'cd-line is-block' }, h('span', { class: 'cd-who' }, nm,
+          mine && h('button', { type: 'button', class: 'cd-mini is-link', 'aria-expanded': isOpen ? 'true' : 'false', 'aria-label': (isOpen ? 'Close ' : 'Edit ') + name, on: { click: function () { openBlock = isOpen ? '' : b; draw(); } } }, isOpen ? 'Close' : 'Edit'), b.indexOf('journalwidget') === 0 && b !== 'journalwidgetissue' && h('a', { class: 'cd-mini', href: '#' + (GOTO[b] || 'widgets'), text: 'Settings' })),
           on && h('span', { class: 'cd-tools' }, ibtn('up', 'Move ' + name + ' up', function () { l.splice(i - 1, 0, l.splice(i, 1)[0]); put(); }, i === 0), ibtn('down', 'Move ' + name + ' down', function () { l.splice(i + 1, 0, l.splice(i, 1)[0]); put(); }, i === l.length - 1),
             ibtn(n ? 'prev' : 'next', 'Move ' + name + ' to the ' + (n ? 'left' : 'right') + ' column', function () { c[1 - n].push(l.splice(i, 1)[0]); put(); })),
-          h('button', { type: 'button', role: 'switch', class: 'cd-sw', 'aria-label': name, 'aria-checked': on ? 'true' : 'false', on: { click: function () { if (on) l.splice(i, 1); else c[1].push(b); put(); } } })));
+          h('button', { type: 'button', role: 'switch', class: 'cd-sw', 'aria-label': name, 'aria-checked': on ? 'true' : 'false', on: { click: function () { if (on) l.splice(i, 1); else c[1].push(b); put(); } } })), isOpen && customBody(b, function () { nm.textContent = blockName(b); }));
       }
-      var off = Object.keys(S.blocks).filter(function (b) { return c[0].indexOf(b) < 0 && c[1].indexOf(b) < 0; }).sort(function (a, b) { return S.blocks[a].localeCompare(S.blocks[b]); });
+      var off = Object.keys(S.blocks).filter(function (b) { return c[0].indexOf(b) < 0 && c[1].indexOf(b) < 0; }).sort(function (a, b) { return blockName(a).localeCompare(blockName(b)); });
       add(box, [['Left column', 'From top to bottom, on the home page.', 0], ['Right column', 'From top to bottom, on the home page.', 1]].map(function (x) {
         return free(x[0], x[1], h('div', { class: 'cd-list' }, c[x[2]].length ? c[x[2]].map(function (b, i) { return line(b, x[2], i); }) : h('p', { class: 'cd-empty', text: 'This column has no blocks yet.' })));
       }));
@@ -641,11 +713,19 @@
     var ta = h('textarea', { class: 'cd-in is-code', rows: 22, spellcheck: 'false', 'aria-label': name + ' (HTML)', on: { input: function () { html = ta.value; fn(html); } } });
     var ed = h('div', { class: 'cd-rich', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': name, on: { input: function () { html = ed.innerHTML; fn(html); }, paste: function (e) { e.preventDefault(); D.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); } } });
     function cmd(c, v) { ed.focus(); D.execCommand('styleWithCSS', false, false); D.execCommand(c, false, v); html = ed.innerHTML; fn(html); }
+    function picture() {
+      var s = getSelection(), r = s.rangeCount && ed.contains(s.anchorNode) ? s.getRangeAt(0) : null, f = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+      f.addEventListener('change', async function () {
+        if (!f.files[0]) return;
+        try { var u = (await api('upload', { image: await shrink(f.files[0], 1200) })).url; ed.focus(); if (r) { s.removeAllRanges(); s.addRange(r); } cmd('insertHTML', '<img src="' + u + '" alt="" style="max-width:100%;height:auto">'); } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); }
+      });
+      f.click();
+    }
     function t(label, title, fn2) { return h('button', { type: 'button', title: title, 'aria-label': title, on: { mousedown: function (e) { e.preventDefault(); }, click: fn2 } }, label); }
     function draw() {
       wrap.textContent = '';
       var tools = h('div', { class: 'cd-tb' }, !code && [t(h('b', { text: 'B' }), 'Bold', function () { cmd('bold'); }), t(h('i', { text: 'I' }), 'Italic', function () { cmd('italic'); }), t('Heading', 'Section heading', function () { cmd('formatBlock', 'h2'); }), t('Subheading', 'Subheading', function () { cmd('formatBlock', 'h3'); }), t('Paragraph', 'Normal paragraph', function () { cmd('formatBlock', 'p'); }),
-        t('• List', 'Bulleted list', function () { cmd('insertUnorderedList'); }), t('1. List', 'Numbered list', function () { cmd('insertOrderedList'); }), t('Link', 'Insert a link', function () { var u = prompt('Link address', 'https://'); if (u && /^(https?:\/\/|mailto:|\/|#)/i.test(u)) cmd('createLink', u); }), t('Undo', 'Undo', function () { cmd('undo'); })],
+        t('• List', 'Bulleted list', function () { cmd('insertUnorderedList'); }), t('1. List', 'Numbered list', function () { cmd('insertOrderedList'); }), t('Link', 'Insert a link', function () { var u = prompt('Link address', 'https://'); if (u && /^(https?:\/\/|mailto:|\/|#)/i.test(u)) cmd('createLink', u); }), t('Image', 'Insert an image', picture), t('Undo', 'Undo', function () { cmd('undo'); })],
         h('button', { type: 'button', class: 'is-mode', disabled: complex && code, 'aria-pressed': code ? 'true' : 'false', on: { click: function () { if (!code) { code = true; } else if (/<(script|style|iframe|form|object|embed|svg|canvas)\b|\son\w+\s*=|javascript:/i.test(html)) { complex = true; } else code = false; draw(); } } }, 'HTML'));
       add(wrap, [tools, complex && h('p', { class: 'cd-gh', text: 'This text contains special code, so it can only be edited as HTML.' })]);
       if (code) { ta.value = html; wrap.appendChild(ta); } else { ed.innerHTML = html || '<p><br></p>'; wrap.appendChild(ed); }
@@ -713,8 +793,8 @@
       var file = f.files[0]; f.value = ''; if (!file) return;
       try {
         var j = JSON.parse(await file.text()); if (j.type !== 'cheesa-theme-settings' || !j.values) throw 0;
-        var n = 0, own = j.journal === S.journal.path, file = /^ctx\.(pageHeaderLogoImage|journalThumbnail|homepageImage|favicon|styleSheet)/;
-        for (var k in j.values) if (k in cur && typeof j.values[k] === typeof cur[k] && (own || !file.test(k))) { cur[k] = j.values[k]; n++; }   // berkas gambar tidak ikut ke jurnal lain
+        var n = 0, own = j.journal === S.journal.path, file = /^ctx\.(pageHeaderLogoImage|journalThumbnail|homepageImage|favicon|styleSheet|name|acronym|onlineIssn|printIssn|publisher|description|about)/;
+        for (var k in j.values) if (k in cur && typeof j.values[k] === typeof cur[k] && (own || !file.test(k))) { cur[k] = j.values[k]; n++; }   // berkas gambar dan identitas jurnal tidak ikut ke jurnal lain
         stash(); show('copy', true); refresh(); say(n + ' settings loaded. Check the preview, then click Save.', 'ok');
       } catch (e) { say('This file does not contain settings from the CHEESA theme dashboard.', 'bad'); }
     } } });
@@ -749,19 +829,23 @@
         h('p', { class: 'cd-gh' }, 'The blocks in the left and right columns are under ', h('a', { href: '#side', text: 'Sidebar' }), '.'),
         free('Additional content', 'Text shown on the home page.', h('div', null, langTabs(), ctxHtml('additionalHomeContent', 'Additional content')))]; }],
       ['articles', 'Articles and archive', 'article', 'Article cards and the article page.', 'article', function () { return [group('Article cards', '', opt('chCardStats', 'Author countries and statistics'), opt('chCardCitations', 'Dimensions citation badge')), group('Article page', '', opt('chCorrEmail', 'Corresponding author'), opt('chArticleFacts', 'Process dates, editor and licence'))]; }],
-      ['side', 'Sidebar', 'side', 'Which blocks are on, and in which column.', 'home', function () { return [sideBlocks(), free('Other pages', 'Other pages show only a left column. Choose its blocks here, by block title. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
+      ['side', 'Sidebar', 'side', 'Which blocks are on, and in which column.', 'home', function () { return [newBlock(), sideBlocks(), free('Other pages', 'Other pages show only a left column. Choose its blocks here, by block title. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
+      ['formats', 'Lists and dates', 'index', 'How many items a list shows, and how dates are written.', 'archive', formatsPanel],
       ['widgets', 'Widgets', 'grid', 'What the widgets in the sidebar show.', 'home', widgetsPanel],
       ['pages', 'Pages', 'page', 'Pages made in OJS under Navigation or Static Pages. Changes are saved at once.', null, pagesPanel],
       ['nav', 'Menu', 'menu', 'The items of the site menus and their order. Visitors see changes after you click Save menu.', 'home', navPanel]
     ]],
     ['Journal', [
+      ['info', 'Journal details', 'info', 'The title, ISSN, publisher and the About page.', 'about', infoPanel],
+      ['texts', 'Information and privacy', 'page', 'Texts for readers, authors and librarians, and the privacy statement.', 'readers', textsPanel],
+      ['news', 'Announcements', 'article', 'The announcement page and its place on the home page.', 'news', newsPanel],
       ['quick', 'Buttons and social media', 'link', 'The Quick Actions panel in the sidebar.', 'home', function () { return [group('Quick buttons', '', opt('chSubmitUrl', 'Submit Your Paper link'), opt('chReviewerUrl', 'Become a Reviewer link')), free('Social media', 'Names with an icon: Instagram, Whatsapp, Facebook, Twitter, X, Youtube, Linkedin, Telegram, Tiktok, Website, Email.', lines('chSocial', [['Name', 'Instagram'], ['Address', 'https://…']], { add: 'Add an account', empty: 'No accounts yet.' }))]; }],
       ['board', 'Editors and reviewers', 'people', 'Cards with photos and profile links, in two separate lists.', 'board', boardPanel],
       ['citations', 'Citations', 'chart', 'Numbers from Scopus and Google Scholar.', 'scopus', citationsPanel],
       ['indexing', 'Indexing', 'index', 'The moving strip of indexing logos on the home page.', 'home', function () { return [free('Logo', 'If empty, the list is made automatically from the "CHEESA Profiles" block.', lines('chIndexing', [['Name', 'Google Scholar'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a logo', empty: 'No logos yet.' }))]; }]
     ]],
     ['System', [
-      ['advanced', 'Advanced', 'code', 'Settings for people who know CSS.', 'home', function () { return [group('', '', ctxCss(), ext('chCustomCss', 'Extra CSS', 'Loaded after the theme styles on every public page.', 'code', 14), opt('chLegacy', 'Load the older CHEESA code from the theme'))]; }],
+      ['advanced', 'Advanced', 'code', 'Settings for people who know CSS.', 'home', function () { return [group('', '', ctxCss(), ext('chCustomCss', 'Extra CSS', 'Loaded after the theme styles on every public page.', 'code', 14), opt('chLegacy', 'Load the older CHEESA code from the theme')), codePanel()]; }],
       ['copy', 'Copy and reset', 'copy', 'Back up the settings, take them to another journal, or start again.', 'home', copyPanel],
       ['plugins', 'Plugins and versions', 'info', 'CHEESA plugins installed on the server.', null, function () { return [h('div', { class: 'cd-card' }, S.plugins.map(function (p) { return h('div', { class: 'cd-row is-switch' }, h('div', { class: 'cd-lab' }, h('label', { text: p.name }), h('p', { text: p.version + (p.merged ? '. Now part of the theme, so this plugin can be deleted.' : '') })), h('span', { class: 'cd-tag' + (p.on ? '' : ' is-off'), text: p.on ? 'Enabled' : 'Disabled' })); })), h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.panel, text: 'Open CHEESA Control Panel' }), h('a', { class: 'cd-btn', href: S.urls.plugins, text: 'OJS plugin list' }))]; }]
     ]]

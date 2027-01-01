@@ -211,3 +211,9 @@ textarea.cd-in { resize: vertical; display: block; }
 .is-block .cd-who a.cd-mini { margin: 0; text-decoration: underline; width: fit-content; }
 
 .cd-in-main > .cd-gh { margin-bottom: 20px; }
+
+/* 1.19: blok buatan sendiri */
+.cd-mini.is-link { margin: 0; padding: 4px 12px 4px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-align: left; width: fit-content; cursor: pointer; }
+.cd-body.is-custom > .cd-tabs { margin: 12px 16px 0; }
+.cd-edbox { padding: 12px 16px; }
+.cd-edbox .cd-rich { min-height: 180px; }

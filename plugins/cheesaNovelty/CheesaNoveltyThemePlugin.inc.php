@@ -13,6 +13,7 @@ import('lib.pkp.classes.plugins.ThemePlugin');
 require_once(__DIR__ . '/classes/CheesaLicense.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeArticleMeta.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeDashboard.inc.php');
+require_once(__DIR__ . '/classes/CheesaThemeBlocks.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeBoard.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemePageTemplates.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeHero.inc.php');
@@ -494,7 +495,9 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		$request = Application::get()->getRequest(); $c = $request->getContext();
 		$names = $c ? $c->getData('sidebar') : $request->getSite()->getData('sidebar');
 		$plugins = $names ? PluginRegistry::loadCategory('blocks', true) : [];
+		$edit = $c && $this->_draft ? (new CheesaThemeDashboard($this))->blockSet($c, $this->_draft) : [];
 		foreach ((array) $names as $n) {
+			if (is_string($n) && isset($edit[$n]) && !empty($plugins[$n]) && is_a($plugins[$n], 'CustomBlockPlugin')) $plugins[$n] = CheesaThemeBlocks::preview($plugins[$n], $edit[$n]);
 			if (is_string($n) && !empty($plugins[$n])) $output .= '<!--chb:' . str_replace(['--', '>'], '', $n) . '-->' . $plugins[$n]->getContents($args[1], $request);
 		}
 		return false;
@@ -508,6 +511,14 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		}
 		foreach ($hooks['TemplateManager::display'] ?? [] as $seq => $list) foreach ($list as $i => $cb) {
 			if (is_array($cb) && is_object($cb[0]) && in_array(get_class($cb[0]), ['JournalHeroPlugin', 'JournalWidgetsPlugin'], true)) unset($hooks['TemplateManager::display'][$seq][$i]);
+		}
+		// pratinjau kode plugin Custom Header yang belum disimpan
+		if (isset($this->_draft['code.header'])) HookRegistry::register('TemplateManager::display', function ($h, $a) { $a[0]->addHeader('custom', $this->_draft['code.header']); return false; }, HOOK_SEQUENCE_LAST);
+		if (isset($this->_draft['code.footer'])) {
+			foreach ($hooks['Templates::Common::Footer::PageFooter'] ?? [] as $seq => $list) foreach ($list as $i => $cb) {
+				if (is_array($cb) && is_object($cb[0]) && get_class($cb[0]) === 'CustomHeaderPlugin') unset($hooks['Templates::Common::Footer::PageFooter'][$seq][$i]);
+			}
+			HookRegistry::register('Templates::Common::Footer::PageFooter', function ($h, $a) { $a[2] .= $this->_draft['code.footer']; return false; });
 		}
 		return false;
 	}

@@ -60,3 +60,11 @@ Susunan yang sudah ada dipakai sampai diubah dan disimpan dari dashboard. Setela
 ## Warna judul hero dan footer baru (1.18.0)
 - **Hero > Title colour**: warna judul hero sendiri, lepas dari *Header and menu highlight*. Bawaannya putih.
 - Footer: tulisan 15-19px, tata letak baru, HTML footer tidak perlu diubah. Bila *Footer background* dipilih terang, tulisannya otomatis gelap.
+
+## Custom Block di dashboard (1.19.0)
+Blok dari plugin **Custom Block Manager** disunting di **Sidebar**: klik *Edit* di bawah nama blok. Blok baru dan hapus blok juga di sana.
+Plugin itu harus tetap aktif, karena isi blok disimpan dan ditampilkan olehnya. Isi yang sama tetap bisa dibuka dari plugin.
+
+## Semua pengaturan tampilan (1.19.0)
+Bagian baru di dashboard: **Journal details**, **Information and privacy**, **Announcements**, **Lists and dates**, dan kode plugin Custom Header di **Advanced** (bila plugin itu aktif).
+Datanya disimpan di tempat yang sama dengan OJS (Journal > Masthead dan Website > Setup), jadi bisa diubah dari kedua tempat.
