@@ -54,3 +54,12 @@
     for (var k in v) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v[k]; f.appendChild(i); }
   });
 })();
+(function () {
+  // cards or a list; the choice of the reader is kept in this browser
+  var box = document.querySelector('.oc-arts'), v = box && box.querySelector('.oc-views'), K = 'octavo-view';
+  if (!v) return;
+  function set(x) { box.classList.toggle('is-list', x === 'list'); box.classList.toggle('is-grid', x !== 'list'); [].forEach.call(v.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-view') === x ? 'true' : 'false'); }); }
+  v.hidden = false;
+  try { if (!/[?&]ocpreview=/.test(location.search) && localStorage.getItem(K)) set(localStorage.getItem(K)); } catch (e) {}
+  v.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; set(b.getAttribute('data-view')); try { localStorage.setItem(K, b.getAttribute('data-view')); } catch (x) {} });
+})();

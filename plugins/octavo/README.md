@@ -1,13 +1,19 @@
 # Octavo Theme
 
-A clean journal theme for Open Journal Systems with its own theme dashboard and live preview.
+A journal theme for Open Journal Systems with two styles, its own theme dashboard and live preview.
+
+- **Journal hub**: menus with journal information and years, a light opening with search, chief editors and numbers,
+  article cards or a list with share buttons, and the most read articles.
+- **Garden**: a dark banner with a sprig and links, steps and reasons to publish.
+
+Choose the style under **Theme dashboard > Colours and type**. Texts stay when you change it.
 
 **Works with** OJS 3.2, 3.3, 3.4 and 3.5, from one package. It is a child of the Default Theme, whose folder must stay in
 `plugins/themes/default`. It does not have to be turned on.
 
 ## Install
 
-1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-2.0.2.0.tar.gz`.
+1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-2.1.0.0.tar.gz`.
    If the server refuses the upload, extract the package to `plugins/themes/octavo` and run
    `php lib/pkp/tools/installPluginVersion.php plugins/themes/octavo/version.xml`.
 2. Turn on **Octavo Theme** in the plugin list.
@@ -18,7 +24,7 @@ After an update, use **Administration > Clear Template Cache**.
 
 ## What the dashboard sets
 
-Colours, text and heading fonts, corners, leaf decoration, logo and images, top bar, header with the journal name,
+Style, menus, opening, articles, most read, partners, colours, text and heading fonts, corners, leaf decoration, logo and images, top bar, header with the journal name,
 banner with its card of links, steps to publish, reasons and numbers, footer, search, call for papers, sidebar and
 custom blocks, widgets, editors and reviewers, citations, indexing, additional content, journal details, information and privacy texts, announcements,
 lists, CSS, and copy and reset. The preview shows changes before they are saved.

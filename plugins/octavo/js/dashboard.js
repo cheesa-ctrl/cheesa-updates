@@ -623,13 +623,49 @@
   }
   // name, main, accent, leaves, background, text
   var PALETTES = [['Forest and sunflower', '#163a26', '#e2a913', '#8fa68a', '#f3eedf', '#22301f'], ['Navy and amber', '#14235c', '#f0a02c', '#93a5c9', '#eef1f8', '#1b2038'], ['Claret and rose', '#5e1227', '#e0a96d', '#c9969c', '#f7f0ee', '#33191f'], ['Ocean and coral', '#0b4a5c', '#ff8a65', '#8fb5b8', '#edf4f5', '#15303a'], ['Graphite and lime', '#23272f', '#b6d94c', '#a3ad97', '#f1f2f4', '#1f232b'], ['Plum and gold', '#3d1a52', '#eab83b', '#ab97b8', '#f4f0f6', '#2a1a35']];
+  // the same order, for the journal hub
+  var HUB = [['Clear blue', '#15568f', '#f4a53a', '#bcd9ee', '#f3f7fa', '#1c2833'], ['Teal', '#0c6262', '#f2b84b', '#b9dcd9', '#f2f7f7', '#172a2a'], ['Violet', '#50389a', '#f3ae4b', '#d3caee', '#f6f5fb', '#221d33'], ['Brick', '#97361f', '#e9b34c', '#eccbbf', '#faf6f4', '#2c1d18'], ['Forest', '#1f5c36', '#e7b53f', '#c2dcc4', '#f4f7f3', '#1b291f'], ['Slate', '#36485c', '#f0a548', '#cad4de', '#f4f6f8', '#1f262e']];
+  function hub() { return cur['o.style'] !== 'garden'; }
+  /** Values that were never changed follow the new style. */
+  function setStyle(to) {
+    var was = cur['o.style']; if (was === to) return;
+    for (var k in S.looks[to]) if (cur[k] === S.looks[was][k]) cur[k] = S.looks[to][k];
+    set('o.style', to); show('look', true);
+  }
+  function styles() {
+    return free('Style', 'The structure of the home page and the header. You can change back at any time; your texts stay.', h('div', { class: 'cd-styles' }, [['hub', 'Journal hub', 'A light opening with search, chief editors and numbers, then article cards to share.'], ['garden', 'Garden', 'A dark banner with a sprig and links, steps and reasons to publish.']].map(function (x) {
+      return h('button', { type: 'button', 'aria-pressed': (cur['o.style'] === x[0]) ? 'true' : 'false', on: { click: function () { setStyle(x[0]); } } }, h('span', { class: 'is-' + x[0], 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map(function () { return h('i'); })), h('b', { text: x[1] }), h('small', { text: x[2] }));
+    })));
+  }
+  function articlesPanel() {
+    return [langTabs(), group('Recent articles', '', o1('artOn', 'Show the articles', '', 'bool'), oo('artTitle', 'Heading'), o1('artSource', 'Articles', '', 'select', [['latest', 'The newest'], ['issue', 'The current issue']]), o1('artCount', 'How many', 'From 1 to 48.', 'count'), o1('artView', 'Layout', 'Visitors can switch between the two.', 'select', [['grid', 'Cards'], ['list', 'List']])),
+      group('On each card', '', o1('artImages', 'Image', 'The cover image of the article. Automatic: no images when none of the articles has one.', 'select', [['auto', 'Automatic'], ['always', 'Always, with a letter when there is no image'], ['never', 'Never']]), o1('artText', 'Show the start of the abstract', '', 'bool'), o1('artAuthors', 'Show the authors', '', 'bool'), o1('artShare', 'Show the share buttons', 'Bluesky, X, Facebook and LinkedIn.', 'bool')),
+      group('Most read', 'Hidden until OJS has counted views.', o1('readOn', 'Show the most read articles', '', 'bool'), oo('readTitle', 'Heading'), o1('readCount', 'How many', 'From 1 to 20.', 'count')),
+      group('Current issue', '', o1('issueOn', 'Show the full table of contents too', 'The list of OJS, below the articles.', 'bool'))];
+  }
+  function menusPanel() {
+    return [langTabs(), group('', 'Two menus at the start of the navigation. Your own OJS menu follows them. Their links also fill the footer when it has no links of its own.', o1('menuOn', 'Show the two menus', '', 'bool')),
+      group('First menu', '', oo('infoLabel', 'Name')), free('Links', '', lines(at('o.infoLinks'), [['Text', 'Author guidelines'], ['Address', 'about/submissions']], { add: 'Add a link', empty: 'No links yet, so this menu is hidden.' })),
+      group('Second menu', '', oo('browseLabel', 'Name'), o1('browseYears', 'Show the years', 'Each year opens the issues of that year.', 'bool')), free('Links', '', lines(at('o.browseLinks'), [['Text', 'All issues'], ['Address', 'issue/archive']], { add: 'Add a link', empty: 'No links yet.' }))];
+  }
+  function partnersPanel() {
+    return [langTabs(), group('', '', oo('partnersTitle', 'Heading')), free('Partners', 'Without a logo, the name is shown as text.', lines('o.partners', [['Name', 'Crossref'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a partner', empty: 'None yet, so this row is hidden.' }))];
+  }
+  function openingPanel() {
+    return [langTabs(), group('', '', o1('heroOn', 'Show the opening', 'The light area at the top of the home page.', 'bool')),
+      group('Text', '', oo('heroBadge', 'Small label above the title', 'For example an accreditation. Empty: hidden.'), oo('heroTitle', 'Title', 'Empty: the journal title.'), oo('heroText', 'Text', 'Empty: the start of the journal summary.', 'area'), o1('heroImage', 'Background image', 'Optional. It shows on the right side.', 'image')),
+      group('Editors', '', o1('chiefOn', 'Show the chief editors', 'People from Editors and reviewers whose role is chief, lead, principal or founding editor. Three at most.', 'bool')),
+      group('Numbers', '', o1('factsOn', 'Show the numbers', '', 'bool')), free('Your numbers', 'Four at most. Empty: the CiteScore, quartile, SJR and h-index that you filled in under Citations.', lines(at('o.facts'), [['Number', '6 weeks'], ['Text', 'to the first decision'], ['Address', 'optional']], { add: 'Add a number', empty: 'Using the numbers under Citations.' })),
+      group('Journal summary', '', o1('introOn', 'Show the summary below the opening', 'Only when it is longer than the text above.', 'bool'), oo('introMore', 'Text of the link that opens it'))];
+  }
   function lookPanel() {
-    return [free('Ready-made palettes', '', h('div', { class: 'cd-pals' }, PALETTES.map(function (p) { return h('button', { type: 'button', on: { click: function () { cur['o.accent'] = p[2]; cur['o.soft'] = p[3]; cur['o.background'] = p[4]; cur['o.ink'] = p[5]; set('o.primary', p[1]); show('look', true); } } }, h('span', { style: 'background:linear-gradient(120deg,' + p[1] + ' 52%,' + p[3] + ' 52% 76%,' + p[2] + ' 76%)' }), p[0]); }))),
+    return [styles(), free('Ready-made palettes', '', h('div', { class: 'cd-pals' }, (hub() ? HUB : PALETTES).map(function (p) { return h('button', { type: 'button', on: { click: function () { cur['o.accent'] = p[2]; cur['o.soft'] = p[3]; cur['o.background'] = p[4]; cur['o.ink'] = p[5]; set('o.primary', p[1]); show('look', true); } } }, h('span', { style: 'background:linear-gradient(120deg,' + p[1] + ' 52%,' + p[3] + ' 52% 76%,' + p[2] + ' 76%)' }), p[0]); }))),
       group('Colours', 'Text on these colours turns dark or light by itself.', o1('primary', 'Main colour', '', 'color'), o1('accent', 'Accent colour', 'Buttons, highlights and the gold leaves.', 'color'), o1('soft', 'Soft colour', 'Leaves and icon tiles.', 'color'), o1('background', 'Page background', '', 'color'), o1('ink', 'Text colour', '', 'color')),
-      group('Decoration', 'Drawn by the theme, in your colours.', o1('ornament', 'Plants', 'In the banner and at the edges of the page.', 'select', [['sprig', 'Octavo sprig with eight leaves'], ['flower', 'Leaves and a sunflower'], ['leaves', 'Leaves only'], ['none', 'None']])),
+      !hub() && group('Decoration', 'Drawn by the theme, in your colours.', o1('ornament', 'Plants', 'In the banner and at the edges of the page.', 'select', [['sprig', 'Octavo sprig with eight leaves'], ['flower', 'Leaves and a sunflower'], ['leaves', 'Leaves only'], ['none', 'None']])),
       group('Shape and type', '', o1('headFont', 'Heading font', '', 'select', [['same', 'Same as the text']].concat(Object.keys(S.headFonts).map(function (k) { return [k, S.headFonts[k]]; }))), o1('font', 'Text font', '', 'select', Object.keys(S.fonts).map(function (k) { return [k, S.fonts[k]]; })), o1('corners', 'Corners', '', 'select', [['card', 'Rounded cards, pill buttons'], ['round', 'Very round'], ['soft', 'Slightly rounded'], ['straight', 'Straight']]), o1('width', 'Page width (px)', 'From 900 to 1800.', 'num'))];
   }
   function heroPanel() {
+    if (hub()) return openingPanel();
     return [langTabs(), group('', '', o1('heroOn', 'Show the banner', 'The large opening area on the home page.', 'bool')),
       group('Text', '', oo('heroBadge', 'Small line above the title', 'For example an accreditation or your city. Empty: hidden.'), oo('heroTitle', 'Title', 'Empty: the journal title.'), o1('heroTitleColor', 'Title colour', '', 'color'), oo('heroText', 'Text', 'Empty: the journal summary.', 'area'), oo('heroChecks', 'Short points', 'One per line. Each gets a tick.', 'area')),
       group('Buttons', 'The first button is the one in the header.', oo('heroBtn', 'Second button', 'Empty: no second button.'), o1('heroBtnUrl', 'Address of the second button', 'A full link or a page of this journal, such as issue/current.')),
@@ -650,11 +686,11 @@
       free('Cards', 'Icon names come from Font Awesome 4.', lines(at('o.whyItems'), [['Icon', 'fa-unlock-alt'], ['Title', 'Open access'], ['Text', 'Every article is free to read.']], { add: 'Add a card', empty: 'No cards yet.' })),
       free('Numbers', '', lines(at('o.whyStats'), [['Number', '6 weeks'], ['Text', 'to the first decision']], { add: 'Add a number', empty: 'No numbers yet.' }))];
   }
-  function searchPanel() { return [langTabs(), group('', '', o1('searchOn', 'Show the search bar', 'Search by word, author and year, below the banner.', 'bool'), oo('searchHint', 'Hint in the search field'))]; }
+  function searchPanel() { return [langTabs(), group('', '', o1('searchOn', 'Show the search bar', hub() ? 'In the opening of the home page.' : 'Search by word, author and year, below the banner.', 'bool'), oo('searchHint', 'Hint in the search field'))]; }
   function footerPanel() {
     return [langTabs(), group('Columns', 'Empty columns are hidden.', o1('footerBg', 'Background', '', 'color', 'Dark main colour'), oo('footerAbout', 'About', '', 'area'), oo('footerContact', 'Contact', 'Email addresses become links.', 'area')),
       free('Links', '', lines(at('o.footerLinks'), [['Text', 'Author guidelines'], ['Address', 'about/submissions']], { add: 'Add a link', empty: 'No links yet.' })),
-      free('Social media', '', lines('o.social', [['Name', 'Instagram'], ['Address', 'https://…']], { add: 'Add an account', empty: 'No accounts yet.' })),
+      free('Social media', '', lines('o.social', [['Name', 'Instagram'], ['Address', 'https://…']], { add: 'Add an account', empty: 'No accounts yet.' })), hub() && group('Button', '', oo('alertsLabel', 'Text', 'Empty: hidden.'), o1('alertsUrl', 'Address', 'Registered readers get a message about each new issue.')),
       free('Extra footer content', 'The page footer of OJS. Scripts in this code run on the site, so edit it with care.', h('div', null, ctxHtml('pageFooter', 'Footer content'), group('', '', o1('footerHtml', 'Background of this content', 'Automatic: white when the content has its own colours or layout.', 'select', [['auto', 'Automatic'], ['dark', 'Same as the footer'], ['light', 'White panel']]))))];
   }
   function newsPanel() {
@@ -665,17 +701,20 @@
     ['Look', [
       ['look', 'Colours and type', 'color', 'Colours, font, corners and page width.', 'home', lookPanel],
       ['brand', 'Logo and images', 'image', 'The logo, homepage image, thumbnail and browser icon.', 'home', function () { return [langTabs(), group('', '', ctxImage('pageHeaderLogoImage', 'Logo', 'Shown in the white bar at the top, so choose one that reads on white.', 1200), ctxImage('homepageImage', 'Homepage image', '', 1920), ctxImage('journalThumbnail', 'Journal thumbnail', 'A small image for the list of journals on this site.', 600), ctxImage('favicon', 'Favicon', 'The icon on the browser tab. A square image works best.', 96, true))]; }],
-      ['header', 'Header', 'header', 'The bar at the top of every page.', 'home', function () { return [langTabs(), group('Top bar', '', o1('topOn', 'Show the top bar', 'The thin dark bar above the menu.', 'bool'), oo('topText', 'Text on the left', 'Empty: the publisher.'), o1('showIssn', 'Show the ISSN', '', 'bool'), oo('topContact', 'Contact on the right', 'For example an email address. Empty: hidden.')), group('Journal name', 'Shown when there is no logo. A name such as "ABC: Journal of Everything" is set as a short name with the rest below it.', o1('headLayout', 'Layout', '', 'select', [['masthead', 'Name above the menu'], ['bar', 'Everything in one bar']]), o1('headMark', 'Letter mark', 'A leaf with the first letter of the name.', 'bool'), oo('headTag', 'Line below the name', 'Empty: the second part of the journal name.'), o1('logoHeight', 'Logo height (px)', 'The logo itself is under Logo and images.', 'count0'), o1('headName', 'Show the name beside the logo', '', 'bool')), group('Menu bar', '', o1('sticky', 'Keep the bar in view', 'It stays at the top while visitors scroll.', 'bool'), oo('submitLabel', 'Button text', 'Empty: no button.'), o1('submitUrl', 'Button address', 'A full link or a page of this journal. Empty: the Submissions page.')), h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.nav, target: '_blank', rel: 'noopener', text: 'Edit the menu in OJS' }))]; }],
+      ['header', 'Header', 'header', 'The bar at the top of every page.', 'home', function () { return [langTabs(), group('Top bar', '', o1('topOn', 'Show the top bar', 'The thin dark bar above the menu.', 'bool'), oo('topText', 'Text on the left', 'Empty: the publisher.'), o1('showIssn', 'Show the ISSN', '', 'bool'), oo('topContact', 'Contact on the right', 'For example an email address. Empty: hidden.')), group('Journal name', 'Shown when there is no logo. A name such as "ABC: Journal of Everything" is set as a short name with the rest below it.', o1('headLayout', 'Layout', '', 'select', [['auto', 'Automatic'], ['masthead', 'Name above the menu'], ['bar', 'Everything in one bar']]), o1('headMark', 'Letter mark', 'A leaf with the first letter of the name.', 'bool'), oo('headTag', 'Line below the name', 'Empty: the second part of the journal name.'), o1('logoHeight', 'Logo height (px)', 'The logo itself is under Logo and images.', 'count0'), o1('headName', 'Show the name beside the logo', '', 'bool')), group('Menu bar', '', o1('sticky', 'Keep the bar in view', 'It stays at the top while visitors scroll.', 'bool'), oo('submitLabel', 'Button text', 'Empty: no button.'), o1('submitUrl', 'Button address', 'A full link or a page of this journal. Empty: the Submissions page.')), h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.nav, target: '_blank', rel: 'noopener', text: 'Edit the menu in OJS' }))]; }],
       ['hero', 'Banner', 'hero', 'The large opening area of the home page.', 'home', heroPanel],
+      ['menus', 'Menus', 'menu', 'Journal information, and browsing by year.', 'home', menusPanel],
       ['footer', 'Footer', 'footer', 'The bottom of every page.', 'home', footerPanel]
     ]],
     ['Home page and sidebar', [
+      ['arts', 'Articles', 'article', 'Recent and most read articles on the home page.', 'home', articlesPanel],
       ['steps', 'Steps to publication', 'menu', 'A short row of steps below the latest issue.', 'home', stepsPanel],
       ['why', 'Reasons and numbers', 'chart', 'The dark section of the home page.', 'home', whyPanel],
       ['search', 'Search bar', 'index', 'Article search on the home page.', 'home', searchPanel],
       ['cta', 'Call for papers', 'link', 'The coloured card at the top of the sidebar.', 'home', function () { return [langTabs(), group('', 'The button is the same as the one in the header.', o1('ctaOn', 'Show the card', '', 'bool'), oo('ctaTitle', 'Title'), oo('ctaText', 'Text', '', 'area'))]; }],
-      ['side', 'Sidebar', 'side', 'Which blocks are on, and their order.', 'home', function () { return [newBlock(), sideBlocks()]; }],
+      ['side', 'Sidebar', 'side', 'Which blocks are on, and their order.', 'home', function () { return [hub() && group('', '', o1('homeSide', 'Place on the home page', 'Other pages keep the sidebar on the right.', 'select', [['below', 'Below the articles, side by side'], ['right', 'On the right']])), newBlock(), sideBlocks()]; }],
       ['widgets', 'Widgets', 'grid', 'What the widgets in the sidebar show.', 'home', widgetsPanel],
+      ['partners', 'Partners', 'grid', 'A row of partners above the indexing services.', 'home', partnersPanel],
       ['logos', 'Indexing', 'grid', 'A row of indexing services above the footer.', 'home', function () { return [langTabs(), group('', '', oo('logosTitle', 'Heading')), free('Services', 'Without a logo, the name is shown as text.', lines('o.logos', [['Name', 'Google Scholar'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a service', empty: 'None yet, so this row is hidden.' }))]; }],
       ['extra', 'Additional content', 'home', 'Your own text below the latest issue.', 'home', function () { return [langTabs(), ctxPart('Text', 'Shown on the home page.', 'additionalHomeContent')]; }]
     ]],
@@ -703,10 +742,13 @@
   var mobile = h('div', { class: 'cd-top' }, backTo, title, btn('Preview', openPv, 'cd-pvopen', 'eye'));
   bar.insertBefore(btn('Preview', openPv, 'cd-pvopen', 'eye'), bar.firstChild);
   function menuPanel() {
-    return NAV.map(function (g) { return h('section', { class: 'cd-group' }, h('h2', { text: g[0] }), h('div', { class: 'cd-card cd-menu' }, g[1].map(function (s) { return h('a', { href: '#' + s[0] }, ico(s[2]), h('span', null, h('b', { text: s[1] }), h('small', { text: s[3] })), ico('next')); }))); });
+    return NAV.map(function (g) { return h('section', { class: 'cd-group' }, h('h2', { text: g[0] }), h('div', { class: 'cd-card cd-menu' }, g[1].filter(function (s) { return !off(s[0]); }).map(function (s) { return h('a', { href: '#' + s[0] }, ico(s[2]), h('span', null, h('b', { text: s[1] }), h('small', { text: s[3] })), ico('next')); }))); });
   }
   ALL.menu = ['menu', 'Theme dashboard', '', S.journal.name, 'home', menuPanel];
+  // only parts of the style in use
+  function off(id) { return !hub() && /^(menus|arts|partners)$/.test(id); }
   function show(id, keep) {
+    if (off(id)) id = 'look'; for (var q in links) links[q].hidden = off(q);
     var s = ALL[id] || (small.matches ? ALL.menu : ALL.look), y = main.scrollTop; section = s[0];
     for (var k in links) if (k === section) links[k].setAttribute('aria-current', 'page'); else links[k].removeAttribute('aria-current');
     var top = section === 'menu';

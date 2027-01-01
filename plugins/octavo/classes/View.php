@@ -8,7 +8,9 @@ namespace Octavo;
 
 class View
 {
-    private $plugin, $s, $tm, $home = false, $people = '';
+    use Hub;
+
+    private $plugin, $s, $tm, $home = false, $people = '', $issue = null;
 
     public function __construct($plugin) { $this->plugin = $plugin; $this->s = $plugin->ocSettings(); }
 
@@ -21,8 +23,8 @@ class View
         if (preg_match('#^(https?:|mailto:|tel:)#i', $u)) return $u;
         if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $u) || strpos($u, '//') === 0) return '';
         if ($u[0] === '/') return $u;
-        $p = explode('/', $u);
-        return Compat::pageUrl(Compat::request(), $p[0], $p[1] ?? null, count($p) > 2 ? array_slice($p, 2) : null);
+        $x = explode('#', $u, 2); $p = explode('/', $x[0]);
+        return Compat::pageUrl(Compat::request(), $p[0], $p[1] ?? null, count($p) > 2 ? array_slice($p, 2) : null) . (isset($x[1]) ? '#' . $x[1] : '');
     }
 
     /* ---------- colours ---------- */
@@ -83,20 +85,38 @@ class View
     {
         if (!is_string($html) || strpos($html, 'pkp_head_wrapper') === false || strpos($html, '<body class="octavo ') !== false) return $html;
         try {
-            $s = $this->s; $cls = 'octavo' . ($this->home ? ' oc-home' : ' oc-inner') . ($s->get('sticky') ? ' oc-sticky' : '') . ($this->home && $s->get('heroOn') ? ' oc-has-hero' : '') . ($s->get('headFont') === 'cormorant' ? ' oc-serif' : '') . ($s->get('headLayout') === 'masthead' ? ' oc-masthead' : '');
+            $s = $this->s; $cls = 'octavo' . ($this->home ? ' oc-home' : ' oc-inner') . ($s->get('sticky') ? ' oc-sticky' : '') . ($this->home && $s->get('heroOn') && !$this->hub() ? ' oc-has-hero' : '') . ($s->get('headFont') === 'cormorant' ? ' oc-serif' : '') . ($this->hub() ? ' oc-hub oc-side-' . $s->get('homeSide') : '') . ($this->masthead($html) ? ' oc-masthead' : '');
             $html = $this->wordmark($html);
             $old = $s->get('carry') ? Carry::css($this->plugin, Compat::request()->getContext()->getId(), !$this->plugin->ocPreviewing()) : '';
             $html = Html::sizes(self::layered($html, $old === '' ? '' : '<style id="oc-carry">' . $old . '</style>'));
             $html = preg_replace('/<body class="/', '<body class="' . $cls . ' ', $html, 1);
+            if ($this->hub()) $html = $this->hubParts($html);
             $html = self::put($html, '#(<div class="pkp_navigation_user_wrapper"[^>]*>)#', '', $this->submit() . '$1');
             $html = self::put($html, '#<header[^>]*pkp_structure_head[^>]*>#', null, $this->topbar());
-            $html = self::put($html, '#</header>#', '</header>', ($this->home ? $this->hero() : '') . $this->deco('is-top'));
-            $html = self::put($html, '#<div class="pkp_structure_footer_wrapper"[^>]*>#', null, $this->home ? $this->deco('is-end') . $this->steps() . $this->why() . $this->homeBoard() . $this->logos() : '');
+            $html = self::put($html, '#</header>#', '</header>', ($this->home ? ($this->hub() ? $this->hubHero() : $this->hero()) : '') . $this->deco('is-top'));
+            $html = self::put($html, '#<div class="pkp_structure_footer_wrapper"[^>]*>#', null, $this->home ? $this->deco('is-end') . $this->steps() . $this->why() . $this->homeBoard() . $this->partners() . $this->logos() : '');
             if ($this->people !== '') $html = self::put($html, '#</h1>#', '</h1>', $this->people);
             $html = self::put($html, '#<div class="pkp_structure_footer">#', '<div class="pkp_structure_footer">', $this->footer());
             if (($m = $s->get('footerHtml')) === 'light' || ($m === 'auto' && preg_match('#<div class="pkp_footer_content">(.*)<div class="pkp_brand_footer#s', $html, $x) && Html::designed($x[1]))) $html = str_replace('<div class="pkp_footer_content">', '<div class="pkp_footer_content oc-foot-light">', $html);
         } catch (\Throwable $e) { error_log('Octavo Theme: ' . $e->getMessage()); }
         return $html;
+    }
+
+    /** One bar when the name, the menu and the button fit on one line. Otherwise the menu gets its own row. */
+    private function masthead($html)
+    {
+        $s = $this->s; $l = $s->get('headLayout');
+        if ($l !== 'auto') return $l === 'masthead';
+        $more = $this->hub() && $s->get('menuOn') ? 70 + 9 * mb_strlen($s->get('infoLabel') . $s->get('browseLabel')) : 0;
+        $t = ''; $n = 0;
+        if (preg_match('#<ul id="navigationPrimary"[^>]*>(.*?)<div class="pkp_navigation_(?:user|search)_wrapper#s', $html, $m)) {
+            $h = preg_replace('#<ul\b(?:(?!<ul\b).)*?</ul>#s', '', $m[1]);
+            $n = preg_match_all('#<li\b[^>]*>\s*<a\b[^>]*>(.*?)</a>#s', $h, $a); $t = preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(implode('', $a[1])), ENT_QUOTES, 'UTF-8'));
+        }
+        $p = self::parts((string) Compat::request()->getContext()->getLocalizedName());
+        $name = strpos($html, 'class="is_img"') ? 260 : 70 + max(11 * mb_strlen($p[0]), 7.4 * mb_strlen($s->get('headTag') ?: $p[1]));
+        $btn = $s->get('submitLabel') === '' ? 0 : 60 + 8.5 * mb_strlen($s->get('submitLabel'));
+        return $name + 8.2 * mb_strlen($t) + 21 * $n + $btn + $more + 240 > $s->get('width');
     }
 
     /** The style sheet of OJS goes into a cascade layer, so that styles written in a page always win (see octavo.css). */
@@ -126,6 +146,10 @@ class View
     public function people($tm, $tpl)
     {
         $this->ownHtml($tm, $tpl);
+        if ($this->hub() && preg_match('#frontend/pages/indexJournal\.tpl$#', $tpl)) {
+            $this->issue = $tm->getTemplateVars('issue');
+            if (!$this->s->get('issueOn')) $tm->assign('issue', null);
+        }
         $s = $this->s; $r = Compat::request(); $c = $r->getContext();
         if (preg_match('#frontend/pages/(editorialTeam|editorialMasthead|editorialMastheadDisabled)\.tpl$#', $tpl)) {
             if (!$s->get('boardTeam') || !($rows = Board::rows($s->get('board')))) return;
@@ -236,7 +260,7 @@ class View
 
     private function deco($cls)
     {
-        if ($this->s->get('ornament') === 'none') return '';
+        if ($this->hub() || $this->s->get('ornament') === 'none') return '';
         return '<div class="oc-deco ' . $cls . '" aria-hidden="true">' . self::leaf('is-a') . '</div>';
     }
 
@@ -284,7 +308,7 @@ class View
         foreach ($s->lines('whyItems') as $x) if ($x[1] !== '') $h .= '<li>' . (self::icon($x[0]) ? '<span class="oc-tile">' . self::icon($x[0]) . '</span>' : '') . '<h3>' . self::e($x[1]) . '</h3>' . ($x[2] !== '' ? '<p>' . self::e($x[2]) . '</p>' : '') . '</li>';
         foreach ($s->lines('whyStats') as $x) if ($x[0] !== '') $n .= '<li><strong>' . self::e($x[0]) . '</strong><span>' . self::e($x[1]) . '</span></li>';
         if ($h . $n === '') return '';
-        return '<section class="oc-band oc-why">' . ($s->get('ornament') !== 'none' ? self::leaf('is-a') : '') . '<div class="oc-in"><div class="oc-sec-head">' . self::eyebrow($s->get('whyEyebrow')) . ($s->get('whyTitle') !== '' ? '<h2>' . self::e($s->get('whyTitle')) . '</h2>' : '') . ($s->get('whyText') !== '' ? '<p>' . nl2br(self::e($s->get('whyText'))) . '</p>' : '') . '</div>'
+        return '<section class="oc-band oc-why">' . (!$this->hub() && $s->get('ornament') !== 'none' ? self::leaf('is-a') : '') . '<div class="oc-in"><div class="oc-sec-head">' . self::eyebrow($s->get('whyEyebrow')) . ($s->get('whyTitle') !== '' ? '<h2>' . self::e($s->get('whyTitle')) . '</h2>' : '') . ($s->get('whyText') !== '' ? '<p>' . nl2br(self::e($s->get('whyText'))) . '</p>' : '') . '</div>'
             . ($h ? '<ul class="oc-why-items">' . $h . '</ul>' : '') . ($n ? '<ul class="oc-why-stats">' . $n . '</ul>' : '') . '</div></section>';
     }
 
@@ -329,14 +353,14 @@ class View
         return $out;
     }
 
-    private function logos()
+    private function logos($from = 'logos', $title = 'logosTitle')
     {
         $h = '';
-        foreach ($this->s->lines('logos') as $l) {
+        foreach ($this->s->lines($from) as $l) {
             $u = self::link($l[2]); $img = preg_match('#^(https?:)?/#i', $l[1]) ? '<img src="' . self::e($l[1]) . '" alt="' . self::e($l[0]) . '" loading="lazy">' : self::e($l[0]);
             if ($img !== '') $h .= '<li>' . ($u ? '<a href="' . self::e($u) . '" target="_blank" rel="noopener">' . $img . '</a>' : $img) . '</li>';
         }
-        return $h === '' ? '' : '<section class="oc-band oc-logos"><div class="oc-in">' . ($this->s->get('logosTitle') !== '' ? '<h2>' . self::e($this->s->get('logosTitle')) . '</h2>' : '') . '<ul>' . $h . '</ul></div></section>';
+        return $h === '' ? '' : '<section class="oc-band oc-logos is-' . $from . '"><div class="oc-in">' . ($this->s->get($title) !== '' ? '<h2>' . self::e($this->s->get($title)) . '</h2>' : '') . '<ul>' . $h . '</ul></div></section>';
     }
 
     private function footer()
@@ -345,6 +369,7 @@ class View
         $about = $s->get('footerAbout'); $contact = $s->get('footerContact'); $links = ''; $soc = '';
         foreach ($s->lines('footerLinks') as $l) if ($l[0] !== '') $links .= '<li><a href="' . self::e(self::link($l[1])) . '">' . self::e($l[0]) . '</a></li>';
         foreach ($s->lines('social') as $l) if ($l[0] !== '' && self::link($l[1])) $soc .= '<li><a href="' . self::e(self::link($l[1])) . '" target="_blank" rel="noopener">' . self::e($l[0]) . '</a></li>';
+        if ($this->hub()) return $this->hubFoot($about, $contact, $links, $soc);
         if ($about . $contact . $links . $soc === '') return '';
         $h .= '<div><strong class="oc-foot-name">' . self::e($c->getLocalizedName()) . '</strong>' . ($about !== '' ? '<p>' . nl2br(self::e($about)) . '</p>' : '') . ($soc ? '<ul class="oc-social">' . $soc . '</ul>' : '') . '</div>';
         if ($links) $h .= '<div><ul>' . $links . '</ul></div>';

@@ -8,7 +8,9 @@ namespace Meridian;
 
 class View
 {
-    private $plugin, $s, $tm, $home = false, $people = '';
+    use Portal;
+
+    private $plugin, $s, $tm, $home = false, $people = '', $issue = null;
 
     public function __construct($plugin) { $this->plugin = $plugin; $this->s = $plugin->mdSettings(); }
 
@@ -21,8 +23,8 @@ class View
         if (preg_match('#^(https?:|mailto:|tel:)#i', $u)) return $u;
         if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $u) || strpos($u, '//') === 0) return '';
         if ($u[0] === '/') return $u;
-        $p = explode('/', $u);
-        return Compat::pageUrl(Compat::request(), $p[0], $p[1] ?? null, count($p) > 2 ? array_slice($p, 2) : null);
+        $x = explode('#', $u, 2); $p = explode('/', $x[0]);
+        return Compat::pageUrl(Compat::request(), $p[0], $p[1] ?? null, count($p) > 2 ? array_slice($p, 2) : null) . (isset($x[1]) ? '#' . $x[1] : '');
     }
 
     /* ---------- colours ---------- */
@@ -83,15 +85,16 @@ class View
     {
         if (!is_string($html) || strpos($html, 'pkp_head_wrapper') === false || strpos($html, '<body class="meridian ') !== false) return $html;
         try {
-            $s = $this->s; $cls = 'meridian' . ($this->home ? ' md-home' : ' md-inner') . ($s->get('sticky') ? ' md-sticky' : '') . ($this->home && $s->get('heroOn') ? ' md-has-hero' : '') . ($s->get('ornament') === 'none' || $s->get('ornament') === 'sun' ? ' md-calm' : '') . ($this->masthead($html) ? ' md-masthead' : '');
+            $s = $this->s; $cls = 'meridian' . ($this->home ? ' md-home' : ' md-inner') . ($s->get('sticky') ? ' md-sticky' : '') . ($this->home && $s->get('heroOn') && !$this->portal() ? ' md-has-hero' : '') . ($this->calm() ? ' md-calm' : '') . ($this->portal() ? ' md-portal' . ($this->masthead($html) ? ' md-masthead' : ' md-onerow') : ($this->masthead($html) ? ' md-masthead' : ''));
             $html = $this->wordmark($html);
             $old = $s->get('carry') ? Carry::css($this->plugin, Compat::request()->getContext()->getId(), !$this->plugin->mdPreviewing()) : '';
             $html = Html::sizes(self::layered($html, $old === '' ? '' : '<style id="md-carry">' . $old . '</style>'));
             $html = preg_replace('/<body class="/', '<body class="' . $cls . ' ', $html, 1);
+            if ($this->portal()) $html = $this->portalParts($html);
             $html = self::put($html, '#(<div class="pkp_navigation_user_wrapper"[^>]*>)#', '', $this->submit() . '$1');
-            $html = self::put($html, '#<header[^>]*pkp_structure_head[^>]*>#', null, $this->topbar());
-            $html = self::put($html, '#</header>#', '</header>', ($this->home ? $this->hero() . $this->quick() : $this->shore('is-hang', ['s', 'sea'])));
-            $html = self::put($html, '#<div class="pkp_structure_footer_wrapper"[^>]*>#', null, ($this->home ? $this->steps() . $this->why() . $this->faq() . $this->homeBoard() . $this->logos() . $this->closing() : '') . $this->shore('is-foot', ['s', 'sea', 'foot']));
+            $html = self::put($html, $this->portal() ? '#<div class="pkp_head_wrapper"[^>]*>#' : '#<header[^>]*pkp_structure_head[^>]*>#', $this->portal() ? '' : null, ($top = $this->topbar()) === '' ? '' : ($this->portal() ? '$1' : '') . $top);
+            $html = self::put($html, '#</header>#', '</header>', ($this->home ? ($this->portal() ? $this->feat . $this->call() . $this->topics() : $this->hero()) . $this->quick() : $this->shore('is-hang', ['s', 'sea'])));
+            $html = self::put($html, '#<div class="pkp_structure_footer_wrapper"[^>]*>#', null, ($this->home ? $this->promos() . $this->steps() . $this->why() . $this->faq() . $this->homeBoard() . $this->logos() . $this->closing() : '') . $this->shore('is-foot', ['s', 'sea', 'foot']));
             if ($this->people !== '') $html = self::put($html, '#</h1>#', '</h1>', $this->people);
             $html = self::put($html, '#<div class="pkp_structure_footer">#', '<div class="pkp_structure_footer">', $this->footer());
             if (($m = $s->get('footerHtml')) === 'light' || ($m === 'auto' && preg_match('#<div class="pkp_footer_content">(.*)<div class="pkp_brand_footer#s', $html, $x) && Html::designed($x[1]))) $html = str_replace('<div class="pkp_footer_content">', '<div class="pkp_footer_content md-foot-light">', $html);
@@ -104,6 +107,7 @@ class View
     {
         $s = $this->s; $l = $s->get('headLayout');
         if ($l !== 'auto') return $l === 'masthead';
+        $more = $this->portal() ? ($s->get('searchOn') ? 70 : -170) + ($s->get('megaOn') ? 30 + 9 * mb_strlen($s->get('megaLabel')) : 0) : 0;
         $t = ''; $n = 0;
         if (preg_match('#<ul id="navigationPrimary"[^>]*>(.*?)<div class="pkp_navigation_(?:user|search)_wrapper#s', $html, $m)) {
             $h = preg_replace('#<ul\b(?:(?!<ul\b).)*?</ul>#s', '', $m[1]);
@@ -111,8 +115,8 @@ class View
         }
         $p = self::parts((string) Compat::request()->getContext()->getLocalizedName());
         $name = strpos($html, 'class="is_img"') ? 260 : 70 + max(11 * mb_strlen($p[0]), 7.4 * mb_strlen($s->get('headTag') ?: $p[1]));
-        $btn = $s->get('submitLabel') === '' ? 0 : 60 + 8.5 * mb_strlen($s->get('submitLabel'));
-        return $name + 8.2 * mb_strlen($t) + 21 * $n + $btn + 240 > $s->get('width');
+        $btn = $this->portal() || $s->get('submitLabel') === '' ? 0 : 60 + 8.5 * mb_strlen($s->get('submitLabel'));
+        return $name + 8.2 * mb_strlen($t) + 21 * $n + $btn + $more + 240 > $s->get('width');
     }
 
     /** The style sheet of OJS goes into a cascade layer, so that styles written in a page always win (see meridian.css). */
@@ -142,6 +146,10 @@ class View
     public function people($tm, $tpl)
     {
         $this->ownHtml($tm, $tpl);
+        if ($this->portal() && preg_match('#frontend/pages/indexJournal\.tpl$#', $tpl)) {
+            $this->issue = $tm->getTemplateVars('issue');
+            if (!$this->s->get('issueOn')) $tm->assign('issue', null);
+        }
         $s = $this->s; $r = Compat::request(); $c = $r->getContext();
         if (preg_match('#frontend/pages/(editorialTeam|editorialMasthead|editorialMastheadDisabled)\.tpl$#', $tpl)) {
             if (!$s->get('boardTeam') || !($rows = Board::rows($s->get('board')))) return;
@@ -234,7 +242,7 @@ class View
 
     private function shore($cls, $fills)
     {
-        if (in_array($this->s->get('ornament'), ['none', 'sun'], true)) return '';
+        if ($this->calm()) return '';
         $f = ['is-hero' => [[46, 84, 1080, 330], [74, 66, 900, 120]], 'is-deep' => [[62, 74, 480, 60], [100, 20, 2900, 0]], 'is-hang' => [[52, 60, 820, 100], [84, 52, 620, 260]], 'is-foot' => [[34, 60, 980, 200], [60, 62, 760, 40], [90, 40, 560, 300]]][$cls];
         $h = ''; foreach ($fills as $i => $c) $h .= self::wave($f[$i][0], $f[$i][1], $f[$i][2], $f[$i][3], $c, $i === count($fills) - 1 ? 121 : 114); // only the front wave reaches the edge: no hairline of another colour
         return '<div class="md-shore ' . $cls . '" aria-hidden="true"><svg viewBox="0 0 1440 120" preserveAspectRatio="none" focusable="false">' . $h . '</svg></div>';
@@ -288,7 +296,7 @@ class View
     private function quick()
     {
         $s = $this->s;
-        if (!$s->get('quickOn') || ($s->get('heroOn') && $s->get('heroArt') === 'links')) return '';
+        if (!$s->get('quickOn') || (!$this->portal() && $s->get('heroOn') && $s->get('heroArt') === 'links')) return '';
         $h = $this->startCard();
         return $h === '' ? '' : '<section class="md-quick"><div class="md-in">' . $h . '</div></section>';
     }
@@ -306,7 +314,7 @@ class View
     private function closing()
     {
         $s = $this->s;
-        if (!$s->get('closeOn') || $s->get('closeTitle') . $s->get('closeText') === '') return '';
+        if ($this->portal() || !$s->get('closeOn') || $s->get('closeTitle') . $s->get('closeText') === '') return '';
         $b = ($s->get('submitLabel') !== '' ? $this->submit() : '') . ($s->get('closeBtn') !== '' ? '<a class="md-ghost" href="' . self::e(self::link($s->get('closeBtnUrl'))) . '">' . self::e($s->get('closeBtn')) . '</a>' : '');
         return '<section class="md-close"><div class="md-in"><div class="md-close-box"><h2>' . self::e($s->get('closeTitle')) . '</h2>' . ($s->get('closeText') !== '' ? '<p>' . nl2br(self::e($s->get('closeText'))) . '</p>' : '') . ($b ? '<div class="md-acts">' . $b . '</div>' : '') . '</div></div></section>';
     }
@@ -359,6 +367,7 @@ class View
         if ($s->get('ctaOn') && in_array($page, ['', 'index', 'issue', 'article', 'about'], true) && $s->get('ctaTitle') . $s->get('ctaText') !== '') {
             $out .= '<div class="pkp_block md-cta"><h2 class="title">' . self::e($s->get('ctaTitle')) . '</h2><div class="content"><p>' . nl2br(self::e($s->get('ctaText'))) . '</p><a class="md-btn" href="' . self::e($this->submitUrl()) . '">' . self::e($s->get('submitLabel') ?: __('about.onlineSubmissions.newSubmission')) . '</a></div></div>';
         }
+        if ($this->portal()) $out .= $this->connect();
         $names = $c ? (array) $c->getData('sidebar') : []; $reg = Compat::cls('PluginRegistry');
         $plugins = $names ? (array) $reg::loadCategory('blocks', true) : [];
         $edit = $draft ? (new Dashboard($this->plugin))->blockSet($c, $draft) : [];
@@ -388,6 +397,7 @@ class View
         $about = $s->get('footerAbout'); $contact = $s->get('footerContact'); $links = ''; $soc = '';
         foreach ($s->lines('footerLinks') as $l) if ($l[0] !== '') $links .= '<li><a href="' . self::e(self::link($l[1])) . '">' . self::e($l[0]) . '</a></li>';
         foreach ($s->lines('social') as $l) if ($l[0] !== '' && self::link($l[1])) $soc .= '<li><a href="' . self::e(self::link($l[1])) . '" target="_blank" rel="noopener">' . self::e($l[0]) . '</a></li>';
+        if ($this->portal()) return $this->portalFoot($about, $contact, $links, $soc);
         if ($about . $contact . $links . $soc === '') return '';
         $h .= '<div><strong class="md-foot-name">' . self::e($c->getLocalizedName()) . '</strong>' . ($about !== '' ? '<p>' . nl2br(self::e($about)) . '</p>' : '') . ($soc ? '<ul class="md-social">' . $soc . '</ul>' : '') . '</div>';
         if ($links) $h .= '<div><ul>' . $links . '</ul></div>';

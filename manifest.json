@@ -165,19 +165,19 @@
         "meridian": {
             "category": "themes",
             "label": "Meridian",
-            "version": "1.0.2.0",
-            "file": "meridian-1.0.2.0.tar.gz",
-            "sha256": "b46508abd4ce9148eff79a37eed6803185b71a1d145b2fdabf64dec5cf411263",
-            "size": 521888,
+            "version": "1.1.0.0",
+            "file": "meridian-1.1.0.0.tar.gz",
+            "sha256": "0b5c9253ecd62843f84d6e26fa4c6d11296895caa449f21ed0363b8e728c61d8",
+            "size": 533184,
             "released": "2027-01-01"
         },
         "octavo": {
             "category": "themes",
             "label": "Octavo",
-            "version": "2.0.2.0",
-            "file": "octavo-2.0.2.0.tar.gz",
-            "sha256": "ed6c4e4972ee54b428278b9651b288c0b4034348bfbc2e233fb9f1d168a9f021",
-            "size": 519823,
+            "version": "2.1.0.0",
+            "file": "octavo-2.1.0.0.tar.gz",
+            "sha256": "d1c0fc09d690054ca7de2a4f1d6e79bba170a95ec1f08e4a9fe58ca6fde36c68",
+            "size": 532970,
             "released": "2027-01-01"
         },
         "ojtPlugin": {
@@ -199,5 +199,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2027-01-01T22:30:59+00:00"
+    "generated": "2027-01-01T22:46:38+00:00"
 }

@@ -15,7 +15,7 @@ class Widgets
         'news' => 'News (announcements)', 'keywords' => 'Keywords cloud', 'popular' => 'Most accessed', 'editorial' => 'Editorial board', 'volumes' => 'Published volumes',
         'visitors' => 'Visitors (OJS statistics)', 'scholar' => 'Google Scholar citations', 'scopus' => 'Scopus citations', 'poster' => 'Poster or flyer',
     ];
-    const CACHED = ['keywords', 'popular', 'visitors'];
+    const CACHED = ['keywords', 'popular', 'visitors', 'top'];
     const AT_SUBMISSION = 1048585, AT_PUBLICATION = 1048588, AT_JOURNAL = 256, PUBLISHED = 3;
 
     private $plugin;
@@ -73,7 +73,7 @@ class Widgets
     }
 
     /** Settings of several objects in the language of the visitor, else the main language, else any. */
-    private function texts($table, $key, $ids, $names)
+    public function texts($table, $key, $ids, $names)
     {
         $ids = array_values(array_unique(array_map('intval', $ids))); $out = []; $best = [];
         if (!$ids) return [];
@@ -158,6 +158,23 @@ class Widgets
         });
         foreach ($rows as $i => $r) $rows[$i]['url'] = $this->url('search', null, null, ['query' => $r['kw']]);
         return $rows;
+    }
+
+    /** Most used keywords, most used first. */
+    public function topics($c, $n)
+    {
+        $r = $this->dataKeywords($c, (int) $c->getId());
+        usort($r, function ($a, $b) { return $b['n'] - $a['n'] ?: strcmp($a['kw'], $b['kw']); });
+        return array_slice($r, 0, $n);
+    }
+
+    /** Numbers of the most read articles. */
+    public function top($cid)
+    {
+        return array_map('intval', array_column($this->cached($cid, 'top', function () use ($cid) {
+            $m = Compat::modern();
+            return Compat::select('SELECT m.submission_id AS id, SUM(m.metric) AS n FROM ' . ($m ? 'metrics_submission' : 'metrics') . ' m JOIN submissions s ON s.submission_id = m.submission_id WHERE m.context_id = ? AND m.assoc_type = ? AND s.status = ?' . ($m ? '' : " AND m.metric_type = 'ojs::counter'") . ' GROUP BY m.submission_id ORDER BY n DESC LIMIT 40', [$cid, self::AT_SUBMISSION, self::PUBLISHED]);
+        }), 'id'));
     }
 
     private function dataPopular($c, $cid)

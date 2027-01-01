@@ -11,6 +11,17 @@ class Settings
 {
     /** type, default, per language? */
     const FIELDS = [
+        'style' => ['select', 'portal'],
+        // the portal style
+        'megaOn' => ['bool', true], 'megaLabel' => ['text', 'Publish', true],
+        'megaLinks' => ['area', "Submissions|Author guidelines|about/submissions#authorGuidelines\nSubmissions|Start a submission|about/submissions\nPolicies|About the journal|about\nPolicies|Privacy statement|about/privacy\nReview and publication|Editorial team|about/editorialTeam\nReview and publication|All issues|issue/archive", true],
+        'megaTitle' => ['text', 'Submit your manuscript', true], 'megaText' => ['area', 'Read the author guidelines, then send your paper through this site.', true], 'megaBtn' => ['text', 'Learn more', true], 'megaBtnUrl' => ['text', 'about/submissions'],
+        'featOn' => ['bool', true], 'featSource' => ['select', 'latest'], 'featId' => ['text', ''], 'featLabel' => ['text', 'Featured article', true], 'featTitle' => ['text', '', true], 'featText' => ['area', '', true], 'featImage' => ['url', ''], 'featUrl' => ['text', ''],
+        'artOn' => ['bool', true], 'artTitle' => ['text', 'Latest articles', true], 'artSource' => ['select', 'latest'], 'artCount' => ['count', 9], 'artImages' => ['select', 'auto'], 'artText' => ['bool', true], 'artAuthors' => ['bool', true], 'issueOn' => ['bool', false],
+        'topicsOn' => ['bool', true], 'topicsTitle' => ['text', 'Browse by topic', true], 'topicsCount' => ['count', 8], 'topics' => ['area', '', true],
+        'promosTitle' => ['text', 'Collections and calls', true], 'promos' => ['area', '', true],
+        'socialSide' => ['bool', true], 'socialTitle' => ['text', 'Connect with us', true],
+        // all styles
         'primary' => ['color', '#0a2232'], 'sea' => ['color', '#1f8a9e'], 'accent' => ['color', '#f2b127'], 'soft' => ['color', '#8fd6d9'], 'background' => ['color', '#f8f3ec'], 'ink' => ['color', '#122c3c'],
         'headFont' => ['select', 'dmserif'], 'font' => ['select', 'manrope'], 'corners' => ['select', 'card'], 'width' => ['int', 1240], 'ornament' => ['select', 'tide'], 'headLayout' => ['select', 'auto'], 'headTag' => ['text', '', true], 'headMark' => ['bool', true], 'headName' => ['bool', false], 'logoHeight' => ['count', 72],
         'topOn' => ['bool', true], 'topText' => ['text', '', true], 'topContact' => ['text', '', true],
@@ -44,7 +55,12 @@ class Settings
         'scholarUrl' => ['text', ''], 'scholarSince' => ['text', ''], 'scholarAll' => ['text', ''], 'scholarAllSince' => ['text', ''], 'scholarH' => ['text', ''], 'scholarHSince' => ['text', ''],
         'scholarI10' => ['text', ''], 'scholarI10Since' => ['text', ''], 'scholarYears' => ['text', ''], 'scholarUpdated' => ['text', ''],
     ];
-    const CHOICES = ['font' => ['manrope', 'jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'dmserif', 'poppins', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'heroArt' => ['cover', 'photo', 'links', 'none'], 'ornament' => ['tide', 'waves', 'sun', 'none'], 'headLayout' => ['auto', 'masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
+    /** Defaults that differ from the list above, by style. */
+    const STYLES = [
+        'coast' => [],
+        'portal' => ['primary' => '#16205c', 'sea' => '#43308f', 'accent' => '#c21d5e', 'soft' => '#d3cdea', 'background' => '#efeff2', 'ink' => '#1c1d26', 'headFont' => 'same', 'font' => 'source', 'corners' => 'straight', 'headMark' => false, 'sticky' => false, 'quickOn' => false, 'stepsOn' => false, 'ctaOn' => true],
+    ];
+    const CHOICES = ['style' => ['portal', 'coast'], 'featSource' => ['latest', 'popular', 'article', 'own'], 'artSource' => ['latest', 'popular', 'issue'], 'artImages' => ['auto', 'always', 'never'], 'font' => ['manrope', 'jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'dmserif', 'poppins', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'heroArt' => ['cover', 'photo', 'links', 'none'], 'ornament' => ['tide', 'waves', 'sun', 'none'], 'headLayout' => ['auto', 'masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
     const FONTS = [
         'jakarta' => ['Plus Jakarta Sans', 'Plus+Jakarta+Sans:wght@400;500;600;700;800', "'Plus Jakarta Sans'"],
         'inter' => ['Inter', 'Inter:wght@400;500;600;700;800', "'Inter'"],
@@ -68,6 +84,13 @@ class Settings
 
     public static function ml($n) { return !empty(self::FIELDS[$n][2]); }
 
+    /** Default of a setting in the style that is in use. */
+    public function def($n)
+    {
+        $style = $n === 'style' ? '' : $this->get('style');
+        return self::STYLES[$style][$n] ?? self::FIELDS[$n][1];
+    }
+
     private function stored($n)
     {
         if (!array_key_exists($n, $this->raw)) {
@@ -81,14 +104,14 @@ class Settings
     private function cast($n, $v)
     {
         $t = self::FIELDS[$n][0];
-        if ($t === 'select' && !in_array((string) $v, self::CHOICES[$n], true)) return self::FIELDS[$n][1]; // a choice of an older version
+        if ($t === 'select' && !in_array((string) $v, self::CHOICES[$n], true)) return $this->def($n); // a choice of an older version
         return $t === 'bool' ? (bool) (int) $v : ($t === 'int' || $t === 'count' ? (int) $v : (string) $v);
     }
 
     /** Saved value for the dashboard, one language. */
     public function saved($n, $l = null)
     {
-        $v = $this->stored($n); $d = self::FIELDS[$n][1];
+        $v = $this->stored($n); $d = $this->def($n);
         if (!self::ml($n)) return $v === null ? $d : $this->cast($n, $v);
         $l = $l ?: $this->primary;
         return isset($v[$l]) ? (string) $v[$l] : ($l === $this->primary ? $d : '');
@@ -105,7 +128,7 @@ class Settings
     }
 
     /** What an earlier theme of the same family has stored, except its look: [name => value], ready to be saved here. */
-    const LOOK = ['primary', 'accent', 'soft', 'background', 'ink', 'headFont', 'font', 'corners', 'width', 'ornament', 'headLayout', 'headMark', 'heroTitleColor', 'heroArt', 'footerBg', 'ctaOn', 'logoHeight'];
+    const LOOK = ['style', 'primary', 'accent', 'soft', 'background', 'ink', 'headFont', 'font', 'corners', 'width', 'ornament', 'headLayout', 'headMark', 'heroTitleColor', 'heroArt', 'footerBg', 'ctaOn', 'logoHeight'];
     public function fromOctavo()
     {
         $out = [];

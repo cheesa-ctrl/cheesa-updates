@@ -11,6 +11,16 @@ class Settings
 {
     /** type, default, per language? */
     const FIELDS = [
+        'style' => ['select', 'hub'],
+        // the journal hub style
+        'menuOn' => ['bool', true], 'infoLabel' => ['text', 'Journal information', true], 'infoLinks' => ['area', "About the journal|about\nEditorial board|about/editorialTeam\nAuthor guidelines|about/submissions#authorGuidelines\nSubmissions|about/submissions\nPrivacy statement|about/privacy\nContact|about/contact", true],
+        'browseLabel' => ['text', 'Browse', true], 'browseLinks' => ['area', "Current issue|issue/current\nAll issues|issue/archive\nSearch articles|search", true], 'browseYears' => ['bool', true],
+        'chiefOn' => ['bool', true], 'factsOn' => ['bool', true], 'facts' => ['area', '', true], 'introOn' => ['bool', true], 'introMore' => ['text', 'Read more', true],
+        'artOn' => ['bool', true], 'artTitle' => ['text', 'Recent articles', true], 'artSource' => ['select', 'latest'], 'artCount' => ['count', 9], 'artView' => ['select', 'grid'], 'artImages' => ['select', 'auto'], 'artText' => ['bool', true], 'artAuthors' => ['bool', true], 'artShare' => ['bool', true], 'issueOn' => ['bool', false],
+        'readOn' => ['bool', true], 'readTitle' => ['text', 'Most read articles', true], 'readCount' => ['count', 6],
+        'homeSide' => ['select', 'below'], 'partnersTitle' => ['text', 'We work in partnership with', true], 'partners' => ['area', ''],
+        'alertsLabel' => ['text', 'Get article alerts', true], 'alertsUrl' => ['text', 'user/register'],
+        // all styles
         'primary' => ['color', '#163a26'], 'accent' => ['color', '#e2a913'], 'soft' => ['color', '#8fa68a'], 'background' => ['color', '#f3eedf'], 'ink' => ['color', '#22301f'],
         'headFont' => ['select', 'lora'], 'font' => ['select', 'inter'], 'corners' => ['select', 'card'], 'width' => ['int', 1240], 'ornament' => ['select', 'sprig'], 'headLayout' => ['select', 'masthead'], 'headTag' => ['text', '', true], 'headMark' => ['bool', true], 'headName' => ['bool', false], 'logoHeight' => ['count', 72],
         'topOn' => ['bool', true], 'topText' => ['text', '', true], 'topContact' => ['text', '', true],
@@ -41,7 +51,12 @@ class Settings
         'scholarUrl' => ['text', ''], 'scholarSince' => ['text', ''], 'scholarAll' => ['text', ''], 'scholarAllSince' => ['text', ''], 'scholarH' => ['text', ''], 'scholarHSince' => ['text', ''],
         'scholarI10' => ['text', ''], 'scholarI10Since' => ['text', ''], 'scholarYears' => ['text', ''], 'scholarUpdated' => ['text', ''],
     ];
-    const CHOICES = ['font' => ['jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'poppins', 'cormorant', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'heroArt' => ['links', 'cover', 'none'], 'ornament' => ['sprig', 'flower', 'leaves', 'none'], 'headLayout' => ['masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
+    /** Defaults that differ from the list above, by style. */
+    const STYLES = [
+        'garden' => [],
+        'hub' => ['primary' => '#15568f', 'accent' => '#f4a53a', 'soft' => '#bcd9ee', 'background' => '#f3f7fa', 'ink' => '#1c2833', 'headFont' => 'same', 'corners' => 'soft', 'headLayout' => 'auto', 'stepsOn' => false],
+    ];
+    const CHOICES = ['style' => ['hub', 'garden'], 'artSource' => ['latest', 'issue'], 'artView' => ['grid', 'list'], 'artImages' => ['auto', 'always', 'never'], 'homeSide' => ['below', 'right'], 'font' => ['jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'poppins', 'cormorant', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'heroArt' => ['links', 'cover', 'none'], 'ornament' => ['sprig', 'flower', 'leaves', 'none'], 'headLayout' => ['masthead', 'bar', 'auto'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
     const FONTS = [
         'jakarta' => ['Plus Jakarta Sans', 'Plus+Jakarta+Sans:wght@400;500;600;700;800', "'Plus Jakarta Sans'"],
         'inter' => ['Inter', 'Inter:wght@400;500;600;700;800', "'Inter'"],
@@ -64,6 +79,13 @@ class Settings
 
     public static function ml($n) { return !empty(self::FIELDS[$n][2]); }
 
+    /** Default of a setting in the style that is in use. */
+    public function def($n)
+    {
+        $style = $n === 'style' ? '' : $this->get('style');
+        return self::STYLES[$style][$n] ?? self::FIELDS[$n][1];
+    }
+
     private function stored($n)
     {
         if (!array_key_exists($n, $this->raw)) {
@@ -77,14 +99,14 @@ class Settings
     private function cast($n, $v)
     {
         $t = self::FIELDS[$n][0];
-        if ($t === 'select' && !in_array((string) $v, self::CHOICES[$n], true)) return self::FIELDS[$n][1]; // a choice of an older version
+        if ($t === 'select' && !in_array((string) $v, self::CHOICES[$n], true)) return $this->def($n); // a choice of an older version
         return $t === 'bool' ? (bool) (int) $v : ($t === 'int' || $t === 'count' ? (int) $v : (string) $v);
     }
 
     /** Saved value for the dashboard, one language. */
     public function saved($n, $l = null)
     {
-        $v = $this->stored($n); $d = self::FIELDS[$n][1];
+        $v = $this->stored($n); $d = $this->def($n);
         if (!self::ml($n)) return $v === null ? $d : $this->cast($n, $v);
         $l = $l ?: $this->primary;
         return isset($v[$l]) ? (string) $v[$l] : ($l === $this->primary ? $d : '');

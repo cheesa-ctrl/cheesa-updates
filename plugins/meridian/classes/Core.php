@@ -10,6 +10,8 @@ require_once(__DIR__ . '/Compat.php');
 require_once(__DIR__ . '/Html.php');
 require_once(__DIR__ . '/Carry.php');
 require_once(__DIR__ . '/Settings.php');
+require_once(__DIR__ . '/Articles.php');
+require_once(__DIR__ . '/Portal.php');
 require_once(__DIR__ . '/View.php');
 require_once(__DIR__ . '/Blocks.php');
 require_once(__DIR__ . '/Board.php');

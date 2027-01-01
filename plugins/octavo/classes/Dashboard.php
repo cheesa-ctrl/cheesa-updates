@@ -126,13 +126,17 @@ class Dashboard
         foreach ($pages as $p) $preview[] = [$p['title'], View::link($p['path']), 'page:' . strtolower($p['path'])];
         $defaults = [];
         foreach (Settings::FIELDS as $n => $f) $defaults['o.' . $n] = $f[1];
+        // what changes with the style: [style => [setting => default]]
+        $looks = [];
+        foreach (Settings::STYLES as $k => $x) foreach (Settings::STYLES['hub'] as $n => $v) $looks[$k]['o.' . $n] = $x[$n] ?? Settings::FIELDS[$n][1];
+        $defaults = array_merge($defaults, $looks[Settings::FIELDS['style'][1]]);
         $name = (string) $c->getLocalizedName(); $mark = (string) $c->getLocalizedData('acronym');
         return $this->live($request) + [
             'urls' => ['api' => self::url($request, $this->theme, 'VERB'), 'back' => $back, 'site' => $u('index'), 'login' => $u('login'), 'plugins' => $u('management', 'settings', ['website']) . '#plugins',
                 'nav' => $u('management', 'settings', ['website']) . '#setup/navigationMenus', 'news' => $u('management', 'settings', ['announcements']), 'files' => $request->getBaseUrl() . '/' . Compat::filesPath($c->getId()) . '/'],
             'langs' => $this->langs($c), 'lang' => $c->getPrimaryLocale(), 'blocks' => (object) $this->blocks(), 'custom' => Blocks::names((int) $c->getId()),
             'journal' => ['name' => $name, 'mark' => mb_substr($mark !== '' ? $mark : $name, 0, 2), 'path' => $c->getPath(), 'id' => (int) $c->getId()],
-            'values' => $this->values($c), 'defaults' => $defaults, 'fonts' => array_map(function ($f) { return $f[0]; }, array_intersect_key(Settings::FONTS, array_flip(Settings::CHOICES['font']))), 'headFonts' => array_map(function ($f) { return $f[0]; }, array_intersect_key(Settings::FONTS, array_flip(Settings::CHOICES['headFont']))),
+            'values' => $this->values($c), 'defaults' => $defaults, 'looks' => $looks, 'fonts' => array_map(function ($f) { return $f[0]; }, array_intersect_key(Settings::FONTS, array_flip(Settings::CHOICES['font']))), 'headFonts' => array_map(function ($f) { return $f[0]; }, array_intersect_key(Settings::FONTS, array_flip(Settings::CHOICES['headFont']))),
             'pages' => $pages, 'countries' => (object) Compat::countries(), 'scopus' => $w->scopusStatus((int) $c->getId()), 'scopusJs' => [$js . 'vendor/pdf.min.js', $js . 'scopus-parse.js', $js . 'vendor/pdf.worker.min.js'],
             'previews' => $preview, 'version' => $this->theme->ocVersion(),
         ];

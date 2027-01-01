@@ -9,7 +9,7 @@ msgid "plugins.themes.octavo.name"
 msgstr "Octavo Theme"
 
 msgid "plugins.themes.octavo.description"
-msgstr "A calm, rounded theme with a large opening banner, article search and its own dashboard. For OJS 3.2 to 3.5."
+msgstr "A theme with two styles, a journal hub or a garden, and its own dashboard with live preview. For OJS 3.2 to 3.5."
 
 msgid "plugins.themes.octavo.dashboard"
 msgstr "Theme dashboard"
