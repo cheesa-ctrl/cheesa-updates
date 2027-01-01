@@ -93,3 +93,7 @@
 .ch-pick article p { display: flex; gap: 8px; margin-top: 5px; font-size: .8rem; line-height: 1.45; color: var(--m); }
 .ch-pick h3 + p { margin-top: auto; }
 .ch-pick p .fa { flex: none; width: 14px; line-height: inherit; text-align: center; color: var(--p); }
+.ch-pick.is-wide { margin: 28px 0 0; padding: 24px max(24px, calc(50% - 600px)) 26px; border-top: 1px solid var(--l); background: #fff; }
+.ch-pick.is-wide .ch-pick-l { grid-auto-columns: minmax(min(220px, 82%), calc((100% - 42px) / 4)); }
+.ch-pick.is-wide.is-grid .ch-pick-l { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); }
+:root body .ch-pick.is-wide + .ch-idx.is-wide, :root body .ch-pick.is-wide + .ch-addl-full, :root body .ch-pick.is-wide + .pkp_structure_footer_wrapper { margin-top: 0 !important; }

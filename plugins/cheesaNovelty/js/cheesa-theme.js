@@ -599,7 +599,7 @@
     var box = D.querySelector('.page_index_journal > .ch-an'); if (!box || box.classList.contains('ch-placed')) return;
     box.classList.add('ch-placed');
     var top = D.querySelectorAll('.page_index_journal > .homepage_image, .page_index_journal > .homepage_about');
-    if (top.length) { top = top[top.length - 1]; top.parentNode.insertBefore(box, top.nextSibling); var pk = D.querySelector('.ch-pick'); if (pk) box.parentNode.insertBefore(pk, box.nextSibling); }
+    if (top.length) { top = top[top.length - 1]; top.parentNode.insertBefore(box, top.nextSibling); }
     var tr = box.querySelector('.ch-an-tr'); if (!tr) return;
     var vp = tr.parentNode, items = [].slice.call(tr.children), n = items.length, i = 0, timer = null, x0 = null;
     if (n < 2) return;
@@ -623,6 +623,17 @@
     vp.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; stop(); }, { passive: true });
     vp.addEventListener('touchend', function (e) { var d = x0 === null ? 0 : e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 40) go(d < 0 ? i + 1 : i - 1); start(); });
     go(0); start();
+  }
+
+  /* Letak Editorial Pick dipilih di dashboard. 'index' mengikuti tempat strip indexing, tepat di atasnya. */
+  function placePicks() {
+    var box = D.querySelector('.ch-pick'), home = D.querySelector('.page_index_journal'); if (!box || !home) return;
+    var pos = CFG.pickPos || 'index', idx = D.querySelector('.ch-idx'), ann = home.querySelector('.ch-an') || home.querySelector('.cmp_announcements');
+    var foot = D.querySelector('.ch-addl-full') || D.querySelector('.pkp_structure_footer_wrapper');
+    if (pos === 'index' && idx) { box.classList.toggle('is-wide', idx.classList.contains('is-wide')); idx.parentNode.insertBefore(box, idx); }
+    else if ((pos === 'index' || pos === 'info') && foot) { box.classList.add('is-wide'); foot.parentNode.insertBefore(box, foot); }
+    else if (pos === 'news') home.insertBefore(box, ann && ann.parentNode === home ? ann.nextSibling : home.firstChild);
+    else home.appendChild(box);
   }
 
   /* ---------- 11b. Editorial Pick dan saringan /rankings ---------- */
@@ -1016,6 +1027,7 @@
     addlFull();
     homeBoard();
     indexingStrip();
+    placePicks();
     dashButton();
     D.documentElement.classList.add('ch-nv-ready');
   }

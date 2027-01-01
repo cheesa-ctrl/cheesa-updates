@@ -300,6 +300,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			'cardCitations' => $this->getOption('chCardCitations') !== 'off',
 			'indexing' => $this->_lines($this->getOption('chIndexing'), 3),
 			'indexPos' => $this->getOption('chIndexPos') ?: 'info',
+			'pickPos' => $this->extra('chPickPos'),
 			'upcoming' => $this->getOption('chUpcoming') !== 'off',
 			'sidebarPages' => $this->_rules($this->getOption('chSidebarPages')),
 		];
@@ -651,7 +652,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		return false;
 	}
 
-	/** Hook Templates::Index::journal — Editorial Pick, di bawah pengumuman. */
+	/** Hook Templates::Index::journal — Editorial Pick; letaknya diatur script (chPickPos). */
 	public function addPicks($hookName, $args) {
 		$output =& $args[2]; $request = Application::get()->getRequest();
 		try { if ($c = $request->getContext()) $output .= $this->articles($c->getId())->picks($request); } catch (\Throwable $e) { error_log('CHEESA Theme picks: ' . $e->getMessage()); }

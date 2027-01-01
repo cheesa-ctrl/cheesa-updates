@@ -37,12 +37,12 @@ class CheesaThemeDashboard {
 		'chRank' => 'on', 'chRankLayout' => 'table', 'chRankTitle' => 'Article Rankings', 'chRankIntro' => '', 'chRankTabs' => 'views,downloads,total,rising',
 		'chRankBy' => 'views', 'chRankPeriod' => 'all', 'chRankCount' => '20', 'chRankFilters' => 'on',
 		// Editorial Pick di beranda
-		'chPick' => 'off', 'chPickTitle' => 'Editorial Pick', 'chPickFrom' => 'manual', 'chPicks' => '', 'chPickView' => 'slider', 'chPickCount' => '6',
+		'chPick' => 'off', 'chPickTitle' => 'Editorial Pick', 'chPickFrom' => 'manual', 'chPicks' => '', 'chPickView' => 'slider', 'chPickCount' => '6', 'chPickPos' => 'index',
 	];
 
 	/** Isian EXTRAS yang hanya boleh berisi salah satu pilihan. */
 	const CHOICES = ['chRankLayout' => CheesaArticles::LAYOUTS, 'chRankBy' => ['views', 'downloads', 'total', 'rising'], 'chRankPeriod' => ['all', '12', 'year', '30', 'month'], 'chRankCount' => ['10', '20', '50'],
-		'chPickFrom' => ['manual', 'latest', 'read'], 'chPickView' => ['slider', 'grid']];
+		'chPickFrom' => ['manual', 'latest', 'read'], 'chPickView' => ['slider', 'grid'], 'chPickPos' => ['index', 'info', 'news', 'issue']];
 
 	/** Isian Appearance > Setup dan Advanced, Website > Setup, dan Journal > Masthead. Disimpan di tempat yang sama dengan OJS. */
 	const CTX = [
