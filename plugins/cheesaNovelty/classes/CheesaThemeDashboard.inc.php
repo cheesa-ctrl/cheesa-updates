@@ -33,7 +33,16 @@ class CheesaThemeDashboard {
 		'chBoardHomeCount' => '4',
 		'chBoardTitle' => 'Editorial Board',
 		'chCustomCss' => '',
+		// halaman /rankings (widget Most Accessed memakai hitungan yang sama)
+		'chRank' => 'on', 'chRankLayout' => 'table', 'chRankTitle' => 'Article Rankings', 'chRankIntro' => '', 'chRankTabs' => 'views,downloads,total,rising',
+		'chRankBy' => 'views', 'chRankPeriod' => 'all', 'chRankCount' => '20', 'chRankFilters' => 'on',
+		// Editorial Pick di beranda
+		'chPick' => 'off', 'chPickTitle' => 'Editorial Pick', 'chPickFrom' => 'manual', 'chPicks' => '', 'chPickView' => 'slider', 'chPickCount' => '6',
 	];
+
+	/** Isian EXTRAS yang hanya boleh berisi salah satu pilihan. */
+	const CHOICES = ['chRankLayout' => CheesaArticles::LAYOUTS, 'chRankBy' => ['views', 'downloads', 'total', 'rising'], 'chRankPeriod' => ['all', '12', 'year', '30', 'month'], 'chRankCount' => ['10', '20', '50'],
+		'chPickFrom' => ['manual', 'latest', 'read'], 'chPickView' => ['slider', 'grid']];
 
 	/** Isian Appearance > Setup dan Advanced, Website > Setup, dan Journal > Masthead. Disimpan di tempat yang sama dengan OJS. */
 	const CTX = [
@@ -84,7 +93,7 @@ class CheesaThemeDashboard {
 	/** Halaman inti OJS: tidak boleh ditimpa halaman statis. */
 	const RESERVED = ['index', 'about', 'admin', 'announcement', 'api', 'article', 'authordashboard', 'catalog', 'cheesapanel', 'citationstylelanguage',
 		'copyeditor', 'decision', 'gateway', 'help', 'information', 'install', 'issue', 'login', 'management', 'manageissues', 'manager', 'navigationmenu',
-		'notification', 'oai', 'orcidapi', 'pages', 'payment', 'payments', 'preprints', 'reviewer', 'rt', 'search', 'sitemap', 'stats', 'submission', 'submissions',
+		'notification', 'oai', 'orcidapi', 'pages', 'payment', 'payments', 'preprints', 'rankings', 'reviewer', 'rt', 'search', 'sitemap', 'stats', 'submission', 'submissions',
 		'subscriptions', 'user', 'workflow'];
 
 	const MAX_IMAGE = 1500000;
@@ -103,10 +112,26 @@ class CheesaThemeDashboard {
 			['category' => 'themes', 'plugin' => $theme->getName(), 'verb' => $verb]);
 	}
 
-	/** Manajer / editor jurnal (peran 16) di jurnal yang sedang dibuka. */
-	public static function canUse($request) {
+	/**
+	 * Hanya Journal Manager dan Journal Editor di jurnal yang sedang dibuka. Production Editor juga berperan 16 di OJS,
+	 * jadi yang diperiksa adalah kelompok penggunanya, bukan hanya perannya. Nama kelompok boleh diganti di OJS.
+	 */
+	public static function canUse($request) { return self::access($request) === 'yes'; }
+	/** Setingkat manajer di OJS, tetapi bukan Journal Manager / Journal Editor. */
+	public static function isOther($request) { return self::access($request) === 'other'; }
+	private static function access($request) {
+		static $memo = [];
 		$u = $request->getUser(); $c = $request->getContext();
-		return $u && $c && $u->hasRole([16], (int) $c->getId());
+		if (!$u || !$c || !$u->hasRole([16], (int) $c->getId())) return '';
+		$k = $u->getId() . '-' . $c->getId();
+		if (isset($memo[$k])) return $memo[$k];
+		$ok = ['default.groups.name.manager', 'default.groups.name.editor']; $known = false; $mine = false;
+		$dao = DAORegistry::getDAO('UserGroupDAO'); $own = [];
+		$r = $dao->getByUserId($u->getId(), $c->getId());
+		while ($g = $r->next()) $own[(int) $g->getId()] = 1;
+		$r = $dao->getByContextId($c->getId());
+		while ($g = $r->next()) if ((int) $g->getRoleId() === 16 && in_array($g->getData('nameLocaleKey'), $ok, true)) { $known = true; if (isset($own[(int) $g->getId()])) $mine = true; }
+		return $memo[$k] = $mine || !$known ? 'yes' : 'other';   // jurnal tanpa kelompok bawaan OJS: pakai peran saja
 	}
 
 	/** Dipanggil dari ThemePlugin::manage(). Selalu mengakhiri permintaan. */
@@ -115,7 +140,7 @@ class CheesaThemeDashboard {
 		if ($verb === 'dashboard') $this->page($request);
 		if (!self::canUse($request)) $this->json(['ok' => false, 'code' => 'auth', 'error' => 'This account has no access to the theme dashboard.']);
 		if ($verb === 'state') $this->json(['ok' => true] + $this->live($request));
-		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete', 'navSave', 'itemSave', 'itemDelete', 'scopusSave', 'blockCreate', 'blockDelete'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
+		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete', 'navSave', 'itemSave', 'itemDelete', 'scopusSave', 'blockCreate', 'blockDelete', 'articles'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->json(['ok' => false, 'error' => 'POST is required.']);
 		// Token OJS kedaluwarsa setelah 1 jam. Token baru ikut dikirim supaya dashboard bisa mengulang sendiri tanpa memuat ulang halaman.
 		if (!$request->checkCSRF()) $this->json(['ok' => false, 'code' => 'csrf', 'token' => $request->getSession()->getCSRFToken()]);
@@ -195,11 +220,12 @@ class CheesaThemeDashboard {
 		foreach (CheesaWidgets::fields() as $n) $defaults['w.' . $n] = $w[$n];
 		if ($c->getData('enableAnnouncements')) $preview[] = ['Announcements', $u('announcement'), 'news'];
 		foreach ([['For readers', 'information', 'readers'], ['For authors', 'information', 'authors'], ['For librarians', 'information', 'librarians'], ['Privacy statement', 'about', 'privacy']] as $x) $preview[] = [$x[0], $u($x[1], $x[2]), $x[2]];
+		if ($this->theme->extra('chRank') === 'on') $preview[] = ['Article rankings', $u('rankings'), 'rankings'];
 		if ($this->theme->widgets()->hasScopusPage($c->getId())) $preview[] = ['Scopus citedness', $u('scopusCitedness'), 'scopus'];
 		$asset = function ($f) use ($request) { return $this->theme->assetUrl($request, 'js/' . $f); };
 		$name = (string) $c->getLocalizedAcronym();
 		return $this->live($request) + [
-			'urls' => ['api' => self::url($request, $this->theme, 'VERB'), 'back' => $back, 'site' => $u('index'), 'login' => $u('login'),
+			'urls' => ['rank' => $u('rankings'), 'api' => self::url($request, $this->theme, 'VERB'), 'back' => $back, 'site' => $u('index'), 'login' => $u('login'),
 				'plugins' => $u('management', 'settings', 'website') . '#plugins', 'news' => $u('management', 'settings', 'announcements'), 'panel' => $u('cheesapanel'), 'files' => $request->getBaseUrl() . '/' . $this->filesPath($c) . '/'],
 			'langs' => $this->langs($c), 'lang' => $c->getPrimaryLocale(), 'blocks' => $this->blocks($c), 'custom' => CheesaThemeBlocks::names((int) $c->getId()),
 			'journal' => ['name' => $c->getLocalizedName(), 'mark' => mb_substr($name !== '' ? $name : $c->getLocalizedName(), 0, 2), 'path' => $c->getPath(), 'id' => (int) $c->getId()],
@@ -353,6 +379,12 @@ class CheesaThemeDashboard {
 	 * Simpan & pratinjau
 	 * ================================================================ */
 
+	/** Artikel terbit untuk Editorial Pick: dicari menurut judul/penulis, atau diambil menurut id. */
+	private function doArticles($request, $in) {
+		$a = $this->theme->articles($request->getContext()->getId());
+		return ['found' => isset($in['ids']) ? $a->find($request, '', array_slice(array_map('intval', (array) $in['ids']), 0, 20)) : $a->find($request, mb_substr((string) ($in['q'] ?? ''), 0, 100))];
+	}
+
 	private function doSave($request, $in) {
 		$c = $request->getContext(); $cid = (int) $c->getId();
 		$set = $this->clean((array) ($in['set'] ?? []));   // semua diperiksa dulu; bila satu salah, tidak ada yang tersimpan
@@ -497,7 +529,11 @@ class CheesaThemeDashboard {
 				elseif ($n === 'chBoardPage' || $n === 'chReviewersPage') { $v = trim($v, ' /'); if ($v !== '' && !preg_match('#^[a-zA-Z0-9/._-]+$#', $v)) $err = 'Unknown page.'; }
 				elseif ($n === 'chHomeCols') { if ($v !== '' && !preg_match('/^[^|<>"]*\|[^|<>"]*$/', $v)) $err = 'Unknown column layout.'; }
 				elseif ($n === 'chBoardHomeCount') $v = (string) max(0, min(50, (int) $v));
-				elseif (in_array($n, ['chBoardTeam', 'chBoardHome', 'chHero', 'chQuick'], true)) $v = $v === 'on' ? 'on' : 'off';
+				elseif (isset(self::CHOICES[$n])) { if (!in_array($v, self::CHOICES[$n], true)) $err = 'Unknown choice.'; }
+				elseif ($n === 'chRankTabs') $v = implode(',', array_intersect(self::CHOICES['chRankBy'], explode(',', $v))) ?: 'views';
+				elseif ($n === 'chPicks') $v = implode(',', array_slice(array_unique(array_filter(array_map('intval', explode(',', $v)))), 0, 20));
+				elseif ($n === 'chPickCount') $v = (string) max(1, min(20, (int) $v));
+				elseif (in_array($n, ['chBoardTeam', 'chBoardHome', 'chHero', 'chQuick', 'chRank', 'chRankFilters', 'chPick'], true)) $v = $v === 'on' ? 'on' : 'off';
 			} else continue;
 			if (!$err && is_string($v) && strlen(isset(self::EXTRAS[$n]) ? self::pack($v) : $v) > (strpos($n, 'ctx.') === 0 ? 400000 : self::MAX_SETTING)) $err = 'The text is too long.';
 			if ($err) { if ($draft) continue; throw new CheesaDashError($err); }

@@ -12,6 +12,7 @@
 import('lib.pkp.classes.plugins.ThemePlugin');
 require_once(__DIR__ . '/classes/CheesaLicense.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeArticleMeta.inc.php');
+require_once(__DIR__ . '/classes/widgets/CheesaArticles.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeDashboard.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeBlocks.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeBoard.inc.php');
@@ -193,6 +194,33 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			'description' => 'One logo per line: Name|logo image URL|link URL. Leave empty to build it automatically from the "CHEESA Profiles" block (shown as text labels).',
 			'default' => '',
 		]);
+		$this->addOption('chIndexPos', 'FieldOptions', [
+			'type' => 'radio',
+			'label' => 'Place of the indexing logos',
+			'options' => [
+				['value' => 'info', 'label' => 'Above the journal information, across the page'],
+				['value' => 'news', 'label' => 'Below the announcements'],
+				['value' => 'issue', 'label' => 'Below the current issue'],
+			],
+			'default' => 'info',
+		]);
+		$this->addOption('chAnnView', 'FieldOptions', [
+			'type' => 'radio',
+			'label' => 'Announcements on the home page: layout',
+			'options' => [
+				['value' => 'slider', 'label' => 'Slider: one at a time, with arrows'],
+				['value' => 'highlight', 'label' => 'Highlight: the newest one large, the others beside it'],
+				['value' => 'cards', 'label' => 'Cards: two in a row'],
+				['value' => 'list', 'label' => 'List: date and title only'],
+			],
+			'default' => 'slider',
+		]);
+		$this->addOption('chAnnAuto', 'FieldOptions', [
+			'type' => 'radio',
+			'label' => 'Announcement slider moves by itself',
+			'options' => [['value' => 'on', 'label' => 'On'], ['value' => 'off', 'label' => 'Off']],
+			'default' => 'on',
+		]);
 		$this->addOption('chUpcoming', 'FieldOptions', [
 			'type' => 'radio',
 			'label' => '"Upcoming Issue" tab on the home page',
@@ -271,6 +299,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			'coverCard' => $this->getOption('chCoverCard') !== 'off',
 			'cardCitations' => $this->getOption('chCardCitations') !== 'off',
 			'indexing' => $this->_lines($this->getOption('chIndexing'), 3),
+			'indexPos' => $this->getOption('chIndexPos') ?: 'info',
 			'upcoming' => $this->getOption('chUpcoming') !== 'off',
 			'sidebarPages' => $this->_rules($this->getOption('chSidebarPages')),
 		];
@@ -298,6 +327,8 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		HookRegistry::register('ArticleHandler::view', [$this, 'prepareArticlePage']);
 
 		HookRegistry::register('TemplateManager::display', [$this, 'addBoard']);
+		HookRegistry::register('Templates::Index::journal', [$this, 'addAnnouncements']);
+		if ($this->extra('chPick') === 'on') HookRegistry::register('Templates::Index::journal', [$this, 'addPicks']);
 		if ($this->extra('chBoardHome') === 'on') HookRegistry::register('Templates::Index::journal', [$this, 'addHomeBoard']);
 
 		/* ---------------- Upcoming Issue (dikirim tersembunyi, disusun jadi tab oleh script) ---------------- */
@@ -421,6 +452,9 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	 */
 	public function getOptionsConfig() {
 		$request = Application::get()->getRequest();
+		// peran setingkat manajer lain (mis. Production Editor) tidak boleh mengubah tema
+		if (!$this->license() && CheesaThemeDashboard::isOther($request)) return ['chDashboardLink' => new \PKP\components\forms\FieldHTML('chDashboardLink', [
+			'label' => 'Appearance settings', 'description' => '<p>Only Journal Managers and Journal Editors can change the theme.</p>'])];
 		if ($this->license() || !CheesaThemeDashboard::canUse($request)) return parent::getOptionsConfig();
 		$url = htmlspecialchars(CheesaThemeDashboard::url($request, $this), ENT_QUOTES, 'UTF-8');
 		return ['chDashboardLink' => new \PKP\components\forms\FieldHTML('chDashboardLink', [
@@ -443,6 +477,9 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	/** @var CheesaWidgets */
 	private $_widgets;
 	public function widgets() { return $this->_widgets ?: ($this->_widgets = new CheesaWidgets($this)); }
+
+	private $_articles = [];
+	public function articles($contextId) { return $this->_articles[(int) $contextId] ?? ($this->_articles[(int) $contextId] = new CheesaArticles($this, $contextId)); }
 
 	public function previewing() { return (bool) $this->_draft; }
 	public function draftValue($key) { return $this->_draft[$key] ?? null; }
@@ -586,6 +623,38 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 				$args[0]->addStyleSheet($n, $args[0]->compileLess($n, $this->parent->getStyle($n)['style'], $arg), ['inline' => true] + $st);
 			}
 		} catch (\Throwable $e) { error_log('CHEESA Theme board: ' . $e->getMessage()); }
+		return false;
+	}
+
+	/**
+	 * Hook Templates::Index::journal — pengumuman beranda dengan tampilan pilihan pengelola.
+	 * Daftar dan jumlahnya tetap dari OJS; setelah ditampilkan di sini, daftar bawaan di template dimatikan.
+	 */
+	public function addAnnouncements($hookName, $args) {
+		$smarty = $args[1]; $output =& $args[2];
+		try {
+			$n = (int) $smarty->getTemplateVars('numAnnouncementsHomepage');
+			$list = $smarty->getTemplateVars('announcements');
+			if ($list instanceof \Traversable) $list = iterator_to_array($list, false);
+			if ($n < 1 || !is_array($list) || !$list) return false;
+			$view = $this->getOption('chAnnView');
+			$tm = TemplateManager::getManager(Application::get()->getRequest());
+			$tm->assign([
+				'chItems' => array_slice(array_values($list), 0, $n),
+				'chView' => in_array($view, ['highlight', 'cards', 'list'], true) ? $view : 'slider',
+				'chAuto' => $this->getOption('chAnnAuto') !== 'off',
+				'chItemTpl' => $this->getTemplateResource('announcementItem.tpl'),
+			]);
+			$output .= $tm->fetch($this->getTemplateResource('announcements.tpl'));
+			$smarty->assign('numAnnouncementsHomepage', 0);
+		} catch (\Throwable $e) { error_log('CHEESA Theme announcements: ' . $e->getMessage()); }
+		return false;
+	}
+
+	/** Hook Templates::Index::journal — Editorial Pick, di bawah pengumuman. */
+	public function addPicks($hookName, $args) {
+		$output =& $args[2]; $request = Application::get()->getRequest();
+		try { if ($c = $request->getContext()) $output .= $this->articles($c->getId())->picks($request); } catch (\Throwable $e) { error_log('CHEESA Theme picks: ' . $e->getMessage()); }
 		return false;
 	}
 
@@ -874,13 +943,13 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	private function _cacheFile($key) {
 		return rtrim(Core::getBaseDir(), '/') . '/cache/cheesaTheme-' . preg_replace('/[^a-z0-9_-]/i', '', $key) . '.json';
 	}
-	private function _cacheGet($key, $ttl) {
+	public function _cacheGet($key, $ttl) {
 		$f = $this->_cacheFile($key);
 		if (!is_file($f) || ($ttl && filemtime($f) < time() - $ttl)) return null;
 		$d = json_decode((string) @file_get_contents($f), true);
 		return is_array($d) ? $d : null;
 	}
-	private function _cachePut($key, $data) {
+	public function _cachePut($key, $data) {
 		$f = $this->_cacheFile($key);
 		@file_put_contents($f . '.tmp', json_encode($data), LOCK_EX) && @rename($f . '.tmp', $f);
 	}

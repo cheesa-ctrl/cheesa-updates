@@ -68,3 +68,13 @@ Plugin itu harus tetap aktif, karena isi blok disimpan dan ditampilkan olehnya. 
 ## Semua pengaturan tampilan (1.19.0)
 Bagian baru di dashboard: **Journal details**, **Information and privacy**, **Announcements**, **Lists and dates**, dan kode plugin Custom Header di **Advanced** (bila plugin itu aktif).
 Datanya disimpan di tempat yang sama dengan OJS (Journal > Masthead dan Website > Setup), jadi bisa diubah dari kedua tempat.
+
+## Tampilan pengumuman dan letak logo indeksasi (1.20.0)
+- **Announcements > Layout on the home page**: Slider, Highlight, Cards, atau List. Jumlahnya mengikuti *Announcements on the home page* (0 = tidak tampil).
+- **Indexing > Place on the home page**: di atas informasi jurnal (bawaan), di bawah pengumuman, atau di bawah terbitan.
+- Pratinjau dashboard sekarang menjalankan script yang sama dengan situsnya, termasuk slider.
+
+## Peringkat artikel, Editorial Pick, dan hak akses (1.21.0)
+- **Article rankings**: halaman `/rankings` dengan empat peringkat, lima tata letak, periode, dan saringan. Widget *Most Accessed* memakai hitungan yang sama.
+- **Editorial Pick**: artikel pilihan di beranda, dipilih sendiri, terbaru, atau paling banyak dibaca.
+- Dashboard hanya untuk kelompok **Journal Manager** dan **Journal Editor**. Production Editor, Section Editor, dan peran lain tidak bisa membukanya.

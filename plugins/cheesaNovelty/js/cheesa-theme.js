@@ -189,9 +189,15 @@
     else box.classList.add('ch-idx-static');
     tr.style.setProperty('--ch-idx-dur', Math.max(20, items.length * 4) + 's');
     vp.appendChild(tr); box.appendChild(vp);
-    var after = D.querySelector('.ch-sl-all') || D.querySelector('.page_index_journal .cmp_announcements');
-    if (after && after.parentNode) after.parentNode.insertBefore(box, after.nextSibling);
-    else home.insertBefore(box, home.firstChild);
+    placeIndexing(box, home);
+  }
+  /* Letak dipilih di dashboard: di atas informasi jurnal (selebar halaman), di bawah pengumuman, atau di bawah terbitan. */
+  function placeIndexing(box, home) {
+    var pos = CFG.indexPos || 'info', ann = home.querySelector('.ch-an') || home.querySelector('.cmp_announcements');
+    var foot = D.querySelector('.ch-addl-full') || D.querySelector('.pkp_structure_footer_wrapper');
+    if (pos === 'info' && foot) { box.classList.add('is-wide'); foot.parentNode.insertBefore(box, foot); }
+    else if (pos === 'news') home.insertBefore(box, ann && ann.parentNode === home ? ann.nextSibling : home.firstChild);
+    else home.appendChild(box);
   }
 
   /* ---------- 5. Tab Current Issue | Upcoming Issue ---------- */
@@ -588,40 +594,48 @@
     }
   }
 
-  /* ---------- 11. Slider pengumuman: cadangan bila beranda tidak menampilkan pengumuman ---------- */
-  function annFallback() {
-    var home = D.querySelector('.page_index_journal');
-    if (!home || D.querySelector('.ch-sl') || D.querySelector('.ch-ann-fb') || window.chInFrame) return;
-    var url = CFG.announcementUrl || base() + '/announcement';
-    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-      if (!t || D.querySelector('.ch-sl')) return;
-      var doc = new DOMParser().parseFromString(t, 'text/html');
-      var items = [].slice.call(doc.querySelectorAll('.obj_announcement_summary')).slice(0, 6);
-      if (!items.length) return;
-      var wrap = el('div', 'ch-sl ch-ann-fb'); wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-roledescription', 'carousel'); wrap.setAttribute('aria-label', 'Announcements');
-      var vp = el('div', 'ch-sl-vp'), tr = el('div', 'ch-sl-tr'); vp.appendChild(tr); wrap.appendChild(vp);
-      items.forEach(function (it) {
-        var sl = el('div', 'ch-sl-slide');
-        var h = it.querySelector('h2 a, h3 a, h4 a');
-        if (h) { var tt = el('div', 'ch-sl-title'), ta = el('a', null, h.textContent.replace(/\s+/g, ' ').trim()); ta.href = h.href; tt.appendChild(ta); sl.appendChild(tt); }
-        sl.appendChild(D.importNode(it, true)); tr.appendChild(sl);
-      });
-      var n = items.length, i = 0, timer = null, dots = el('div', 'ch-sl-dots');
-      function go(k) { i = (k + n) % n; tr.style.transform = 'translateX(' + (-100 * i) + '%)'; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); }
-      function start() { clearInterval(timer); if (n > 1 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) timer = setInterval(function () { go(i + 1); }, 12000); }
-      if (n > 1) {
-        var pv = el('button', 'ch-sl-btn ch-sl-prev'); pv.type = 'button'; pv.innerHTML = '&#8249;'; pv.setAttribute('aria-label', 'Previous announcement');
-        var nx = el('button', 'ch-sl-btn ch-sl-next'); nx.type = 'button'; nx.innerHTML = '&#8250;'; nx.setAttribute('aria-label', 'Next announcement');
-        pv.addEventListener('click', function () { go(i - 1); start(); }); nx.addEventListener('click', function () { go(i + 1); start(); });
-        items.forEach(function (x, k) { var d = el('button', 'ch-sl-dot'); d.type = 'button'; d.setAttribute('aria-label', 'Go to announcement ' + (k + 1)); d.addEventListener('click', function () { go(k); start(); }); dots.appendChild(d); });
-        wrap.appendChild(pv); wrap.appendChild(nx); wrap.appendChild(dots);
-        wrap.addEventListener('mouseenter', function () { clearInterval(timer); }); wrap.addEventListener('mouseleave', start);
-      }
-      var all = el('div', 'ch-sl-all'); var aa = el('a'); aa.href = url; aa.innerHTML = 'All announcements &rarr;'; all.appendChild(aa);
-      home.insertBefore(all, home.firstChild); home.insertBefore(wrap, all);
-      go(0); start();
-      var idx = D.querySelector('.ch-idx'); if (idx && idx.parentNode === home) home.insertBefore(idx, all.nextSibling);
-    }).catch(function () {});
+  /* ---------- 11. Pengumuman beranda (isi & tampilannya dari templates/announcements.tpl) ---------- */
+  function announcements() {
+    var box = D.querySelector('.page_index_journal > .ch-an'); if (!box || box.classList.contains('ch-placed')) return;
+    box.classList.add('ch-placed');
+    var top = D.querySelectorAll('.page_index_journal > .homepage_image, .page_index_journal > .homepage_about');
+    if (top.length) { top = top[top.length - 1]; top.parentNode.insertBefore(box, top.nextSibling); var pk = D.querySelector('.ch-pick'); if (pk) box.parentNode.insertBefore(pk, box.nextSibling); }
+    var tr = box.querySelector('.ch-an-tr'); if (!tr) return;
+    var vp = tr.parentNode, items = [].slice.call(tr.children), n = items.length, i = 0, timer = null, x0 = null;
+    if (n < 2) return;
+    var auto = box.hasAttribute('data-auto') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function mk(cls, txt, label, fn) { var b = el('button', cls, txt); b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; }
+    var dots = el('div', 'ch-an-dots');
+    items.forEach(function (x, k) { dots.appendChild(mk('ch-an-dot', '', 'Go to announcement ' + (k + 1), function () { go(k); start(); })); });
+    function go(k) {
+      i = (k + n) % n; tr.style.transform = 'translateX(' + (-100 * i) + '%)';
+      items.forEach(function (x, j) { x.style.visibility = j === i ? '' : 'hidden'; dots.children[j].setAttribute('aria-current', j === i ? 'true' : 'false'); });
+    }
+    function stop() { clearInterval(timer); }
+    function start() { stop(); if (auto) timer = setInterval(function () { go(i + 1); }, 12000); }
+    var bar = el('div', 'ch-an-bar');
+    bar.appendChild(mk('ch-an-btn', '\u2039', 'Previous announcement', function () { go(i - 1); start(); }));
+    bar.appendChild(dots);
+    bar.appendChild(mk('ch-an-btn', '\u203a', 'Next announcement', function () { go(i + 1); start(); }));
+    vp.appendChild(bar); box.setAttribute('aria-roledescription', 'carousel');
+    vp.addEventListener('mouseenter', stop); vp.addEventListener('mouseleave', start);
+    vp.addEventListener('focusin', stop); vp.addEventListener('focusout', start);
+    vp.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; stop(); }, { passive: true });
+    vp.addEventListener('touchend', function (e) { var d = x0 === null ? 0 : e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 40) go(d < 0 ? i + 1 : i - 1); start(); });
+    go(0); start();
+  }
+
+  /* ---------- 11b. Editorial Pick dan saringan /rankings ---------- */
+  function articleLists() {
+    var f = D.querySelector('.ch-ak-form');
+    if (f) { D.documentElement.classList.add('ch-js'); f.addEventListener('change', function () { f.submit(); }); }
+    var box = D.querySelector('.ch-pick:not(.is-grid)'), l = box && box.querySelector('.ch-pick-l');
+    if (!l || box.querySelector('.ch-pick-b')) return;
+    var nav = el('div', 'ch-pick-b');
+    function mk(t, label, d) { var b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', function () { l.scrollBy({ left: d * (l.firstElementChild.offsetWidth + 14), behavior: 'smooth' }); }); nav.appendChild(b); return b; }
+    var a = mk('\u2039', 'Previous articles', -1), z = mk('\u203a', 'Next articles', 1);
+    function upd() { a.disabled = l.scrollLeft < 4; z.disabled = l.scrollLeft + l.clientWidth > l.scrollWidth - 4; nav.style.visibility = a.disabled && z.disabled ? 'hidden' : ''; }
+    l.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); box.querySelector('.ch-pick-h').appendChild(nav); upd();
   }
 
   /* ---------- 12. Published Volumes menggantikan Journal Archive ---------- */
@@ -898,17 +912,19 @@
   function staticPage() {
     if (isHome() || isArticle() || D.querySelector('.ch-page-hero')) return;
     var main = D.querySelector('.pkp_structure_main');
-    var page = main && main.querySelector('.page');
+    var page = main && main.querySelector('.page, .page_rankings');
     if (!page || page.matches('.page_issue, .page_issue_archive, .page_search, .page_announcements, .page_submissions_list, .cft-page') ||
         page.querySelector('.obj_issue_toc, .issues_archive, .cmp_article_list')) return;
     var h1 = page.querySelector(':scope > h1, :scope > .page_title, :scope > .pkp_page_title');
     if (!h1) return;
-    page.classList.add('ch-static');
+    var plain = !!page.querySelector('.ch-ak');
+    if (!plain) page.classList.add('ch-static');
     var hero = el('div', 'ch-page-hero');
     var bc = page.querySelector(':scope > .cmp_breadcrumbs');
     if (bc) hero.appendChild(bc);
     page.insertBefore(hero, page.firstChild);
     hero.appendChild(h1);
+    if (plain) return;
     // judul bagian: h2/h3, atau paragraf yang isinya hanya teks tebal (mis. "1. General Author Guidelines")
     var heads = [].filter.call(page.querySelectorAll('h2, h3, p'), function (n) {
       if (hero.contains(n)) return false;
@@ -986,7 +1002,8 @@
     navIcons();
     subIcons();
     issueTabs();
-    indexingStrip();
+    announcements();
+    articleLists();
     thumbs();
     coverCard();
     quickPanel();
@@ -996,9 +1013,9 @@
     sidebarRules();
     articleHero();
     staticPage();
-    annFallback();
     addlFull();
     homeBoard();
+    indexingStrip();
     dashButton();
     D.documentElement.classList.add('ch-nv-ready');
   }

@@ -128,15 +128,16 @@ class CheesaWidgetRender {
 	public static function popular($d) {
 		if (!$d) return '';
 		$h = '';
-		foreach ($d as $i => $a) {
+		foreach ($d['items'] as $i => $a) {
 			$h .= '<div class="jw-pop"><span class="jw-rank">' . ($i + 1) . '</span><div>'
 				. '<a class="jw-pop-t" href="' . self::u($a['url']) . '">' . self::e($a['title']) . '</a>'
-				. '<div class="jw-meta"><span>' . self::ico('line-chart') . ' ' . self::e(number_format((int) $a['views'])) . '</span>'
+				. '<div class="jw-meta"><span>' . self::ico($d['by'] === 'downloads' ? 'download' : 'line-chart') . ' ' . ($d['by'] === 'rising' ? '+' : '') . self::e(number_format((int) $a['views'])) . '</span>'
 				. ($a['date'] ? '<span>' . self::e($a['date']) . '</span>' : '') . '</div>'
 				. ($a['authors'] ? '<div class="jw-meta jw-au">' . self::ico('user') . ' ' . self::e($a['authors']) . '</div>' : '')
 				. '</div></div>';
 		}
-		return self::block('popular', 'Most Accessed', $h);
+		if ($d['more']) $h .= '<a class="jw-more" href="' . self::u($d['more']) . '">See the full ranking ' . self::ico('angle-right') . '</a>';
+		return self::block('popular', ['downloads' => 'Most Downloaded', 'rising' => 'Rising Articles'][$d['by']] ?? 'Most Accessed', $h);
 	}
 
 	/* ---------------- 8. Editorial Board ---------------- */

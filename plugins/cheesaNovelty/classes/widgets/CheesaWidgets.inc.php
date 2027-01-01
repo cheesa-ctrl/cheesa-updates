@@ -50,6 +50,7 @@ class CheesaWidgets {
 			'newsMax' => '3',
 			'keywordsMax' => '30',
 			'popularMax' => '5',
+			'popularBy' => 'views',
 			'popularPeriod' => 'all',
 			'editorialMax' => '6',
 			'volumesYears' => '5',
@@ -91,11 +92,22 @@ class CheesaWidgets {
 		if ($request->getRequestedPage() === 'scopusCitedness' || strpos(implode(',', array_filter((array) $c->getData('sidebar'), 'is_string')), 'journalwidget') !== false) {
 			$args[0]->addStyleSheet('cheesaWidgets', $this->theme->assetUrl($request, 'styles/widgets.css'), ['contexts' => 'frontend']);
 		}
+		$page = $request->getRequestedPage();
+		if ($page === 'rankings' || in_array($page, ['', 'index'], true) && $this->theme->extra('chPick') === 'on') {
+			$args[0]->addStyleSheet('cheesaArticles', $this->theme->assetUrl($request, 'styles/articles.css'), ['contexts' => 'frontend']);
+		}
 		return false;
 	}
 
-	/** Halaman publik /scopusCitedness */
+	/** Halaman publik /scopusCitedness dan /rankings */
 	public function loadScopusPage($hookName, $args) {
+		if ($args[0] === 'rankings' && $this->theme->extra('chRank') === 'on') {
+			$args[1] = 'index';
+			require_once(__DIR__ . '/CheesaRankingsHandler.inc.php');
+			CheesaRankingsHandler::$theme = $this->theme;
+			define('HANDLER_CLASS', 'CheesaRankingsHandler');
+			return true;
+		}
 		if ($args[0] !== 'scopusCitedness') return false;
 		$args[1] = 'index';
 		require_once(__DIR__ . '/CheesaScopusHandler.inc.php');
@@ -167,7 +179,8 @@ class CheesaWidgets {
 	}
 
 	public function clearCache($contextId) {
-		foreach (['diversity', 'keywords', 'popular', 'visitors', 'volumes'] as $k) $this->put($contextId, 'cache_' . $k, '');
+		foreach (['diversity', 'keywords', 'visitors', 'volumes'] as $k) $this->put($contextId, 'cache_' . $k, '');
+		CheesaArticles::forget($this->theme, $contextId);
 	}
 
 	/* ---------------- Render satu widget ---------------- */
@@ -303,39 +316,13 @@ class CheesaWidgets {
 		return $rows;
 	}
 
+	/** Angka dan hitungannya sama dengan halaman /rankings. */
 	private function dataPopular($context, $request) {
-		$cid = $context->getId();
-		$max = max(1, (int) $this->opt($cid, 'popularMax'));
-		$period = $this->opt($cid, 'popularPeriod');
-		$ids = $this->cached($cid, 'popular', function () use ($cid, $max, $period) {
-			$params = [(int) $cid, self::AT_SUBMISSION, 'ojs::counter', self::ST_PUBLISHED];
-			$where = '';
-			if ($period === '12') { $where = ' AND m.month >= ?'; $params[] = date('Ym', strtotime('-12 months')); }
-			$sql = 'SELECT m.submission_id AS id, SUM(m.metric) AS n FROM metrics m
-				JOIN submissions s ON s.submission_id = m.submission_id
-				WHERE m.context_id = ? AND m.assoc_type = ? AND m.metric_type = ? AND s.status = ?' . $where . '
-				GROUP BY m.submission_id ORDER BY n DESC LIMIT ' . (int) $max;
-			$out = [];
-			foreach ($this->query($sql, $params) as $r) $out[] = [(int) $r['id'], (int) $r['n']];
-			return $out;
-		});
-		$items = [];
-		foreach ($ids as $x) {
-			$sub = Services::get('submission')->get($x[0]);
-			if (!$sub) continue;
-			$pub = $sub->getCurrentPublication();
-			$names = [];
-			foreach ((array) $pub->getData('authors') as $au) $names[] = $au->getFullName();
-			$authors = count($names) > 2 ? $names[0] . ', ' . $names[1] . ' et al.' : implode(', ', $names);
-			$items[] = [
-				'title' => $pub->getLocalizedFullTitle(),
-				'url' => $request->url(null, 'article', 'view', $sub->getBestId()),
-				'views' => $x[1],
-				'date' => $pub->getData('datePublished') ? date('F j, Y', strtotime($pub->getData('datePublished'))) : '',
-				'authors' => $authors,
-			];
+		$cid = $context->getId(); $by = $this->opt($cid, 'popularBy'); $art = $this->theme->articles($cid); $items = [];
+		foreach ($art->top($by, $this->opt($cid, 'popularPeriod'), max(1, (int) $this->opt($cid, 'popularMax'))) as $id => $n) {
+			if ($a = $art->item($id, $request)) $items[] = ['views' => $n] + $a;
 		}
-		return $items;
+		return $items ? ['items' => $items, 'by' => $by, 'more' => $this->theme->extra('chRank') === 'on' ? $request->url(null, 'rankings') : ''] : null;
 	}
 
 	/** Orang dari daftar Editors di dashboard (chBoard), dikelompokkan per peran. */
@@ -618,7 +605,7 @@ class CheesaWidgets {
 		return $v;
 	}
 
-	private function issueLabel($issue, $withYear = true) {
+	public function issueLabel($issue, $withYear = true) {
 		$parts = [];
 		if ($issue->getVolume()) $parts[] = 'Vol. ' . $issue->getVolume();
 		if ($issue->getNumber()) $parts[] = 'No. ' . $issue->getNumber();

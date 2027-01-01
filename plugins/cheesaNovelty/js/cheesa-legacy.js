@@ -2,7 +2,8 @@
    Bila kode lama masih terpasang di pengaturan OJS, bagian yang sama di sini dilewati otomatis. */
 if (!window.chCache) {
 
-window.chInFrame = (window.self !== window.top);   // true bila halaman dimuat di dalam iframe
+// true bila halaman dimuat di dalam iframe; pratinjau dashboard dikecualikan supaya tampil sama dengan situsnya
+window.chInFrame = (window.self !== window.top) && !/[?&]chpreview=/.test(location.search);
 window.chBase = function () {
   var m = location.pathname.match(/^(.*?\/cheesa)(?:\/|$)/);
   return location.origin + (m ? m[1] : '/index.php/cheesa');

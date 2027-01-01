@@ -114,9 +114,10 @@
   var pick = h('select', { class: 'cd-in', 'aria-label': 'Page to preview', on: { change: function () { keepY = 0; go(pick.value); } } });
   var basePreviews = S.previews;
   function fillPick() {
-    var v = pick.value; S.previews = basePreviews.concat(S.pages.map(function (p) { return [p.title || p.path, p.url, 'page:' + p.path.toLowerCase()]; }));
+    var v = pick.value, had = pick.options.length; S.previews = basePreviews.concat(S.pages.map(function (p) { return [p.title || p.path, p.url, 'page:' + p.path.toLowerCase()]; }));
     pick.textContent = ''; S.previews.forEach(function (p) { pick.appendChild(h('option', { value: p[1], text: p[0] })); });
-    if (v) pick.value = v;
+    pick.appendChild(h('option', { value: '', text: 'Another page', hidden: true })); // halaman yang dibuka lewat tautan di pratinjau
+    if (had) pick.value = v;
   }
   fillPick();
   var devs = h('div', { class: 'cd-devs', role: 'group', 'aria-label': 'Screen size' }, [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['phone', 'Phone']].map(function (x) {
@@ -143,7 +144,7 @@
       var raw = a.getAttribute('href'); if (raw.charAt(0) === '#') return;
       e.preventDefault();
       if (a.origin !== location.origin || a.target === '_blank') { if (/^https?:/.test(a.href)) window.open(a.href, '_blank', 'noopener'); return; }
-      keepY = 0; pick.selectedIndex = -1; go(a.href);
+      keepY = 0; pick.value = ''; go(a.href);
     });
   });
   var blocks = [], dl = h('datalist', { id: 'cd-blocks' });
@@ -154,7 +155,7 @@
     try { await api('draft', { set: dirty() }); } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); return; }
     if (me !== seq) return;
     var u = pick.value;
-    try { var l = frame.contentWindow.location.href; if (/^http/.test(l)) { keepY = frame.contentWindow.scrollY; if (pick.selectedIndex < 0) u = l; } } catch (e) {}
+    try { var l = frame.contentWindow.location.href; if (/^http/.test(l)) { keepY = frame.contentWindow.scrollY; if (!pick.value) u = l; } } catch (e) {}
     go(u);
   }
   function previewOf(kind) {
@@ -372,7 +373,7 @@
     var none = !readPeople(people).length, imp = importer();
     return [tabBox, none && imp,
       rev ? group('Where the reviewers appear', '', pageSelect('chReviewersPage', 'Page', 'Cards replace the text of this page. Choose None to show the text again.')) :
-        group('Where the editors appear', '', pageSelect('chBoardPage', 'Page', 'Cards replace the text of this page. Choose None to show the text again.'), ext('chBoardTeam', 'Cards on the OJS editorial team page', 'The page at /about/editorialTeam.', 'switch'), ext('chBoardHome', 'Cards on the home page', '', 'switch'), ext('chBoardTitle', 'Title on the home page'), ext('chBoardHomeCount', 'Number of people on the home page', '', 'select', [['1', '1'], ['3', '3'], ['4', '4'], ['5', '5'], ['7', '7'], ['9', '9'], ['0', 'All']])),
+        group('Where the editors appear', '', pageSelect('chBoardPage', 'Page', 'Cards replace the text of this page. Choose None to show the text again.'), ext('chBoardTeam', 'Cards on the OJS editorial team page', 'The page at /about/editorialTeam.', 'switch'), ext('chBoardHome', 'Cards on the home page', '', 'switch'), ext('chBoardTitle', 'Title on the home page'), ext('chBoardHomeCount', 'Number of people on the home page', '', 'select', [['1', '1'], ['3', '3'], ['4', '4'], ['5', '5'], ['7', '7'], ['9', '9'], ['0', 'All']]), w('editorialMax', 'Number of people in the Editorial Board widget', 'The first people in this list.', 'count')),
       !none && imp, free(rev ? 'Reviewers' : 'Editors', '', board())];
   }
 
@@ -453,8 +454,9 @@
     return [langTabs(), ctxPart('For readers', 'Shown in the Information block. Leave a text empty to hide its link.', 'readerInformation'), ctxPart('For authors', '', 'authorInformation'), ctxPart('For librarians', '', 'librarianInformation'), ctxPart('Privacy statement', '', 'privacyStatement')];
   }
   function newsPanel() {
-    return [group('', '', ext('ctx.enableAnnouncements', 'Use announcements', 'Off: the announcement page and its links are hidden.', 'bool'), ext('ctx.numAnnouncementsHomepage', 'Announcements on the home page', '0 = none in the middle of the page. The News widget has its own number under Widgets.', 'num')),
-      h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.news, target: '_blank', rel: 'noopener', text: 'Write announcements in OJS' })), langTabs(), ctxPart('Introduction', 'Shown above the list of announcements.', 'announcementsIntroduction')];
+    return [group('', '', ext('ctx.enableAnnouncements', 'Use announcements', 'Off: the announcement page and its links are hidden.', 'bool'), ext('ctx.numAnnouncementsHomepage', 'Announcements on the home page', '0 = none in the middle of the page.', 'num'),
+        opt('chAnnView', 'Layout on the home page', ''), opt('chAnnAuto', 'The slider moves by itself', 'Every 12 seconds. It waits while a visitor points at it.')),
+      h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.news, target: '_blank', rel: 'noopener', text: 'Write announcements in OJS' })), langTabs(), group('News widget', 'The short list in the sidebar.', w('newsMax', 'Announcements', '', 'count')), ctxPart('Introduction', 'Shown above the list of announcements.', 'announcementsIntroduction')];
   }
   function formatsPanel() {
     return [group('Lists', '', ext('ctx.itemsPerPage', 'Items per page', 'For example issues in the archive and search results.', 'count0'), ext('ctx.numPageLinks', 'Page links', 'How many page numbers are shown below a list.', 'count0')), langTabs(),
@@ -479,7 +481,7 @@
   /** Semua blok dalam tiga daftar: kolom kiri, kolom kanan, dan yang mati.
       Journal Issue dan Quick Actions juga dibuat sendiri oleh tema bila bloknya belum dipasang; begitu susunan diubah, keduanya menjadi blok biasa. */
   var OWN = { journalwidgetissue: 'chCoverCard', journalwidgetactions: 'chQuick' };
-  var GOTO = { journalwidgetactions: 'quick', journalwidgeteditorial: 'board', journalwidgetscholar: 'citations', journalwidgetscopus: 'citations' };
+  var GOTO = { journalwidgetactions: 'quick', journalwidgeteditorial: 'board', journalwidgetscholar: 'citations', journalwidgetscopus: 'citations', journalwidgetnews: 'news', journalwidgetpopular: 'rank' };
   var seen = null, drawCols = null;
   /** Susunan yang sedang tampil di beranda (pratinjau), dipakai selama kolom belum pernah diatur di sini. */
   function readCols(d) {
@@ -563,15 +565,73 @@
 
   /* ---------- isi widget ---------- */
   function w(k, l, help, kind, arg) { return ext('w.' + k, l, help, kind, arg); }
+  /* ---------- peringkat artikel & Editorial Pick ---------- */
+  function rankPanel() {
+    var tabs = [['views', 'Most read'], ['downloads', 'Most downloaded'], ['total', 'Views and downloads'], ['rising', 'Rising']], has = function () { return cur.chRankTabs.split(','); };
+    var nav = h('div', { class: 'cd-btns cd-group' }), mm = S.nav && S.nav.menus.filter(function (m) { return m.area === 'primary'; })[0];
+    function inMenu() { return S.nav && Object.keys(S.nav.items).some(function (k) { var u = S.nav.items[k].url; return Object.keys(u).some(function (l) { return String(u[l]).replace(/\/$/, '') === S.urls.rank; }); }); }
+    function drawNav() {
+      nav.textContent = '';
+      if (inMenu()) { nav.appendChild(h('p', { class: 'cd-gh' }, 'This page has a menu item. Move or rename it under ', h('a', { href: '#nav', text: 'Menu' }), '.')); return; }
+      if (mm) nav.appendChild(btn('Add to the main menu', async function () {
+        this.disabled = true; var t = {}, u = {}; langKeys.forEach(function (l) { t[l] = cur.chRankTitle || 'Article Rankings'; u[l] = S.urls.rank; });
+        try { var j = await api('itemSave', { id: 0, title: t, url: u }); take(j); var m = S.nav.menus.filter(function (x) { return x.id === mm.id; })[0]; take(await api('navSave', { menu: m.id, tree: m.tree.concat({ id: j.item, kids: [] }) })); say('Added to the main menu', 'ok'); refresh(); } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); }
+        drawNav();
+      }, '', 'plus'));
+    }
+    drawNav();
+    return [group('', '', ext('chRank', 'Article rankings page', 'Address: ' + S.urls.rank, 'switch'),
+        ext('chRankLayout', 'Layout', '', 'select', [['table', 'Ranking table'], ['podium', 'Podium and list'], ['cards', 'Cards'], ['bars', 'Bar chart'], ['editorial', 'Editorial list']]),
+        ext('chRankTitle', 'Page title', ''), ext('chRankIntro', 'Text above the list', 'Optional.', 'area'), ext('chRankCount', 'Articles in the list', '', 'select', ['10', '20', '50'].map(function (x) { return [x, x]; }))), nav,
+      group('Rankings', 'Counted from the usage statistics of OJS. The Most Accessed widget uses the same numbers.', tabs.map(function (t) {
+        return switchRow(t[1], t[0] === 'rising' ? 'Last 30 days compared with the 30 days before.' : '', has().indexOf(t[0]) > -1, function (on) { var l = has().filter(function (x) { return x && x !== t[0]; }); if (on) l.push(t[0]); if (!l.length) { say('At least one ranking has to stay on.', 'bad'); show('rank', true); return; } set('chRankTabs', tabs.map(function (x) { return x[0]; }).filter(function (x) { return l.indexOf(x) > -1; }).join(',')); });
+      })),
+      group('Shown first', '', ext('chRankBy', 'Ranking', '', 'select', tabs), ext('chRankPeriod', 'Period', '', 'select', PERIODS), ext('chRankFilters', 'Filters', 'Section, year and language. A filter with one choice is hidden.', 'switch')),
+      group('Most Accessed widget', 'The short list in the sidebar.', w('popularBy', 'Count', '', 'select', [['views', 'Abstract views'], ['downloads', 'Downloads'], ['total', 'Views and downloads'], ['rising', 'Rising, last 30 days']]), w('popularPeriod', 'Period', '', 'select', PERIODS), w('popularMax', 'Articles', '', 'count'))];
+  }
+  var PERIODS = [['all', 'All time'], ['12', 'Last 12 months'], ['year', 'This year'], ['30', 'Last 30 days'], ['month', 'This month']];
+  function pickPanel() {
+    var box = h('div', { class: 'cd-list' }), res = h('div', { class: 'cd-list' }), info = {}, tm, seq = 0;
+    function ids() { return cur.chPicks ? cur.chPicks.split(',').map(Number) : []; }
+    function put(l) { set('chPicks', l.join(',')); draw(); }
+    function line(a, tools) { return h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-nav' }, h('div', { class: 'cd-sum' }, h('span', { class: 'cd-who' }, h('b', { text: a[1] }), h('small', { text: a[2] }))), tools)); }
+    function draw() {
+      box.textContent = ''; var l = ids();
+      l.forEach(function (id, i) { var a = info[id] || [id, 'Article ' + id, 'No longer published, so it is not shown.'];
+        function swap(j) { var x = l.slice(); x.splice(j, 0, x.splice(i, 1)[0]); put(x); }
+        box.appendChild(line(a, [ibtn('up', 'Move up', function () { swap(i - 1); }, i === 0), ibtn('down', 'Move down', function () { swap(i + 1); }, i === l.length - 1), ibtn('x', 'Remove', function () { put(l.filter(function (x) { return x !== id; })); })])); });
+      if (!l.length) box.appendChild(h('p', { class: 'cd-empty', text: 'No articles chosen yet, so this part is hidden on the site.' }));
+      if (found) paint(found);
+    }
+    var found = null;
+    function paint(f) { found = f; res.textContent = ''; var l = ids(); f.forEach(function (a) { info[a[0]] = a; var on = l.indexOf(a[0]) > -1; res.appendChild(line(a, [btn(on ? 'Chosen' : 'Add', function () { if (ids().length > 19) { say('Choose at most 20 articles.', 'bad'); return; } put(ids().concat(a[0])); })])); if (on) res.lastChild.querySelector('button').disabled = true; }); if (!f.length) res.appendChild(h('p', { class: 'cd-empty', text: 'No published article matches.' })); }
+    function look(q) { var me = ++seq; api('articles', { q: q }).then(function (j) { if (me === seq) paint(j.found); }, function (e) { if (e.code !== 'auth') say(e.message, 'bad'); }); }
+    var out = [group('', '', ext('chPick', 'Show on the home page', 'Below the announcements. If another plugin already shows an Editorial Pick, turn that plugin off so it does not appear twice.', 'switch'), ext('chPickTitle', 'Title', ''),
+      row('Articles', '', select(cur.chPickFrom, [['manual', 'Chosen by hand'], ['latest', 'Newest articles'], ['read', 'Most read and downloaded, last 12 months']], function (v) { set('chPickFrom', v); show('pick', true); }, {}), ''),
+      cur.chPickFrom !== 'manual' && ext('chPickCount', 'Number of articles', '', 'count'), ext('chPickView', 'Layout', '', 'select', [['slider', 'Slider'], ['grid', 'Grid']]))];
+    if (cur.chPickFrom === 'manual') {
+      out.push(free('Chosen articles', 'The order here is the order on the site.', box), free('Add an article', '', h('div', null, h('input', { type: 'search', class: 'cd-in', placeholder: 'Search by title or author', 'aria-label': 'Search by title or author', on: { input: function () { var v = this.value; clearTimeout(tm); tm = setTimeout(function () { look(v); }, 300); } } }), res)));
+      draw(); var l = ids(); (l.length ? api('articles', { ids: l }).then(function (j) { j.found.forEach(function (a) { info[a[0]] = a; }); draw(); }, function () {}) : Promise.resolve()).then(function () { look(''); });
+    }
+    return out;
+  }
+  /* Hanya widget yang aktif dan pengaturannya tidak ada di menu lain. */
   function widgetsPanel() {
-    return [
-      h('p', { class: 'cd-gh' }, 'Turn widgets on and change their order under ', h('a', { href: '#side', text: 'Sidebar' }), '. Colours follow ', h('a', { href: '#look', text: 'Colours and fonts' }), '.'),
-      free('Journal Menu', 'Links with an icon. Icon names come from Font Awesome 4, for example fa-bullseye or fa-file-text. The address can be a full link or a page of this journal, such as about/submissions.', lines('w.menuItems', [['Icon', 'fa-bullseye'], ['Text', 'Focus & Scope'], ['Address', 'about']], { add: 'Add a link', empty: 'No links yet, so this widget is hidden.' })),
-      group('Automatic widgets', 'Filled from the data in OJS.', w('volumesYears', 'Published Volumes: years', '', 'count'), w('diversityMax', 'Author Diversity: rows', 'Counted from the Country of the authors of published articles.', 'count'), w('diversityMore', 'Author Diversity: details link', 'Optional.'), w('newsMax', 'News: announcements', '', 'count'),
-        w('keywordsMax', 'Keywords Cloud: keywords', '', 'count'), w('popularMax', 'Most Accessed: articles', '', 'count'), w('popularPeriod', 'Most Accessed: period', '', 'select', [['all', 'All time'], ['12', 'Last 12 months']]), w('visitorsMax', 'Visitors: countries', 'Needs Geo Location in the OJS Usage Statistics plugin.', 'count'),
-        w('editorialMax', 'Editorial Board: people', 'The first people in the Editors list.', 'count'), w('cacheHours', 'Recount every (hours)', 'For Keywords, Most Accessed and Visitors. They are also recounted when an article or issue is published.', 'count')),
-      group('Poster / Flyer', '', w('posterTitle', 'Title'), w('posterImg', 'Image', '', 'image'), w('posterAlt', 'Alternative text'), w('posterUrl', 'Link', 'Optional.'))
+    var act = cur['ctx.sidebar'].split(','), on = function (id) { return act.indexOf('journalwidget' + id) > -1; }, off = [];
+    function part(id, name, node) { if (on(id)) return node(); off.push(name); return null; }
+    var out = [
+      h('p', { class: 'cd-gh' }, 'Turn widgets on and change their order under ', h('a', { href: '#side', text: 'Sidebar' }), '.'),
+      part('menu', 'Journal Menu', function () { return free('Journal Menu', 'Links with an icon. Icon names come from Font Awesome 4, for example fa-bullseye or fa-file-text. The address can be a full link or a page of this journal, such as about/submissions.', lines('w.menuItems', [['Icon', 'fa-bullseye'], ['Text', 'Focus & Scope'], ['Address', 'about']], { add: 'Add a link', empty: 'No links yet, so this widget is hidden.' })); }),
+      part('volumes', 'Published Volumes', function () { return group('Published Volumes', '', w('volumesYears', 'Years', '', 'count')); }),
+      part('diversity', 'Author Diversity', function () { return group('Author Diversity', 'Counted from the Country of the authors of published articles.', w('diversityMax', 'Rows', '', 'count'), w('diversityMore', 'Details link', 'Optional.')); }),
+      part('keywords', 'Keywords Cloud', function () { return group('Keywords Cloud', '', w('keywordsMax', 'Keywords', '', 'count')); }),
+      part('visitors', 'Visitors', function () { return group('Visitors', 'Needs Geo Location in the OJS Usage Statistics plugin.', w('visitorsMax', 'Countries', '', 'count')); }),
+      part('poster', 'Poster / Flyer', function () { return group('Poster / Flyer', '', w('posterTitle', 'Title'), w('posterImg', 'Image', '', 'image'), w('posterAlt', 'Alternative text'), w('posterUrl', 'Link', 'Optional.')); }),
+      group('Statistics', '', w('cacheHours', 'Recount every (hours)', 'For the article rankings, Editorial Pick, Keywords and Visitors. They are also recounted when an article or issue is published.', 'count'))
     ];
+    if (off.length) out.push(h('p', { class: 'cd-gh', text: 'Turned off, so not listed here: ' + off.join(', ') + '.' }));
+    out.push(free('Set in another menu', '', h('div', { class: 'cd-card cd-menu' }, [['news', 'News', 'Announcements'], ['rank', 'Most Accessed', 'Article rankings'], ['board', 'Editorial Board', 'Editors and reviewers'], ['citations', 'Google Scholar and Scopus Citation', 'Citations'], ['quick', 'Quick Actions', 'Buttons and social media']].map(function (x) { return h('a', { href: '#' + x[0] }, ico(ALL[x[0]][2]), h('span', null, h('b', { text: x[1] }), h('small', { text: x[2] })), ico('next')); }))));
+    return out;
   }
 
   /* ---------- sitasi: Google Scholar & Scopus ---------- */
@@ -826,9 +886,11 @@
     ]],
     ['Pages', [
       ['home', 'Home page', 'home', 'What the middle of the front page shows.', 'home', function () { return [group('Home page sections', '', opt('chUpcoming', 'Upcoming Issue tab', 'The next issue and its scheduled articles.'), opt('chHomeArticles', 'Articles of the latest issue', 'Off: the home page shows only the issue details.')),
-        h('p', { class: 'cd-gh' }, 'The blocks in the left and right columns are under ', h('a', { href: '#side', text: 'Sidebar' }), '.'),
+        h('p', { class: 'cd-gh' }, 'The blocks in the left and right columns are under ', h('a', { href: '#side', text: 'Sidebar' }), '. The layout of the announcements is under ', h('a', { href: '#news', text: 'Announcements' }), ', and the place of the indexing logos under ', h('a', { href: '#indexing', text: 'Indexing' }), '.'),
         free('Additional content', 'Text shown on the home page.', h('div', null, langTabs(), ctxHtml('additionalHomeContent', 'Additional content')))]; }],
       ['articles', 'Articles and archive', 'article', 'Article cards and the article page.', 'article', function () { return [group('Article cards', '', opt('chCardStats', 'Author countries and statistics'), opt('chCardCitations', 'Dimensions citation badge')), group('Article page', '', opt('chCorrEmail', 'Corresponding author'), opt('chArticleFacts', 'Process dates, editor and licence'))]; }],
+      ['pick', 'Editorial Pick', 'article', 'Chosen articles on the home page.', 'home', pickPanel],
+      ['rank', 'Article rankings', 'chart', 'The page with the most read and downloaded articles.', 'rankings', rankPanel],
       ['side', 'Sidebar', 'side', 'Which blocks are on, and in which column.', 'home', function () { return [newBlock(), sideBlocks(), free('Other pages', 'Other pages show only a left column. Choose its blocks here, by block title. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
       ['formats', 'Lists and dates', 'index', 'How many items a list shows, and how dates are written.', 'archive', formatsPanel],
       ['widgets', 'Widgets', 'grid', 'What the widgets in the sidebar show.', 'home', widgetsPanel],
@@ -838,11 +900,11 @@
     ['Journal', [
       ['info', 'Journal details', 'info', 'The title, ISSN, publisher and the About page.', 'about', infoPanel],
       ['texts', 'Information and privacy', 'page', 'Texts for readers, authors and librarians, and the privacy statement.', 'readers', textsPanel],
-      ['news', 'Announcements', 'article', 'The announcement page and its place on the home page.', 'news', newsPanel],
+      ['news', 'Announcements', 'article', 'How announcements look on the home page, and the announcement page.', 'home', newsPanel],
       ['quick', 'Buttons and social media', 'link', 'The Quick Actions panel in the sidebar.', 'home', function () { return [group('Quick buttons', '', opt('chSubmitUrl', 'Submit Your Paper link'), opt('chReviewerUrl', 'Become a Reviewer link')), free('Social media', 'Names with an icon: Instagram, Whatsapp, Facebook, Twitter, X, Youtube, Linkedin, Telegram, Tiktok, Website, Email.', lines('chSocial', [['Name', 'Instagram'], ['Address', 'https://…']], { add: 'Add an account', empty: 'No accounts yet.' }))]; }],
       ['board', 'Editors and reviewers', 'people', 'Cards with photos and profile links, in two separate lists.', 'board', boardPanel],
       ['citations', 'Citations', 'chart', 'Numbers from Scopus and Google Scholar.', 'scopus', citationsPanel],
-      ['indexing', 'Indexing', 'index', 'The moving strip of indexing logos on the home page.', 'home', function () { return [free('Logo', 'If empty, the list is made automatically from the "CHEESA Profiles" block.', lines('chIndexing', [['Name', 'Google Scholar'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a logo', empty: 'No logos yet.' }))]; }]
+      ['indexing', 'Indexing', 'index', 'The moving strip of indexing logos on the home page.', 'home', function () { return [group('', '', opt('chIndexPos', 'Place on the home page', 'The journal information is the Additional content at the bottom of the home page.')), free('Logo', 'If empty, the list is made automatically from the "CHEESA Profiles" block.', lines('chIndexing', [['Name', 'Google Scholar'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a logo', empty: 'No logos yet.' }))]; }]
     ]],
     ['System', [
       ['advanced', 'Advanced', 'code', 'Settings for people who know CSS.', 'home', function () { return [group('', '', ctxCss(), ext('chCustomCss', 'Extra CSS', 'Loaded after the theme styles on every public page.', 'code', 14), opt('chLegacy', 'Load the older CHEESA code from the theme')), codePanel()]; }],
