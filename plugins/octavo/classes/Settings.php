@@ -11,16 +11,22 @@ class Settings
 {
     /** type, default, per language? */
     const FIELDS = [
-        'primary' => ['color', '#101a5c'], 'accent' => ['color', '#f0a02c'], 'background' => ['color', '#eef1f8'],
-        'font' => ['select', 'jakarta'], 'corners' => ['select', 'round'], 'width' => ['int', 1320],
+        'primary' => ['color', '#163a26'], 'accent' => ['color', '#e2a913'], 'soft' => ['color', '#8fa68a'], 'background' => ['color', '#f3eedf'], 'ink' => ['color', '#22301f'],
+        'headFont' => ['select', 'lora'], 'font' => ['select', 'inter'], 'corners' => ['select', 'card'], 'width' => ['int', 1240], 'ornament' => ['select', 'sprig'], 'headLayout' => ['select', 'masthead'], 'headTag' => ['text', '', true], 'headMark' => ['bool', true], 'headName' => ['bool', false], 'logoHeight' => ['count', 72],
+        'topOn' => ['bool', true], 'topText' => ['text', '', true], 'topContact' => ['text', '', true],
         'sticky' => ['bool', true], 'submitLabel' => ['text', 'Submit your paper', true], 'submitUrl' => ['text', ''], 'showIssn' => ['bool', true],
         'heroOn' => ['bool', true], 'heroTitle' => ['text', '', true], 'heroText' => ['area', '', true], 'heroTitleColor' => ['color', '#ffffff'], 'heroBadge' => ['text', '', true],
-        'heroArt' => ['select', 'route'], 'heroSteps' => ['area', "Submit\nPeer review\nPublished", true], 'heroImage' => ['url', ''],
+        'heroBtn' => ['text', 'Read the latest issue', true], 'heroBtnUrl' => ['text', 'issue/current'], 'heroChecks' => ['area', "Peer-reviewed\nOnline submission", true],
+        'heroArt' => ['select', 'links'], 'heroImage' => ['url', ''], 'heroCardTitle' => ['text', 'Where would you like to start?', true], 'heroCardText' => ['text', '', true],
+        'heroLinks' => ['area', "fa-paper-plane|Submit a manuscript|Online, through this site|about/submissions\nfa-book|Read the current issue|The latest published articles|issue/current\nfa-archive|Browse the archive|All volumes and issues|issue/archive\nfa-users|Meet the editors|The people behind the journal|about/editorialTeam", true],
+        'stepsOn' => ['bool', true], 'stepsEyebrow' => ['text', 'How it works', true], 'stepsTitle' => ['text', 'From manuscript to published article', true],
+        'heroSteps' => ['area', "Submit|Send your manuscript through this site.\nPeer review|Reviewers read it and advise the editor.\nPublished|The accepted article appears in an issue.", true],
+        'whyEyebrow' => ['text', '', true], 'whyTitle' => ['text', '', true], 'whyText' => ['area', '', true], 'whyItems' => ['area', '', true], 'whyStats' => ['area', '', true],
         'searchOn' => ['bool', true], 'searchHint' => ['text', 'Title, topic or method', true],
         'ctaOn' => ['bool', true], 'ctaTitle' => ['text', 'Publish with us', true], 'ctaText' => ['area', 'Read the author guidelines, then submit your manuscript online.', true],
         'logosTitle' => ['text', 'Indexed in', true], 'logos' => ['area', ''],
-        'footerBg' => ['color', ''], 'footerAbout' => ['area', '', true], 'footerContact' => ['area', '', true], 'footerLinks' => ['area', '', true], 'social' => ['area', ''],
-        'css' => ['area', ''],
+        'footerBg' => ['color', ''], 'footerHtml' => ['select', 'auto'], 'footerAbout' => ['area', '', true], 'footerContact' => ['area', '', true], 'footerLinks' => ['area', '', true], 'social' => ['area', ''],
+        'css' => ['area', ''], 'carry' => ['bool', true],
         // editors and reviewers
         'board' => ['people', '[]'], 'reviewers' => ['people', '[]'], 'boardTeam' => ['bool', true], 'boardPage' => ['text', ''], 'reviewersPage' => ['text', ''],
         'boardHome' => ['bool', false], 'boardTitle' => ['text', 'Editorial board', true], 'boardCount' => ['select', '4'],
@@ -35,12 +41,15 @@ class Settings
         'scholarUrl' => ['text', ''], 'scholarSince' => ['text', ''], 'scholarAll' => ['text', ''], 'scholarAllSince' => ['text', ''], 'scholarH' => ['text', ''], 'scholarHSince' => ['text', ''],
         'scholarI10' => ['text', ''], 'scholarI10Since' => ['text', ''], 'scholarYears' => ['text', ''], 'scholarUpdated' => ['text', ''],
     ];
-    const CHOICES = ['font' => ['jakarta', 'inter', 'source', 'serif', 'system'], 'corners' => ['round', 'soft', 'straight'], 'heroArt' => ['route', 'cover', 'none'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
+    const CHOICES = ['font' => ['jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'poppins', 'cormorant', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'heroArt' => ['links', 'cover', 'none'], 'ornament' => ['sprig', 'flower', 'leaves', 'none'], 'headLayout' => ['masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
     const FONTS = [
         'jakarta' => ['Plus Jakarta Sans', 'Plus+Jakarta+Sans:wght@400;500;600;700;800', "'Plus Jakarta Sans'"],
         'inter' => ['Inter', 'Inter:wght@400;500;600;700;800', "'Inter'"],
         'source' => ['Source Sans 3', 'Source+Sans+3:wght@400;500;600;700;800', "'Source Sans 3'"],
         'serif' => ['Source Serif 4 (classic)', 'Source+Serif+4:wght@400;500;600;700;800', "'Source Serif 4', Georgia"],
+        'poppins' => ['Poppins', 'Poppins:wght@400;500;600;700', "'Poppins'"],
+        'lora' => ['Lora (classic)', 'Lora:wght@400;500;600;700', "'Lora', Georgia"],
+        'cormorant' => ['Cormorant Garamond (botanical)', 'Cormorant+Garamond:wght@500;600;700', "'Cormorant Garamond', Georgia"],
         'system' => ['Device font (lightest)', '', "system-ui, -apple-system, 'Segoe UI'"],
     ];
     const MAX = 60000;
@@ -68,6 +77,7 @@ class Settings
     private function cast($n, $v)
     {
         $t = self::FIELDS[$n][0];
+        if ($t === 'select' && !in_array((string) $v, self::CHOICES[$n], true)) return self::FIELDS[$n][1]; // a choice of an older version
         return $t === 'bool' ? (bool) (int) $v : ($t === 'int' || $t === 'count' ? (int) $v : (string) $v);
     }
 
@@ -125,7 +135,7 @@ class Settings
         if ($t === 'count') return [max(1, min(500, (int) $v)), null];
         if ($t === 'people') return [Board::clean($v), null];
         $v = trim(str_replace("\r\n", "\n", (string) $v));
-        if ($t === 'color' && !($v === '' && self::FIELDS[$n][1] === '') && !preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $v)) return [$v, 'Colours must be a code such as #101a5c.'];
+        if ($t === 'color' && !($v === '' && self::FIELDS[$n][1] === '') && !preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $v)) return [$v, 'Colours must be a code such as #163a26.'];
         if ($t === 'select' && !in_array($v, self::CHOICES[$n], true)) return [$v, 'Unknown choice.'];
         if ($t === 'url' && $v !== '' && !preg_match('#^https?://[^\s"<>\']+$#i', $v)) return [$v, 'The image address must start with https://.'];
         if ($n === 'css' && stripos($v, '</style') !== false) return [$v, 'Extra CSS cannot contain </style>.'];

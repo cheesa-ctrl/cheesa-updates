@@ -7,6 +7,8 @@
 namespace Octavo;
 
 require_once(__DIR__ . '/Compat.php');
+require_once(__DIR__ . '/Html.php');
+require_once(__DIR__ . '/Carry.php');
 require_once(__DIR__ . '/Settings.php');
 require_once(__DIR__ . '/View.php');
 require_once(__DIR__ . '/Blocks.php');
@@ -43,8 +45,8 @@ trait Core
         $this->ocWidgets()->register();
         Compat::hook('LoadHandler', [$this, 'ocPage'], true);
         $s = $this->ocSettings();
-        $f = Settings::FONTS[$s->get('font')] ?? Settings::FONTS['jakarta'];
-        if ($f[1]) $this->addStyle('octavoFont', 'https://fonts.googleapis.com/css2?family=' . $f[1] . '&display=swap', ['baseUrl' => '']);
+        $fonts = array_unique(array_filter([(Settings::FONTS[$s->get('font')] ?? [1 => ''])[1], (Settings::FONTS[$s->get('headFont')] ?? [1 => ''])[1]]));
+        if ($fonts) $this->addStyle('octavoFont', 'https://fonts.googleapis.com/css2?family=' . implode('&family=', $fonts) . '&display=swap', ['baseUrl' => '']);
         $this->addStyle('octavo', 'styles/octavo.css');
         $this->addStyle('octavoVars', $this->ocView()->vars() . str_ireplace('</style', '', $s->get('css')), ['inline' => true]);
         $this->addScript('octavo', 'js/octavo.js');

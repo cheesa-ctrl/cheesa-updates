@@ -6,7 +6,7 @@ A clean journal theme for Open Journal Systems with its own theme dashboard and 
 
 ## Install
 
-1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-1.1.0.0.tar.gz`.
+1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-2.0.0.0.tar.gz`.
    If the server refuses the upload, extract the package to `plugins/themes/octavo` and run
    `php tools/installPluginVersion.php plugins/themes/octavo/version.xml`.
 2. Turn on **Octavo Theme** in the plugin list.
@@ -17,7 +17,8 @@ After an update, use **Administration > Clear Template Cache**.
 
 ## What the dashboard sets
 
-Colours, font and corners, logo and images, header, banner, footer, search card, call for papers, sidebar and
+Colours, text and heading fonts, corners, leaf decoration, logo and images, top bar, header with the journal name,
+banner with its card of links, steps to publish, reasons and numbers, footer, search, call for papers, sidebar and
 custom blocks, widgets, editors and reviewers, citations, indexing, additional content, journal details, information and privacy texts, announcements,
 lists, CSS, and copy and reset. The preview shows changes before they are saved.
 
@@ -34,6 +35,17 @@ Only Journal Managers can open it. Custom blocks need the Custom Block Manager p
   Turn them on and order them under **Sidebar**. What they show is set under **Widgets**.
 - **Citations**: Scopus numbers and the list of cited articles are read from Scopus pages that you save as PDF.
   The PDF is read in your browser and is not uploaded. The public page is `/scopusCitations`.
+
+## Your own HTML
+
+- Styles written in a page, a block or the footer always win over the theme, so a design looks as its author made it.
+  HTML without styles gets the look of the theme.
+- Missing or extra closing tags no longer move the sidebar or the footer. Wide tables can be scrolled.
+- Lists of links in a custom block become a menu. A list inside a list opens and closes.
+- Common Bootstrap 3 and 4 class names (row, col, card, panel, alert, btn, table) are supported.
+- **Pages made for another theme** often hold only class names, while the styles are in that theme. Octavo finds those
+  styles in the themes that are installed and shows them in your colours. Open each page once before you delete the old
+  theme: what was found is stored. Turn this off under **Advanced**.
 
 ## Good to know
 

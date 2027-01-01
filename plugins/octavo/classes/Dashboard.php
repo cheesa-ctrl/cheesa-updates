@@ -132,7 +132,7 @@ class Dashboard
                 'nav' => $u('management', 'settings', ['website']) . '#setup/navigationMenus', 'news' => $u('management', 'settings', ['announcements']), 'files' => $request->getBaseUrl() . '/' . Compat::filesPath($c->getId()) . '/'],
             'langs' => $this->langs($c), 'lang' => $c->getPrimaryLocale(), 'blocks' => (object) $this->blocks(), 'custom' => Blocks::names((int) $c->getId()),
             'journal' => ['name' => $name, 'mark' => mb_substr($mark !== '' ? $mark : $name, 0, 2), 'path' => $c->getPath(), 'id' => (int) $c->getId()],
-            'values' => $this->values($c), 'defaults' => $defaults, 'fonts' => array_map(function ($f) { return $f[0]; }, Settings::FONTS),
+            'values' => $this->values($c), 'defaults' => $defaults, 'fonts' => array_map(function ($f) { return $f[0]; }, array_intersect_key(Settings::FONTS, array_flip(Settings::CHOICES['font']))), 'headFonts' => array_map(function ($f) { return $f[0]; }, array_intersect_key(Settings::FONTS, array_flip(Settings::CHOICES['headFont']))),
             'pages' => $pages, 'countries' => (object) Compat::countries(), 'scopus' => $w->scopusStatus((int) $c->getId()), 'scopusJs' => [$js . 'vendor/pdf.min.js', $js . 'scopus-parse.js', $js . 'vendor/pdf.worker.min.js'],
             'previews' => $preview, 'version' => $this->theme->ocVersion(),
         ];

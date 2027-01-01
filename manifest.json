@@ -165,10 +165,10 @@
         "octavo": {
             "category": "themes",
             "label": "Octavo",
-            "version": "1.1.0.0",
-            "file": "octavo-1.1.0.0.tar.gz",
-            "sha256": "a310c902205d404bc2da79b116e84e4c3f6e8df130554511ef5ddfa4c0f17eaf",
-            "size": 503267,
+            "version": "2.0.0.0",
+            "file": "octavo-2.0.0.0.tar.gz",
+            "sha256": "ba21f524e522f10e4350b343bf14c4651b657b0c239b15dc59c7905a3bf46081",
+            "size": 519253,
             "released": "2027-01-01"
         },
         "ojtPlugin": {
@@ -190,5 +190,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2027-01-01T08:51:31+00:00"
+    "generated": "2027-01-01T09:47:19+00:00"
 }
