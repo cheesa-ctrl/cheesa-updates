@@ -56,3 +56,7 @@ Plugin Journal Hero dan Journal Widgets (Journal Portal Widgets) tidak diperluka
 ## Kolom beranda di Sidebar (1.17.0)
 Kolom kiri dan kanan beranda diatur di **Sidebar**, bersama sakelar hidup/mati blok; **Home page** hanya berisi isi beranda.
 Susunan yang sudah ada dipakai sampai diubah dan disimpan dari dashboard. Setelah itu kolom mengikuti nama blok, bukan judulnya.
+
+## Warna judul hero dan footer baru (1.18.0)
+- **Hero > Title colour**: warna judul hero sendiri, lepas dari *Header and menu highlight*. Bawaannya putih.
+- Footer: tulisan 15-19px, tata letak baru, HTML footer tidak perlu diubah. Bila *Footer background* dipilih terang, tulisannya otomatis gelap.

@@ -3132,45 +3132,7 @@ body .current_issue .read_more:hover{color:#fff!important}
 @media(max-width:600px){body .current_issue{padding:28px 20px 24px!important}}
 @media(prefers-reduced-motion:reduce){body .current_issue>h2::before{animation:none}body .current_issue .ch-btn{transition:none}}
 
-/* CHEESA - Footer (Appearance > Advanced > Custom CSS). Tidak perlu mengubah HTML footer. */
-body .pkp_footer_content:has(>.footer){position:relative!important;margin:32px 0 14px!important;padding:44px 44px 26px!important;border-radius:18px!important;overflow:hidden!important;color:#c9cffc!important;font-size:.92rem!important;line-height:1.7!important;
- background:radial-gradient(90% 70% at 0% 0%,rgba(60,60,200,.45),transparent 60%),linear-gradient(160deg,#00003f,#000066 65%,#06067a)!important;
- box-shadow:0 24px 48px -22px rgba(0,0,90,.6),inset 0 0 0 1px rgba(227,195,116,.3)!important}
-body .pkp_footer_content:has(>.footer)::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,#b8923c,#a86b00,#b8923c)}
-body .pkp_footer_content .footer{display:grid!important;grid-template-columns:clamp(260px,26vw,380px) 1.3fr 1fr!important;grid-template-areas:"logo about contact" "logo addr contact"!important;column-gap:44px!important;row-gap:16px!important;margin:0 0 28px!important;align-items:start}
-body .pkp_footer_content .footer>div:nth-child(1){grid-area:about}
-body .pkp_footer_content .footer>div:nth-child(2){grid-area:addr;padding-left:14px;border-left:2px solid #d9b45c}
-body .pkp_footer_content .footer>div:nth-child(2),body .pkp_footer_content .footer>div:nth-child(2) *{color:#fff!important;font-size:.88rem!important}
-body .pkp_footer_content .footer>div:nth-child(3){grid-area:contact}
-body .pkp_footer_content .footer>div:nth-child(4){grid-area:logo}
-body .pkp_footer_content .logo{padding:18px 16px;border-radius:14px;background:#fff;box-shadow:0 12px 26px -14px rgba(0,0,0,.6)}
-body .pkp_footer_content .logo img{display:block;width:100%!important;height:auto!important;margin:0!important}
-body .pkp_footer_content a{color:#a86b00!important;text-decoration:underline!important;text-decoration-color:rgba(241,217,143,.4)!important;text-underline-offset:3px}
-body .pkp_footer_content a:hover{color:#fff!important;text-decoration-color:#fff!important}
-body .pkp_footer_content .logo a{text-decoration:none!important}
-body .pkp_footer_content h4{display:inline-block;margin:0 0 12px!important;padding-bottom:8px;border-bottom:2px solid #d9b45c;font:600 1rem Montserrat,sans-serif!important;color:#fff!important}
-body .pkp_footer_content ul{list-style:none!important;margin:0!important;padding:0!important}
-body .pkp_footer_content li{position:relative;margin:0 0 7px!important;padding-left:20px!important;color:#fff!important}
-body .pkp_footer_content li::before{content:"";position:absolute;left:0;top:.82em;width:10px;height:2px;background:#d9b45c}
-body .pkp_footer_content .copyright{max-width:none!important;margin:0!important;text-align:center!important;font-size:.82rem!important;line-height:1.75!important;color:#aab2e6!important}
-body .pkp_footer_content .footer+.copyright{padding-top:22px;margin-bottom:6px!important;border-top:1px solid rgba(227,195,116,.3)}
-body .pkp_footer_content .copyright strong{color:#fff!important}
-body .pkp_footer_content .copyright img{display:inline-block;vertical-align:middle;border-radius:3px}
-body .pkp_footer_content+p{margin:0 0 32px!important;text-align:center!important}
-body .pkp_footer_content+p a{display:inline-flex!important;align-items:center;gap:10px;padding:6px 10px 6px 16px;border:1px solid rgba(0,0,102,.25);border-radius:999px;
- background:#fff!important;color:#000066!important;font:600 .85rem Montserrat,sans-serif!important;text-decoration:none!important}
-body .pkp_footer_content+p a:hover{border-color:#d9b45c;box-shadow:0 6px 16px -8px rgba(0,0,102,.5)}
-@media(max-width:900px){body .pkp_footer_content:has(>.footer){padding:34px 22px 22px!important}body .pkp_footer_content .footer{grid-template-columns:1fr!important;grid-template-areas:"logo" "about" "addr" "contact"!important;row-gap:22px!important}body .pkp_footer_content .footer>div:nth-child(4){max-width:320px}}
-
-/* kartu hanya di elemen yang langsung membungkus .footer; pembungkus luar (jika ada) dinetralkan */
-body .pkp_footer_content:not(:has(>.footer)){margin:0!important;padding:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow:visible!important;font-size:1rem!important;line-height:inherit!important;color:inherit!important}
-body .pkp_footer_content:not(:has(>.footer))::before{display:none!important}
-/* View Statistic: dua link digabung jadi satu kapsul */
-body .pkp_footer_content+p strong{display:inline-flex!important;align-items:stretch}
-body .pkp_footer_content+p br{display:none}
-body .pkp_footer_content+p a{border-radius:0!important;border-right:0!important}
-body .pkp_footer_content+p a:first-child{border-radius:999px 0 0 999px!important;padding:7px 12px 7px 18px!important}
-body .pkp_footer_content+p a:last-child{border-radius:0 999px 999px 0!important;border-right:1px solid rgba(0,0,102,.25)!important;border-left:0!important;padding:7px 16px 7px 6px!important}
+/* Footer: lihat cheesa-theme.css, bagian 1.18.0 */
 
 
 /* wadah harus relatif dan tidak memotong flyout */

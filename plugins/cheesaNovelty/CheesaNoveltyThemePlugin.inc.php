@@ -543,6 +543,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		$css = $f && $f[2] ? ':root{--nv-sans:' . $f[2] . ',Arial,sans-serif}:root body{font-family:var(--nv-sans)}' : '';
 		if (($bg = $this->_color($this->extra('chFooterBg'), '')) !== '') {
 			$css .= ':root body .pkp_structure_footer_wrapper{background:' . $bg . '!important}';
+			if ($this->_contrast($bg, '#26283d') > $this->_contrast($bg, '#ffffff')) $css .= ':root body .pkp_structure_footer_wrapper{--ft-ink:#26283d;--ft-strong:#0d0f2b;--ft-line:rgba(0,0,0,.18);--ft-link:#0d0f2b;--nv-accent:#0d0f2b}';
 		}
 		if (($ln = $this->_color($this->extra('chFooterLine'), '')) !== '') $css .= ':root body .pkp_structure_footer_wrapper{border-top-color:' . $ln . '!important}';
 		$css .= str_ireplace('</style', '', $this->extra('chCustomCss'));

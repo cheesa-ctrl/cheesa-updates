@@ -42,6 +42,7 @@ class CheesaThemeHero {
 		'license' => '',
 		'frequency' => '',
 		'showSubmit' => true,
+		'colorTitle' => '#FFFFFF',
 		'colorRank' => '#2563EB',
 	];
 
@@ -169,7 +170,9 @@ class CheesaThemeHero {
 		$templateMgr->addStyleSheet('cheesaHero', $this->theme->assetUrl($request, 'styles/hero.css'), ['contexts' => 'frontend']);
 		$rank = (string) $this->getHeroSetting($contextId, 'colorRank');
 		if (!preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $rank)) $rank = self::DEFAULTS['colorRank'];
-		$templateMgr->addStyleSheet('cheesaHeroVars', '.jh-root{--jh-primary:var(--nv-navy);--jh-accent:var(--nv-hl);--jh-rank:' . $rank . ';}', ['contexts' => 'frontend', 'inline' => true]);
+		$title = (string) $this->getHeroSetting($contextId, 'colorTitle');
+		if (!preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $title)) $title = self::DEFAULTS['colorTitle'];
+		$templateMgr->addStyleSheet('cheesaHeroVars', '.jh-root{--jh-title:' . $title . ';--jh-primary:var(--nv-navy);--jh-accent:var(--nv-hl);--jh-rank:' . $rank . ';}', ['contexts' => 'frontend', 'inline' => true]);
 		if ($this->getHeroSetting($contextId, 'hideSiteName')) {
 			// Join the banner to the top of the page: hide the site name/logo,
 			// extra header elements (e.g. the theme's ISSN bar) and the header's top padding.

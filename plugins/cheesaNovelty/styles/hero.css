@@ -57,7 +57,7 @@ html:has(.jh-root) { overflow-x: clip; }
 
 .jh-root .jh-eyebrow { display: flex; align-items: center; gap: 14px; color: var(--jh-accent); font: 700 14px/1.3 var(--jh-font); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 16px; }
 .jh-root .jh-eyebrow::before { content: ""; width: 40px; height: 3px; border-radius: 3px; background: var(--jh-accent); flex-shrink: 0; }
-.jh-root .jh-title { color: var(--jh-accent); font: 800 clamp(32px, 4.2vw, 52px)/1.1 var(--jh-font); margin: 0 0 18px; letter-spacing: -.01em; border: 0; text-transform: none; background: none; padding: 0; }
+.jh-root .jh-title { color: var(--jh-title, #fff); font: 800 clamp(32px, 4.2vw, 52px)/1.1 var(--jh-font); margin: 0 0 18px; letter-spacing: -.01em; border: 0; text-transform: none; background: none; padding: 0; }
 .jh-root .jh-desc { font: 400 18px/1.6 var(--jh-font); color: rgba(255,255,255,.9); margin: 0 0 28px; max-width: 580px; }
 
 .jh-root .jh-features { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 26px; }
