@@ -162,6 +162,15 @@
             "size": 451991,
             "released": "2026-12-23"
         },
+        "meridian": {
+            "category": "themes",
+            "label": "Meridian",
+            "version": "1.0.0.0",
+            "file": "meridian-1.0.0.0.tar.gz",
+            "sha256": "50db5ab86ee321fbcf077131b11385bc7f35c67de0c50af77d85e9c8f2931d4c",
+            "size": 521522,
+            "released": "2027-01-01"
+        },
         "octavo": {
             "category": "themes",
             "label": "Octavo",
@@ -190,5 +199,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2027-01-01T09:47:19+00:00"
+    "generated": "2027-01-01T13:05:57+00:00"
 }

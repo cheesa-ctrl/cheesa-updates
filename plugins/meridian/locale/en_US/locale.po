@@ -1,0 +1,15 @@
+msgid ""
+msgstr ""
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "plugins.themes.meridian.name"
+msgstr "Meridian Theme"
+
+msgid "plugins.themes.meridian.description"
+msgstr "A bright theme with a sun, waves and elegant headings, and its own dashboard with live preview. For OJS 3.2 to 3.5."
+
+msgid "plugins.themes.meridian.dashboard"
+msgstr "Theme dashboard"
