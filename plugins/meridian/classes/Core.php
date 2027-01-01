@@ -37,6 +37,11 @@ trait Core
 
     public function init()
     {
+        // the Default Theme holds the basic styles and templates. OJS loads it only when it is turned on in the plugin list
+        $reg = Compat::cls('PluginRegistry');
+        if (!$reg::getPlugin('themes', 'defaultthemeplugin')) {
+            try { $reg::loadPlugin('themes', 'default'); } catch (\Throwable $e) { error_log('Meridian Theme: ' . $e->getMessage()); }
+        }
         $this->setParent('defaultthemeplugin');
         $request = Compat::request();
         if (!$request->getContext()) return;

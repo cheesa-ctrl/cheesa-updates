@@ -76,7 +76,23 @@
   var barMsg = h('div', { class: 'cd-msg', role: 'status' }), saveBtn = btn('Save', save, 'is-main'), undoBtn = btn('Discard changes', discard);
   var bar = h('div', { class: 'cd-bar' }, barMsg, undoBtn, saveBtn), note = null;
   function say(t, kind) { note = [t, kind]; paintBar(); }
+  // the dashboard wears the colours of the theme, also while they are being chosen
+  function rgb(c) { c = c.slice(1); if (c.length === 3) c = c.replace(/./g, '$&$&'); return [0, 2, 4].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
+  function lum(c) { var v = c.map(function (x) { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
+  function mix(a, b, t) { return a.map(function (x, i) { return Math.round(x * (1 - t) + b[i] * t); }); }
+  function tint() {
+    var K = ['primary', 'accent', 'background', 'ink'].map(function (k) { return cur['o.' + k]; }), WH = [255, 255, 255], BL = [0, 0, 0];
+    if (!K.every(function (c) { return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c); })) return;
+    K = K.map(rgb); var i, p = K[0], n = K[3], g = mix(K[2], WH, .4);
+    for (i = 0; i < 20 && lum(p) > .13; i++) p = mix(p, BL, .1);
+    for (i = 0; i < 20 && lum(n) > .07; i++) n = mix(n, BL, .12);
+    for (i = 0; i < 20 && lum(g) < .82; i++) g = mix(g, WH, .2);
+    var glow = K[1]; for (i = 0; i < 20 && (lum(glow) + .05) / (lum(p) + .05) < 4.6; i++) glow = mix(glow, WH, .15);
+    var v = { navy: p, navy2: mix(p, lum(p) < .05 ? WH : BL, .16), or: K[1], 'on-or': lum(K[1]) > .2 ? [21, 18, 10] : WH, glow: glow, ink: n, mut: mix(n, WH, .24), line: mix(g, n, .12), bg: g };
+    for (i in v) D.documentElement.style.setProperty('--' + i, 'rgb(' + v[i].join(',') + ')');
+  }
   function paintBar() {
+    tint();
     var n = Object.keys(dirty()).length;
     barMsg.className = 'cd-msg'; barMsg.textContent = '';
     if (lost) {

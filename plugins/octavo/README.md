@@ -2,13 +2,14 @@
 
 A clean journal theme for Open Journal Systems with its own theme dashboard and live preview.
 
-**Works with** OJS 3.2, 3.3, 3.4 and 3.5, from one package. It is a child of the Default Theme, which must stay installed.
+**Works with** OJS 3.2, 3.3, 3.4 and 3.5, from one package. It is a child of the Default Theme, whose folder must stay in
+`plugins/themes/default`. It does not have to be turned on.
 
 ## Install
 
-1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-2.0.0.0.tar.gz`.
+1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-2.0.1.0.tar.gz`.
    If the server refuses the upload, extract the package to `plugins/themes/octavo` and run
-   `php tools/installPluginVersion.php plugins/themes/octavo/version.xml`.
+   `php lib/pkp/tools/installPluginVersion.php plugins/themes/octavo/version.xml`.
 2. Turn on **Octavo Theme** in the plugin list.
 3. Choose **Octavo Theme** under **Website > Appearance > Theme** and save.
 4. Open **Theme dashboard** in the OJS menu. In OJS 3.2 it is under **Settings**.

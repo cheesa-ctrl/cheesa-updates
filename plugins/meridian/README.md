@@ -3,7 +3,8 @@
 A bright journal theme for Open Journal Systems: a sun, waves and elegant headings, with its own theme dashboard and
 live preview.
 
-**Works with** OJS 3.2, 3.3, 3.4 and 3.5, from one package. It is a child of the Default Theme, which must stay installed.
+**Works with** OJS 3.2, 3.3, 3.4 and 3.5, from one package. It is a child of the Default Theme, whose folder must stay in
+`plugins/themes/default`. It does not have to be turned on.
 
 ## Install
 
