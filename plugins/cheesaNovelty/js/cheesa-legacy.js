@@ -804,8 +804,19 @@ window.addEventListener('DOMContentLoaded', function () {
     });
     if (!blocks.length) return;
 
+    // nama blok OJS dari penanda komentar; dipakai bila kolom beranda sudah diatur di dashboard
+    var name = "", COLS = home && CFG.cols;
+    [].forEach.call(sb.childNodes, function (n) {
+      var m = n.nodeType === 8 && /^chb:(.+)$/.exec(n.nodeValue);
+      if (m) name = m[1]; else if (n.nodeType === 1 && name) n.setAttribute("data-chb", name);
+    });
     var L = [], R = [], O = [];
     blocks.forEach(function (b) {
+      if (COLS) {
+        var n = b.getAttribute("data-chb"), x = COLS[0].indexOf(n), y = COLS[1].indexOf(n);
+        if (x > -1) L.push([x, b]); else if (y > -1) R.push([y, b]); else O.push(b);
+        return;
+      }
       var s = key(b), l = pos(LEFT, s), r = pos(RIGHT, s);
       if (l > -1) {
         L.push([l, b]);

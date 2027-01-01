@@ -52,3 +52,7 @@ Plugin Journal Hero dan Journal Widgets (Journal Portal Widgets) tidak diperluka
 - Isian yang dulu ganda kini satu: warna dan font (Colours and fonts), tombol cepat dan media sosial (Buttons and social media),
   daftar editor (Editors and reviewers), kartu Journal Issue dan Quick Actions (Sidebar).
 - Bagian baru: **Widgets** (isi widget) dan **Citations** (Scopus dari PDF, Google Scholar). pdf.js 3.11.174 (`js/vendor`, Apache-2.0) hanya dimuat saat PDF dipilih.
+
+## Kolom beranda di Sidebar (1.17.0)
+Kolom kiri dan kanan beranda diatur di **Sidebar**, bersama sakelar hidup/mati blok; **Home page** hanya berisi isi beranda.
+Susunan yang sudah ada dipakai sampai diubah dan disimpan dari dashboard. Setelah itu kolom mengikuti nama blok, bukan judulnya.

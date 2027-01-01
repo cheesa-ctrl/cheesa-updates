@@ -19,6 +19,7 @@ class CheesaThemeDashboard {
 	const EXTRAS = [
 		'chFont' => 'inter',
 		'chHero' => 'off',
+		'chHomeCols' => '',        // kolom beranda: nama blok kiri | nama blok kanan
 		'chQuick' => 'on',         // panel tombol cepat buatan tema, dipakai selama blok Quick Actions tidak dipasang
 		'chFooterBg' => '',
 		'chFooterLine' => '',
@@ -424,6 +425,7 @@ class CheesaThemeDashboard {
 				elseif (in_array($n, ['chFooterBg', 'chFooterLine'], true) && $v !== '' && !$this->isColor($v)) $err = 'Footer colours must be a code such as #030271.';
 				elseif ($n === 'chCustomCss' && stripos($v, '</style') !== false) $err = 'Extra CSS cannot contain </style>.';
 				elseif ($n === 'chBoardPage' || $n === 'chReviewersPage') { $v = trim($v, ' /'); if ($v !== '' && !preg_match('#^[a-zA-Z0-9/._-]+$#', $v)) $err = 'Unknown page.'; }
+				elseif ($n === 'chHomeCols') { if ($v !== '' && !preg_match('/^[^|<>"]*\|[^|<>"]*$/', $v)) $err = 'Unknown column layout.'; }
 				elseif ($n === 'chBoardHomeCount') $v = (string) max(0, min(50, (int) $v));
 				elseif (in_array($n, ['chBoardTeam', 'chBoardHome', 'chHero', 'chQuick'], true)) $v = $v === 'on' ? 'on' : 'off';
 			} else continue;

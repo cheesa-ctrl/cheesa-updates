@@ -264,6 +264,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			'left' => $this->_list($this->getOption('chLeftBlocks')),
 			'right' => $this->_list($this->getOption('chRightBlocks')),
 			'quick' => $this->extra('chQuick') !== 'off',
+			'cols' => $this->_homeCols(),
 			'social' => $this->_lines($this->getOption('chSocial'), 2),
 			'regMenu' => $this->_regMenu($this->getOption('chRegisterMenu')),
 			'coverCard' => $this->getOption('chCoverCard') !== 'off',
@@ -480,9 +481,31 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		} catch (\Throwable $e) { error_log('CHEESA Theme adopt: ' . $e->getMessage()); }
 	}
 
+	/** Susunan kolom beranda dari dashboard: [[kiri], [kanan]] berisi nama blok; null = belum diatur, dipakai judul di chLeftBlocks/chRightBlocks. */
+	private function _homeCols() {
+		$v = $this->extra('chHomeCols');
+		if (strpos($v, '|') === false) return null;
+		return array_map(function ($x) { return array_values(array_filter(explode(',', $x), 'strlen')); }, explode('|', $v, 2));
+	}
+
+	/** Sama dengan displaySidebar() bawaan OJS, ditambah penanda nama blok (komentar HTML) untuk script kolom. */
+	public function displaySidebar($hookName, $args) {
+		$output =& $args[2];
+		$request = Application::get()->getRequest(); $c = $request->getContext();
+		$names = $c ? $c->getData('sidebar') : $request->getSite()->getData('sidebar');
+		$plugins = $names ? PluginRegistry::loadCategory('blocks', true) : [];
+		foreach ((array) $names as $n) {
+			if (is_string($n) && !empty($plugins[$n])) $output .= '<!--chb:' . str_replace(['--', '>'], '', $n) . '-->' . $plugins[$n]->getContents($args[1], $request);
+		}
+		return false;
+	}
+
 	/** Bila kedua plugin lama masih aktif, tampilannya tidak dikeluarkan dua kali. */
 	public function muteOldPlugins($hookName, $args) {
 		$hooks =& HookRegistry::getHooks();
+		foreach ($hooks['Templates::Common::Sidebar'] ?? [] as $seq => $list) foreach ($list as $i => $cb) {
+			if (is_array($cb) && is_a($cb[0], 'PKPTemplateManager') && $cb[1] === 'displaySidebar') $hooks['Templates::Common::Sidebar'][$seq][$i] = [$this, 'displaySidebar'];
+		}
 		foreach ($hooks['TemplateManager::display'] ?? [] as $seq => $list) foreach ($list as $i => $cb) {
 			if (is_array($cb) && is_object($cb[0]) && in_array(get_class($cb[0]), ['JournalHeroPlugin', 'JournalWidgetsPlugin'], true)) unset($hooks['TemplateManager::display'][$seq][$i]);
 		}

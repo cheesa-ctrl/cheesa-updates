@@ -1573,3 +1573,19 @@ ul.cx-rp-terms .cx-rp-item-h{display:block;margin:0 0 2px;color:var(--rp-navy,#0
 :root body .ch-dash-btn { position: fixed; left: 18px; bottom: 18px; z-index: 900; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--nv-navy); color: #fff !important; font: 600 .86rem/1.2 var(--nv-sans); text-decoration: none; box-shadow: 0 6px 18px -6px rgba(3, 2, 60, .6); border: 1px solid rgba(255, 255, 255, .3); }
 :root body .ch-dash-btn:hover { background: color-mix(in srgb, var(--nv-navy) 80%, #fff); }
 @media print { :root body .ch-dash-btn { display: none; } }
+
+/* ---------- 1.16.1: judul dan foto sederhana, tanpa segi enam ---------- */
+:root body .ch-page-hero { background-image: none; border-radius: 12px; }
+:root body .ch-page-hero::after { content: none; }
+:root body .ch-page-hero .cmp_breadcrumbs, :root body .ch-page-hero .cmp_breadcrumbs ol { border: 0 !important; background: none !important; box-shadow: none !important; }
+:root body .ch-page-hero .cmp_breadcrumbs li, :root body .ch-page-hero .cmp_breadcrumbs li * { color: #dfe1fa !important; }
+:root body .ch-page-hero h1, :root body .ch-page-hero .page_title { padding-right: 0 !important; }
+:root body .ch-static .ch-sec-h { padding: 0 0 0 14px !important; background: none !important; border: 0 !important; }
+:root body .ch-static .ch-sec-h::before { left: 0; top: .15em; bottom: .15em; width: 4px; height: auto; border-radius: 4px; clip-path: none; background: var(--nv-accent); }
+:root body .ch-static .ch-sec-h::after { content: none; }
+:root body .ch-board-ph, :root body .is-lead .ch-board-ph { width: 72px; height: 84px; padding: 0; background: none; clip-path: none; }
+:root body .is-lead .ch-board-ph { width: 124px; height: 146px; }
+:root body .ch-board-hex { clip-path: none; border-radius: 12px; overflow: hidden; }
+:root body .ch-board-cc img { width: 21px !important; height: 14px !important; border-radius: 2px !important; object-fit: cover; box-shadow: 0 0 0 1px rgba(0, 0, 0, .14); }
+:root body .ch-board-links a { border: 1px solid var(--nv-line) !important; }
+:root body .ch-board-links a:hover { border-color: var(--nv-navy) !important; }

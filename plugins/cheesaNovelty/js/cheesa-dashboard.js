@@ -136,6 +136,7 @@
   frame.addEventListener('load', function () {
     var d; stage.classList.remove('is-load');
     try { d = frame.contentDocument; if (!d || d.URL === 'about:blank') return; frame.contentWindow.scrollTo(0, keepY); } catch (e) { return; }
+    readCols(d);
     [].forEach.call(d.querySelectorAll('.pkp_block .title'), function (t) { var s = t.textContent.replace(/\s+/g, ' ').trim(); if (s && blocks.indexOf(s) < 0) { blocks.push(s); paintBlocks(); } });
     d.addEventListener('click', function (e) {   // tetap di mode pratinjau saat tautan diklik
       var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
@@ -236,13 +237,6 @@
       add: o.add, empty: o.empty, make: function () { return cols.map(function () { return ''; }); },
       change: function (a) { set(k, a.filter(function (r) { return r.join(''); }).map(function (r) { return r.map(function (x) { return x.replace(/\|/g, ' ').trim(); }).join('|').replace(/\|+$/, ''); }).join('\n')); },
       body: function (r, ch) { return cols.map(function (c, j) { var fn = function (v) { r[j] = v; ch(); }; return h('div', { class: 'cd-cell' }, h('span', { class: 'cd-mini', text: c[0] }), c[1] === 'image' ? image(r[j], fn) : text(r[j], fn, { placeholder: c[1] || '', 'aria-label': c[0], list: c[2] })); }); }
-    });
-  }
-  function blockList(k) {
-    return list((cur[k] || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean), {
-      add: 'Add a block', empty: 'This column has no blocks yet.', make: function () { return ''; },
-      change: function (a) { set(k, a.map(function (x) { return x.replace(/,/g, ' ').trim(); }).filter(Boolean).join(', ')); },
-      body: function (v, ch) { return h('div', { class: 'cd-cell' }, text(v, ch, { 'aria-label': 'Block title', placeholder: 'Block title', list: 'cd-blocks' })); }
     });
   }
   function regMenu(k) {
@@ -452,34 +446,47 @@
     }
     draw(); return row('Journal style sheet', 'A .css file loaded after the theme.', box);
   }
-  /** Blok sidebar: yang aktif di atas sesuai urutan, sisanya di bawah.
-      Journal Issue dan Quick Actions juga dibuat sendiri oleh tema bila bloknya belum dipasang; di sini keduanya satu sakelar. */
+  /** Semua blok dalam tiga daftar: kolom kiri, kolom kanan, dan yang mati.
+      Journal Issue dan Quick Actions juga dibuat sendiri oleh tema bila bloknya belum dipasang; begitu susunan diubah, keduanya menjadi blok biasa. */
   var OWN = { journalwidgetissue: 'chCoverCard', journalwidgetactions: 'chQuick' };
-  var TITLES = { journalwidgetissue: ['chLeftBlocks', 'Journal Issue'], journalwidgetactions: ['chRightBlocks', 'Actions'] };
   var GOTO = { journalwidgetactions: 'quick', journalwidgeteditorial: 'board', journalwidgetscholar: 'citations', journalwidgetscopus: 'citations' };
+  var seen = null, drawCols = null;
+  /** Susunan yang sedang tampil di beranda (pratinjau), dipakai selama kolom belum pernah diatur di sini. */
+  function readCols(d) {
+    if (!d.querySelector('.page_index_journal')) return;
+    function names(sel, own, key) { var o = []; [].forEach.call(d.querySelectorAll(sel + ' > *'), function (x) { var n = x.matches(own) ? key : x.getAttribute('data-chb'); if (n && o.indexOf(n) < 0) o.push(n); }); return o; }
+    seen = [names('.ch-sb-left', '.ch-cover-card', 'journalwidgetissue'), names('.ch-sb-right', '.ch-quick', 'journalwidgetactions')];
+    if (drawCols && section === 'side' && !cur.chHomeCols) drawCols();
+  }
+  function columnsNow() {
+    var set0 = cur.chHomeCols.indexOf('|') > -1 ? cur.chHomeCols.split('|').map(function (x) { return x.split(',').filter(Boolean); }) : seen;
+    if (!set0) return null;
+    var on = cur['ctx.sidebar'].split(',').filter(Boolean);
+    Object.keys(OWN).forEach(function (b) { if (S.blocks[b] && on.indexOf(b) < 0 && cur[OWN[b]] !== 'off' && seen && seen[0].concat(seen[1]).indexOf(b) > -1) on.push(b); });
+    var c = set0.map(function (l) { return l.filter(function (b) { return on.indexOf(b) > -1; }); });
+    on.forEach(function (b) { if (c[0].indexOf(b) < 0 && c[1].indexOf(b) < 0) c[1].push(b); });   // tidak tampil di beranda (mis. kosong) atau baru
+    return c;
+  }
   function sideBlocks() {
-    var k = 'ctx.sidebar', box = h('div', { class: 'cd-list' });
+    var box = h('div');
     function draw() {
-      var on = cur[k].split(',').filter(Boolean), own = Object.keys(OWN).filter(function (b) { return S.blocks[b] && on.indexOf(b) < 0 && cur[OWN[b]] !== 'off'; });
-      var off = Object.keys(S.blocks).filter(function (b) { return on.indexOf(b) < 0 && own.indexOf(b) < 0; }).sort(function (a, b) { return S.blocks[a].localeCompare(S.blocks[b]); });
-      function put(a) { set(k, a.join(',')); draw(); }
-      function move(i, j) { var a = on.slice(), x = a.splice(i, 1)[0]; a.splice(j, 0, x); put(a); }
-      function flip(b, act) {
-        if (OWN[b]) cur[OWN[b]] = 'off';
-        if (act) { put(on.filter(function (x) { return x !== b; })); return; }
-        var t = TITLES[b], low = t && (cur.chLeftBlocks + ',' + cur.chRightBlocks).toLowerCase().split(',').map(function (x) { return x.trim(); });
-        if (t && low.indexOf(t[1].toLowerCase()) < 0) cur[t[0]] = [t[1]].concat(cur[t[0]].trim() || []).join(', ');
-        put(on.concat(b));
+      var c = columnsNow(); box.textContent = '';
+      if (!c) { box.appendChild(h('p', { class: 'cd-empty', text: 'Reading the current layout of the home page…' })); return; }
+      function put() { cur.chHomeCols = c[0].join(',') + '|' + c[1].join(','); for (var b in OWN) cur[OWN[b]] = 'off'; set('ctx.sidebar', c[0].concat(c[1]).join(',')); draw(); }
+      function line(b, n, i) {
+        var name = S.blocks[b] || b, l = c[n], on = n > -1;
+        return h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-block' }, h('span', { class: 'cd-who' }, h('b', { text: name }), b.indexOf('journalwidget') === 0 && b !== 'journalwidgetissue' && h('a', { class: 'cd-mini', href: '#' + (GOTO[b] || 'widgets'), text: 'Settings' })),
+          on && h('span', { class: 'cd-tools' }, ibtn('up', 'Move ' + name + ' up', function () { l.splice(i - 1, 0, l.splice(i, 1)[0]); put(); }, i === 0), ibtn('down', 'Move ' + name + ' down', function () { l.splice(i + 1, 0, l.splice(i, 1)[0]); put(); }, i === l.length - 1),
+            ibtn(n ? 'prev' : 'next', 'Move ' + name + ' to the ' + (n ? 'left' : 'right') + ' column', function () { c[1 - n].push(l.splice(i, 1)[0]); put(); })),
+          h('button', { type: 'button', role: 'switch', class: 'cd-sw', 'aria-label': name, 'aria-checked': on ? 'true' : 'false', on: { click: function () { if (on) l.splice(i, 1); else c[1].push(b); put(); } } })));
       }
-      box.textContent = '';
-      own.concat(on, off).forEach(function (b, n) {
-        var i = n - own.length, act = n < own.length + on.length, name = S.blocks[b] || b, mine = b.indexOf('journalwidget') === 0;
-        box.appendChild(h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-block' }, h('span', { class: 'cd-who' }, h('b', { text: name }), mine && b !== 'journalwidgetissue' && h('a', { class: 'cd-mini', href: '#' + (GOTO[b] || 'widgets'), text: 'Settings' })),
-          act && i >= 0 && [ibtn('up', 'Move ' + name + ' up', function () { move(i, i - 1); }, i === 0), ibtn('down', 'Move ' + name + ' down', function () { move(i, i + 1); }, i === on.length - 1)],
-          h('button', { type: 'button', role: 'switch', class: 'cd-sw', 'aria-label': name, 'aria-checked': act ? 'true' : 'false', on: { click: function () { flip(b, act); } } }))));
-      });
+      var off = Object.keys(S.blocks).filter(function (b) { return c[0].indexOf(b) < 0 && c[1].indexOf(b) < 0; }).sort(function (a, b) { return S.blocks[a].localeCompare(S.blocks[b]); });
+      add(box, [['Left column', 'From top to bottom, on the home page.', 0], ['Right column', 'From top to bottom, on the home page.', 1]].map(function (x) {
+        return free(x[0], x[1], h('div', { class: 'cd-list' }, c[x[2]].length ? c[x[2]].map(function (b, i) { return line(b, x[2], i); }) : h('p', { class: 'cd-empty', text: 'This column has no blocks yet.' })));
+      }));
+      add(box, free('Off', 'Turn a block on to add it to the right column.', h('div', { class: 'cd-list' }, off.map(function (b) { return line(b, -1); }))));
     }
-    draw(); return box;
+    drawCols = draw; draw(); return box;
   }
 
   /* ---------- isi widget ---------- */
@@ -738,11 +745,11 @@
       ['footer', 'Footer', 'footer', 'The bottom of every page.', 'home', function () { return [group('Colours', '', ext('chFooterBg', 'Footer background', 'Leave empty to follow the main colour.', 'color', 'Same as the main colour'), ext('chFooterLine', 'Line above the footer', 'Leave empty to follow the accent colour.', 'color', 'Same as the accent colour')), free('Content', 'Scripts in this code run on the site, so edit it with care.', h('div', null, langTabs(), ctxHtml('pageFooter', 'Footer content')))]; }]
     ]],
     ['Pages', [
-      ['home', 'Home page', 'home', 'What the front page shows, and in which order.', 'home', function () { return [group('Home page sections', '', opt('chUpcoming', 'Upcoming Issue tab', 'The next issue and its scheduled articles.'), opt('chHomeArticles', 'Articles of the latest issue', 'Off: the home page shows only the issue details.')),
-        free('Left column', 'From top to bottom. Use the titles of sidebar blocks.', blockList('chLeftBlocks')), free('Right column', 'Blocks that are in neither list go to the bottom of this column.', blockList('chRightBlocks')),
+      ['home', 'Home page', 'home', 'What the middle of the front page shows.', 'home', function () { return [group('Home page sections', '', opt('chUpcoming', 'Upcoming Issue tab', 'The next issue and its scheduled articles.'), opt('chHomeArticles', 'Articles of the latest issue', 'Off: the home page shows only the issue details.')),
+        h('p', { class: 'cd-gh' }, 'The blocks in the left and right columns are under ', h('a', { href: '#side', text: 'Sidebar' }), '.'),
         free('Additional content', 'Text shown on the home page.', h('div', null, langTabs(), ctxHtml('additionalHomeContent', 'Additional content')))]; }],
       ['articles', 'Articles and archive', 'article', 'Article cards and the article page.', 'article', function () { return [group('Article cards', '', opt('chCardStats', 'Author countries and statistics'), opt('chCardCitations', 'Dimensions citation badge')), group('Article page', '', opt('chCorrEmail', 'Corresponding author'), opt('chArticleFacts', 'Process dates, editor and licence'))]; }],
-      ['side', 'Sidebar', 'side', 'Which blocks and widgets are on, and where they appear.', 'home', function () { return [free('Blocks', 'Turn a block on to show it on the site. On the home page, its column is set under Home page. On other pages, the rules below decide.', sideBlocks()), free('Left column by page', 'For pages other than the home page. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
+      ['side', 'Sidebar', 'side', 'Which blocks are on, and in which column.', 'home', function () { return [sideBlocks(), free('Other pages', 'Other pages show only a left column. Choose its blocks here, by block title. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
       ['widgets', 'Widgets', 'grid', 'What the widgets in the sidebar show.', 'home', widgetsPanel],
       ['pages', 'Pages', 'page', 'Pages made in OJS under Navigation or Static Pages. Changes are saved at once.', null, pagesPanel],
       ['nav', 'Menu', 'menu', 'The items of the site menus and their order. Visitors see changes after you click Save menu.', 'home', navPanel]
