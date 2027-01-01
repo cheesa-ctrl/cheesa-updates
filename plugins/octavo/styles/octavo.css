@@ -1,0 +1,338 @@
+/* Octavo Theme. Colours, corners and font come from the dashboard as --oc-* (classes/View.php). */
+html { font-size: 16px; scroll-padding-top: 110px; }
+body.octavo { --ink: #16182e; --mut: #565a75; --line: #dfe3ee; margin: 0; background: var(--oc-bg); color: var(--ink); font: 400 16px/1.65 var(--oc-font); -webkit-font-smoothing: antialiased; }
+body.octavo *, body.octavo *::before, body.octavo *::after { box-sizing: border-box; }
+body.octavo button, body.octavo input, body.octavo select, body.octavo textarea { font-family: inherit; }
+body.octavo h1, body.octavo h2, body.octavo h3, body.octavo h4 { font-family: inherit; color: var(--ink); letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; }
+body.octavo a { color: var(--oc-link); text-underline-offset: 3px; }
+body.octavo :focus-visible { outline: 3px solid var(--oc-a); outline-offset: 2px; }
+body.octavo .pkp_structure_page { max-width: none; margin: 0 auto; padding: 16px clamp(12px, 2.5vw, 32px) clamp(12px, 2.5vw, 28px); }
+body.octavo .pkp_structure_page > * { max-width: var(--oc-w); margin-left: auto; margin-right: auto; }
+body.octavo .oc-btn, body.octavo .oc-submit, body.octavo .pkp_structure_main .read_more, body.octavo .pkp_structure_main button[type=submit], body.octavo .pkp_structure_main .submit, body.octavo .obj_galley_link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 46px; padding: 10px 22px; border: 0; border-radius: var(--oc-pill); background: var(--oc-p); box-shadow: none; color: var(--oc-on-p); font: 700 15px/1.3 var(--oc-font); text-align: center; text-decoration: none; cursor: pointer; }
+body.octavo .oc-btn:hover, body.octavo .oc-submit:hover, body.octavo .pkp_structure_main .read_more:hover, body.octavo .pkp_structure_main button[type=submit]:hover, body.octavo .pkp_structure_main .submit:hover { filter: brightness(1.12); color: var(--oc-on-p); }
+
+body.octavo .pkp_structure_main .submit::before, body.octavo .pkp_structure_main .submit::after, body.octavo .pkp_structure_main button::after { content: none; }
+
+/* ---------- header ---------- */
+body.octavo .pkp_structure_head { position: relative; z-index: 50; border: 0; border-radius: var(--oc-pill); background: #fff; }
+body.octavo.oc-sticky .pkp_structure_head { position: sticky; top: 10px; box-shadow: 0 10px 30px -20px rgba(10, 14, 50, .5); }
+body.octavo .pkp_head_wrapper { display: flex; align-items: center; gap: 20px; width: auto; max-width: none; min-height: 66px; margin: 0; padding: 9px 10px 9px 28px; }
+body.octavo .pkp_head_wrapper::before, body.octavo .pkp_head_wrapper::after, body.octavo .pkp_site_name_wrapper::before, body.octavo .pkp_site_name_wrapper::after, body.octavo .pkp_navigation_primary_wrapper::before, body.octavo .pkp_navigation_primary_wrapper::after, body.octavo .pkp_navigation_user::before, body.octavo .pkp_navigation_user::after { content: none; }
+body.octavo .pkp_site_name_wrapper { position: static; flex: 0 1 auto; display: flex; align-items: center; width: auto; height: auto; min-width: 0; margin: 0; padding: 0; }
+body.octavo .pkp_site_name { position: static; width: auto; margin: 0; padding: 0; overflow: visible; white-space: normal; font: inherit; color: var(--oc-link); }
+body.octavo .pkp_site_name > a { padding: 0; }
+body.octavo .pkp_site_name .is_text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 320px; font: 800 17px/1.25 var(--oc-font); letter-spacing: -.02em; color: var(--oc-link); text-decoration: none; text-wrap: balance; }
+body.octavo .pkp_site_name .is_img { display: block; margin: 0; }
+body.octavo .pkp_site_name .is_img img { display: block; width: auto; height: auto; max-width: 260px; max-height: 46px; }
+body.octavo .pkp_site_nav_menu { background: none; }
+body.octavo .pkp_site_nav_menu a { color: var(--ink); text-decoration: none; }
+body.octavo .pkp_navigation_user .task_count { display: inline-grid; place-items: center; top: 0; width: auto; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: var(--oc-a); color: var(--oc-on-a); font-size: 12px; line-height: 1; }
+body.octavo .oc-submit { background: var(--oc-a); color: var(--oc-on-a); white-space: nowrap; }
+body.octavo .oc-submit:hover { color: var(--oc-on-a); }
+
+@media (min-width: 992px) {
+  body.octavo .pkp_site_nav_menu { position: static; flex: 1 1 0; display: flex; align-items: center; gap: 8px; width: auto; min-width: 0; padding: 0; }
+  body.octavo .pkp_navigation_primary_row { flex: 1 1 0; width: auto; min-width: 0; margin: 0; padding: 0; background: none; }
+  body.octavo .pkp_navigation_primary_wrapper { display: flex; align-items: center; justify-content: center; gap: 4px; width: auto; margin: 0; padding: 0; }
+  body.octavo .pkp_navigation_primary { display: flex; flex-wrap: wrap; justify-content: center; max-width: none; margin: 0; text-align: center; }
+  body.octavo .pkp_navigation_user_wrapper { position: static; transform: none; flex: none; width: auto; margin: 0; padding: 0; }
+  body.octavo .pkp_navigation_user.pkp_navigation_user { position: static; display: flex; align-items: center; width: auto; margin: 0; padding: 0; border: 0; background: none; font-size: 15px; }
+  body.octavo .pkp_nav_list > li { margin: 0; }
+  body.octavo .pkp_navigation_primary > li > a, body.octavo .pkp_navigation_user > li > a, body.octavo .pkp_navigation_primary > li:first-child > a, body.octavo .pkp_navigation_primary > li:last-child > a { display: block; margin: 0; padding: 7px 9px; border: 0; border-radius: var(--oc-pill); font: 600 15px/1.5 var(--oc-font); color: var(--ink); }
+  body.octavo .pkp_navigation_primary > li > a:hover, body.octavo .pkp_navigation_primary > li > a:focus, body.octavo .pkp_navigation_user > li > a:hover, body.octavo .pkp_navigation_user > li > a:focus { background: var(--oc-bg); color: var(--ink); }
+  body.octavo .pkp_navigation_user > li:last-child > a { padding: 9px 16px; background: var(--oc-bg); }
+  body.octavo .pkp_nav_list ul { top: 100% !important; transform: none !important; width: 250px; padding: 8px; border: 0; border-radius: var(--oc-r2); background: #fff; box-shadow: 0 22px 50px -18px rgba(10, 14, 50, .4); text-align: left; }
+  body.octavo .pkp_nav_list ul a, body.octavo .pkp_nav_list ul li:first-child a, body.octavo .pkp_nav_list ul li:last-child a { padding: 10px 14px; border: 0; border-radius: calc(var(--oc-r2) - 8px); font: 600 15px/1.4 var(--oc-font); color: var(--ink); }
+  body.octavo .pkp_nav_list ul a:hover, body.octavo .pkp_nav_list ul a:focus { background: var(--oc-bg); color: var(--ink); }
+  body.octavo .pkp_navigation_primary > li:hover ul, body.octavo .pkp_navigation_primary > li:first-child:hover ul { left: 0 !important; }
+  body.octavo .pkp_navigation_user > li:hover ul, body.octavo .pkp_navigation_user > li:last-child:hover ul { left: auto !important; right: 0 !important; }
+  body.octavo .pkp_navigation_search_wrapper { flex: none; margin: 0; padding: 0; border: 0; }
+  body.octavo .pkp_head_wrapper .pkp_search_desktop { position: static; display: block; width: auto; max-width: none; height: auto; margin: 0; padding: 9px 12px; background: none; font: 600 15px/1.5 var(--oc-font); color: var(--ink); }
+  body.octavo .pkp_navigation_search_wrapper a.pkp_search_desktop { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 50%; font-size: 0; }
+  body.octavo .pkp_navigation_search_wrapper a.pkp_search_desktop:hover { background: var(--oc-bg); }
+  body.octavo .pkp_navigation_search_wrapper a.pkp_search_desktop .fa { margin: 0; font-size: 17px; }
+  body.octavo .pkp_head_wrapper form.pkp_search_desktop, body.octavo .pkp_head_wrapper .pkp_search_mobile { display: none; }
+}
+@media (min-width: 992px) and (max-width: 1279px) {
+  body.octavo .pkp_head_wrapper { gap: 12px; padding-left: 22px; }
+  body.octavo .pkp_site_name .is_text { max-width: 220px; }
+  body.octavo .pkp_navigation_primary > li > a, body.octavo .pkp_navigation_user > li > a, body.octavo .pkp_navigation_primary > li:first-child > a, body.octavo .pkp_navigation_primary > li:last-child > a { padding: 6px 7px; font-size: 14px; }
+  body.octavo .oc-submit { padding: 10px 16px; font-size: 14px; }
+}
+@media (max-width: 991px) {
+  body.octavo .pkp_structure_head { border-radius: calc(var(--oc-r1) * .9); }
+  body.octavo .pkp_head_wrapper { min-height: 60px; padding: 8px 8px 8px 20px; }
+  body.octavo .pkp_site_name_wrapper { flex: 1 1 auto; justify-content: space-between; gap: 12px; }
+  body.octavo .pkp_site_name { order: 1; min-width: 0; }
+  body.octavo .pkp_site_name .is_text { max-width: none; font-size: 16px; }
+  body.octavo .pkp_site_name .is_img img { max-width: min(230px, 56vw); max-height: 42px; }
+  body.octavo .pkp_site_nav_toggle { order: 2; position: static; flex: none; display: grid; place-items: center; width: 46px; height: 46px; margin: 0; padding: 0; border: 0; border-radius: var(--oc-pill); background: var(--oc-p); box-shadow: none; opacity: 1; transform: none; }
+  body.octavo .pkp_site_nav_toggle > span { position: static; border: 0; box-shadow: none; display: grid; gap: 6px; width: 20px; height: auto; margin: -6px 0 0; transform: none; background: none; font-size: 0; line-height: 0; color: transparent; }
+  body.octavo .pkp_site_nav_toggle > span::before, body.octavo .pkp_site_nav_toggle > span::after { content: ""; position: static; display: block; width: 20px; height: 2px; margin: 0; border: 0; border-radius: 2px; background: var(--oc-on-p); box-shadow: none; transform: none; transition: transform .18s ease; }
+  body.octavo .pkp_site_nav_toggle > span::before { order: 1; }
+  body.octavo .pkp_site_nav_toggle > span::after { order: 2; }
+  body.octavo .pkp_site_nav_toggle--transform > span::before { transform: translateY(4px) rotate(45deg); }
+  body.octavo .pkp_site_nav_toggle--transform > span::after { transform: translateY(-4px) rotate(-45deg); }
+  body.octavo .pkp_site_nav_menu { display: none; left: 0; top: calc(100% + 8px); max-height: calc(100vh - 100px); overflow-y: auto; padding: 14px 20px 20px; border-radius: var(--oc-r2); background: #fff; box-shadow: 0 30px 60px -20px rgba(10, 14, 50, .5); }
+  body.octavo .pkp_site_nav_menu--isOpen { display: block; }
+  body.octavo .pkp_site_nav_menu li > a { display: block; padding: 11px 0; font-weight: 600; }
+  body.octavo .pkp_site_nav_menu ul ul { padding-left: 16px; }
+  body.octavo .pkp_site_nav_menu ul ul a { padding: 8px 0; font-weight: 500; color: var(--mut); }
+  body.octavo .pkp_site_nav_menu .oc-submit { display: flex; margin: 12px 0; color: var(--oc-on-a); }
+  body.octavo .pkp_navigation_user.pkp_navigation_user, body.octavo .pkp_navigation_search_wrapper { margin: 8px 0 0; padding: 8px 0 0; border-color: var(--line); }
+  body.octavo .pkp_navigation_search_wrapper .pkp_search_desktop { display: block; padding: 11px 0; font-weight: 600; }
+  body.octavo form.pkp_search_desktop, body.octavo form.pkp_search_mobile { display: none; }
+}
+
+/* ---------- banner ---------- */
+body.octavo .oc-hero { position: relative; margin-top: 14px; border-radius: calc(var(--oc-r1) * 1.12); overflow: hidden; background: linear-gradient(115deg, var(--oc-p-dark), var(--oc-p) 55%, var(--oc-p-light)); color: var(--oc-on-p); }
+body.octavo .oc-hero.has-image { background: linear-gradient(100deg, var(--oc-p-dark) 20%, color-mix(in srgb, var(--oc-p) 62%, transparent)), var(--oc-img) center/cover var(--oc-p); }
+body.octavo .oc-hero-in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: clamp(36px, 5.4vw, 72px) clamp(22px, 4.8vw, 64px); }
+body.octavo .oc-hero.has-search .oc-hero-in { padding-bottom: calc(clamp(36px, 5.4vw, 72px) + 76px); }
+body.octavo .oc-hero.is-single .oc-hero-in { grid-template-columns: minmax(0, 820px); }
+body.octavo .oc-hero .oc-hero-title { margin: 0; color: var(--oc-title); font-size: clamp(34px, 4.5vw, 60px); font-weight: 800; line-height: 1.08; letter-spacing: -.033em; }
+body.octavo .oc-hero p { max-width: 34em; margin: 18px 0 0; font-size: clamp(16px, 1.35vw, 18px); line-height: 1.6; color: color-mix(in srgb, var(--oc-on-p) 84%, transparent); }
+body.octavo .oc-chips { display: flex; flex-wrap: wrap; gap: 9px; margin: 26px 0 0; padding: 0; list-style: none; }
+body.octavo .oc-chips li { padding: 8px 16px; border-radius: var(--oc-pill); background: color-mix(in srgb, var(--oc-on-p) 14%, transparent); font-size: 14px; font-weight: 600; line-height: 1.4; }
+body.octavo .oc-chips .is-main { background: var(--oc-a); color: var(--oc-on-a); }
+body.octavo .oc-route { position: relative; height: clamp(210px, 23vw, 320px); }
+body.octavo .oc-route svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+body.octavo .oc-route path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+body.octavo .oc-route .is-road { stroke: color-mix(in srgb, var(--oc-on-p) 17%, transparent); stroke-width: 26px; }
+body.octavo .oc-route .is-line { stroke: var(--oc-a); stroke-width: 4px; stroke-dasharray: 1 13; }
+body.octavo .oc-route ol { margin: 0; padding: 0; list-style: none; }
+body.octavo .oc-route li { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 9px solid #fff; border-radius: 50%; background: var(--oc-a); }
+body.octavo .oc-route li.is-last { border-color: var(--oc-a); background: var(--oc-on-a); }
+body.octavo .oc-route span { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); padding: 10px 20px; border-radius: var(--oc-pill); background: #fff; color: #16182e; font-size: 15px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+body.octavo .oc-route .is-first span { bottom: auto; top: 28px; left: 0; transform: translateX(-16px); }
+body.octavo .oc-route .is-last span { bottom: 32px; top: auto; left: auto; right: 0; transform: translateX(12px); background: var(--oc-a); color: var(--oc-on-a); }
+body.octavo .oc-cover { justify-self: center; }
+body.octavo .oc-cover img { display: block; max-width: 100%; max-height: 360px; border-radius: var(--oc-r2); box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .7); }
+
+/* ---------- search card ---------- */
+body.octavo .oc-search { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, .8fr) auto; gap: 10px; width: calc(100% - clamp(20px, 7vw, 96px)); max-width: calc(var(--oc-w) - 96px); margin: -58px auto 0; padding: 16px; border-radius: var(--oc-r1); background: #fff; box-shadow: 0 26px 54px -30px rgba(10, 14, 50, .55); }
+body.octavo .oc-only-search .oc-search { width: 100%; max-width: none; margin-top: 14px; }
+body.octavo .oc-f { min-width: 0; padding: 9px 18px 8px; border: 1px solid var(--line); border-radius: calc(var(--oc-r2) * .85); }
+body.octavo .oc-f:focus-within { border-color: var(--oc-link); box-shadow: 0 0 0 1px var(--oc-link); }
+body.octavo .oc-f label { display: block; margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--mut); }
+body.octavo .oc-f input, body.octavo .oc-f select { display: block; width: 100%; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none; font-size: 16px; font-weight: 600; color: var(--ink); appearance: none; }
+body.octavo .oc-f select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23565a75' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right center/18px no-repeat; }
+body.octavo .oc-f ::placeholder { font-weight: 500; color: #6d7189; opacity: 1; }
+body.octavo .oc-search button { min-height: 62px; padding: 0 34px; border: 0; border-radius: calc(var(--oc-r2) * .85); background: var(--oc-a); color: var(--oc-on-a); font-size: 16px; font-weight: 700; cursor: pointer; }
+body.octavo .oc-search button:hover { filter: brightness(1.06); }
+
+/* ---------- columns ---------- */
+body.octavo .pkp_structure_content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; width: 100%; margin-top: 28px; padding: 0; }
+body.octavo.oc-home .pkp_structure_content { margin-top: 44px; }
+body.octavo .pkp_structure_content::before, body.octavo .pkp_structure_content::after, body.octavo .pkp_structure_main::before, body.octavo .pkp_structure_main::after { content: none !important; display: none; }
+body.octavo .pkp_structure_main, body.octavo .pkp_structure_main:first-child:last-child { float: none; width: auto; min-width: 0; margin: 0; padding: 0; }
+body.octavo .pkp_structure_sidebar { float: none; width: auto; min-width: 0; margin: 0; padding: 0; }
+@media (min-width: 992px) { body.octavo .pkp_structure_content:has(> .pkp_structure_sidebar) { grid-template-columns: minmax(0, 1fr) minmax(290px, 350px); } }
+body.octavo.oc-inner .pkp_structure_main > .page { padding: clamp(22px, 3.6vw, 48px); border-radius: var(--oc-r1); background: #fff; }
+body.octavo.oc-inner .pkp_structure_main > .page > h1, body.octavo .obj_article_details > .page_title { margin: 10px 0 20px; font-size: clamp(27px, 3.3vw, 42px); font-weight: 800; line-height: 1.18; letter-spacing: -.03em; }
+body.octavo .pkp_structure_main h2 { margin: 32px 0 12px; font-size: clamp(21px, 2vw, 25px); font-weight: 800; line-height: 1.3; }
+body.octavo .pkp_structure_main h3 { font-size: 19px; font-weight: 700; line-height: 1.4; }
+body.octavo .pkp_structure_main p { line-height: 1.7; }
+body.octavo .pkp_structure_main img { max-width: 100%; height: auto; }
+body.octavo .cmp_breadcrumbs { margin: 0; font-size: 14px; color: var(--mut); }
+body.octavo .cmp_breadcrumbs ol { margin: 0; padding: 0; line-height: 1.6; }
+body.octavo .cmp_breadcrumbs a { color: var(--mut); }
+
+/* sidebar blocks */
+body.octavo .pkp_block { margin: 0 0 16px; padding: 24px; border: 0; border-radius: var(--oc-r1); background: #fff; font-size: 15px; line-height: 1.6; }
+body.octavo .pkp_block:last-child { margin-bottom: 0; }
+body.octavo .pkp_block .title { display: block; margin: 0 0 10px; font: 800 19px/1.35 var(--oc-font); letter-spacing: -.015em; color: var(--ink); text-transform: none; }
+body.octavo .pkp_block .title.pkp_screen_reader { margin: 0; }
+body.octavo .pkp_block .content { font-size: 15px; }
+body.octavo .pkp_block .content > ul:not([class]) { margin: 0; padding: 0; list-style: none; }
+body.octavo .pkp_block .content > ul:not([class]) > li { padding: 0; border-top: 1px solid var(--line); }
+body.octavo .pkp_block .content > ul:not([class]) > li:first-child { border: 0; }
+body.octavo .pkp_block .content > ul:not([class]) > li > a { display: block; padding: 11px 26px 11px 0; font-weight: 600; color: var(--ink); text-decoration: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23565a75' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") right center/18px no-repeat; }
+body.octavo .pkp_block .content > ul:not([class]) > li > a:hover { color: var(--oc-link); text-decoration: underline; }
+body.octavo .pkp_block img { max-width: 100%; height: auto; }
+body.octavo .block_make_submission a { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 22px; border: 0; border-radius: var(--oc-pill); background: var(--oc-p); color: var(--oc-on-p); font-size: 15px; font-weight: 700; text-decoration: none; }
+body.octavo .oc-cta { background: var(--oc-a); color: var(--oc-on-a); }
+body.octavo .oc-cta .title { color: inherit; font-size: 21px; }
+body.octavo .oc-cta p { margin: 0 0 18px; font-size: 16px; font-weight: 500; line-height: 1.6; }
+body.octavo .oc-cta .oc-btn { width: 100%; }
+
+/* ---------- home ---------- */
+body.octavo .page_index_journal > section, body.octavo .page_index_journal > .additional_content { margin: 0 0 40px; padding: 0; border: 0; background: none; }
+body.octavo .page_index_journal > * > h2, body.octavo .cmp_announcements > h2 { position: static; display: block; margin: 0 0 18px; padding: 0; font-size: clamp(25px, 2.5vw, 32px); font-weight: 800; line-height: 1.2; letter-spacing: -.028em; transform: none; background: none; }
+body.octavo .homepage_image img { display: block; width: 100%; margin: 0 0 32px; border-radius: var(--oc-r1); }
+body.octavo .homepage_about, body.octavo .page_index_journal > .additional_content { padding: clamp(20px, 3vw, 32px); border-radius: var(--oc-r1); background: #fff; }
+body.octavo .current_issue_title { margin: 0 0 14px; font-size: 21px; font-weight: 700; line-height: 1.4; letter-spacing: -.015em; }
+body.octavo .current_issue .read_more { margin-top: 18px; }
+body.octavo .current_issue .read_more::after { content: none; }
+
+body.octavo .page_index_journal > :last-child { margin-bottom: 0; }
+
+/* announcements */
+body.octavo .cmp_announcements > h2 { width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; }
+body.octavo .page_index_journal > .cmp_announcements { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+body.octavo .page_index_journal > .cmp_announcements::before, body.octavo .page_index_journal > .cmp_announcements::after, body.octavo .cmp_announcements > .obj_announcement_summary::before, body.octavo .cmp_announcements .more::before { content: none; }
+body.octavo .page_index_journal > .cmp_announcements > h2 { margin-bottom: 6px; }
+body.octavo .page_index_journal > .cmp_announcements > a[id] { display: none; }
+body.octavo .cmp_announcements .more { float: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; width: auto; padding: 0; }
+body.octavo .cmp_announcements .more:not(:has(article)) { display: none; }
+body.octavo .obj_announcement_summary, body.octavo .page_index_journal > .cmp_announcements .obj_announcement_summary { float: none; width: auto; margin: 0; padding: 22px 24px; border: 0; border-radius: var(--oc-r2); background: #fff; }
+body.octavo.oc-inner .obj_announcement_summary { margin: 0 0 12px; border: 1px solid var(--line); }
+body.octavo .cmp_announcements > li { margin: 0; padding: 0; border: 0; }
+body.octavo .cmp_announcements { padding: 0; list-style: none; border: 0; }
+body.octavo .obj_announcement_summary h2, body.octavo .obj_announcement_summary h3, body.octavo .obj_announcement_summary h4 { margin: 0; font: 700 18px/1.42 var(--oc-font); }
+body.octavo .obj_announcement_summary h2 a, body.octavo .obj_announcement_summary h3 a, body.octavo .obj_announcement_summary h4 a { color: var(--ink); text-decoration: none; }
+body.octavo .obj_announcement_summary .date { margin-top: 4px; font-size: 15px; color: var(--mut); }
+body.octavo .obj_announcement_summary .date::before, body.octavo .pkp_structure_main .read_more::after { content: none; }
+body.octavo .obj_announcement_summary .summary { margin: 10px 0 0; font-size: 16px; line-height: 1.65; }
+body.octavo .obj_announcement_summary .summary p:first-child { margin-top: 0; }
+body.octavo .pkp_structure_main .obj_announcement_summary .read_more { min-height: 0; padding: 0; background: none; color: var(--oc-link); text-decoration: underline; }
+
+/* ---------- issue and article lists ---------- */
+body.octavo .obj_issue_toc .heading { display: flow-root; margin: 0 0 14px; padding: 22px 24px; border-radius: var(--oc-r1); background: #fff; }
+body.octavo.oc-inner .obj_issue_toc .heading { background: var(--oc-bg); }
+body.octavo .obj_issue_toc .heading::before, body.octavo .obj_issue_toc .heading::after { content: none; }
+body.octavo .obj_issue_toc .cover { float: left; display: block; width: 148px; margin: 0 26px 0 0; padding: 0; }
+body.octavo .obj_issue_toc .cover img { display: block; width: 100%; max-height: none; border-radius: calc(var(--oc-r2) * .7); }
+body.octavo .obj_issue_toc .description { float: none; width: auto; margin: 0; padding: 0; overflow: hidden; }
+body.octavo .obj_issue_toc .published, body.octavo .obj_issue_toc .pub_id { float: none; width: auto; margin: 0; padding: 0; color: var(--mut); }
+body.octavo .obj_issue_toc .published .label { font-weight: 600; color: var(--ink); }
+body.octavo .obj_issue_toc .galleys { float: none; clear: none; width: auto; margin: 12px 0; padding: 0; border: 0; }
+body.octavo .obj_issue_toc .galleys::before { content: none; }
+body.octavo .obj_issue_toc .sections { width: 100%; margin: 0; }
+body.octavo .obj_issue_toc .sections .section, body.octavo .obj_issue_toc .sections:not(:first-child) { margin: 0; padding: 0; border: 0; }
+body.octavo .obj_issue_toc .section > h2, body.octavo .obj_issue_toc .section > h3 { position: static; display: block; margin: 24px 0 12px; padding: 0; font-size: 19px; font-weight: 700; line-height: 1.4; color: var(--ink); transform: none; background: none; }
+body.octavo .obj_issue_toc .section::before, body.octavo .obj_issue_toc .sections::before, body.octavo .obj_issue_toc .section > h2::before, body.octavo .obj_issue_toc .section > h3::before, body.octavo .obj_issue_toc .section > h2::after, body.octavo .obj_issue_toc .section > h3::after, body.octavo .current_issue::before, body.octavo .page_index_journal > *::before { content: none; }
+body.octavo .cmp_article_list, body.octavo .issues_archive, body.octavo .search_results { margin: 0; padding: 0; list-style: none; }
+body.octavo .cmp_article_list > li, body.octavo .search_results > li { margin: 0 0 12px; }
+body.octavo .obj_article_summary { position: relative; display: flow-root; padding: 22px 24px; border-radius: var(--oc-r2); background: #fff; }
+body.octavo.oc-inner .obj_article_summary { border: 1px solid var(--line); }
+body.octavo .obj_article_summary::before, body.octavo .obj_article_summary::after { content: none; }
+body.octavo .obj_article_summary > .title { margin: 0; font: 700 18px/1.42 var(--oc-font); letter-spacing: -.012em; }
+body.octavo .obj_article_summary > .title a { color: var(--ink); text-decoration: none; }
+body.octavo .obj_article_summary > .title a:hover { color: var(--oc-link); text-decoration: underline; }
+body.octavo .obj_article_summary .subtitle { margin: 4px 0 0; font-size: 16px; font-weight: 500; color: var(--mut); }
+body.octavo .obj_article_summary .cover { float: left; width: 112px; height: auto; max-height: none; margin: 0 20px 0 0; }
+body.octavo .obj_article_summary .cover img { display: block; width: 100%; max-height: none; border-radius: calc(var(--oc-r2) * .6); }
+body.octavo .obj_article_summary .meta { position: static; display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 0; font-size: 15px; line-height: 1.6; color: var(--mut); }
+body.octavo .obj_article_summary .authors { flex: 1 1 auto; margin: 6px 0 0; padding: 0; }
+body.octavo .obj_article_summary .pages { position: static; margin: 6px 0 0; font-weight: 600; text-align: left; }
+body.octavo .galleys_links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+body.octavo .galleys_links:not(:has(li)) { display: none; }
+body.octavo .galleys_links li { margin: 0; padding: 0; }
+body.octavo .obj_galley_link { min-height: 42px; padding: 8px 20px; border: 1.5px solid var(--line); background: #fff; color: var(--oc-link); }
+body.octavo .obj_galley_link::before { margin: 0; }
+body.octavo .obj_galley_link:hover, body.octavo .obj_galley_link:focus { border-color: var(--oc-p); background: var(--oc-p); color: var(--oc-on-p); }
+body.octavo .page_issue_archive .issues_archive { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 24px 0 0; border: 0; }
+body.octavo .issues_archive > li { margin: 0; padding: 0; border: 0; }
+body.octavo .obj_issue_summary { display: flow-root; height: 100%; padding: 20px; border-radius: var(--oc-r2); background: var(--oc-bg); }
+body.octavo .obj_issue_summary::before, body.octavo .obj_issue_summary::after { content: none; }
+body.octavo .obj_issue_summary .cover { float: none; display: block; width: auto; height: auto; max-height: none; margin: 0 0 14px; padding: 0; }
+body.octavo .obj_issue_summary .cover img { display: block; width: 100%; max-height: none; border-radius: calc(var(--oc-r2) * .6); }
+body.octavo .obj_issue_summary h2, body.octavo .obj_issue_summary .title { margin: 0; font: 700 18px/1.4 var(--oc-font); }
+body.octavo .cmp_pagination { margin: 24px 0 0; padding: 0; text-align: left; font-weight: 600; }
+
+/* ---------- article page ---------- */
+body.octavo.oc-inner .pkp_structure_main > .page_article { padding: 0; background: none; }
+body.octavo .page_article > .cmp_breadcrumbs { padding: 0 4px 12px; }
+body.octavo .obj_article_details { padding: clamp(22px, 3.6vw, 48px); border-radius: var(--oc-r1); background: #fff; }
+body.octavo .obj_article_details > .page_title { margin-top: 0; }
+body.octavo .obj_article_details > .subtitle { margin: -10px 0 20px; font-size: 20px; line-height: 1.45; font-weight: 500; color: var(--mut); }
+body.octavo .obj_article_details > .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin: 24px 0 0; border: 0; }
+body.octavo .obj_article_details > .row::before, body.octavo .obj_article_details > .row::after { content: none; }
+body.octavo .obj_article_details .main_entry, body.octavo .obj_article_details .entry_details { float: none; width: auto; margin: 0; padding: 0; border: 0; }
+@media (min-width: 1150px) { body.octavo .obj_article_details > .row { grid-template-columns: minmax(0, 1fr) 270px; gap: 44px; } }
+body.octavo .obj_article_details .main_entry .item { padding: 0 0 26px; border: 0; }
+body.octavo .obj_article_details .main_entry .item > .label, body.octavo .obj_article_details .main_entry .sub_item > .label { margin: 0 0 8px; font: 800 20px/1.35 var(--oc-font); letter-spacing: -.018em; color: var(--ink); }
+body.octavo .obj_article_details .main_entry .sub_item > .label { font-size: 16px; }
+body.octavo .obj_article_details .main_entry .item .item { padding-bottom: 12px; }
+body.octavo .obj_article_details .authors { margin: 0; padding: 0; list-style: none; }
+body.octavo .obj_article_details .authors li { margin: 0 0 12px; }
+body.octavo .obj_article_details .authors .name { display: block; font-weight: 700; }
+body.octavo .obj_article_details .authors .affiliation { font-size: 15px; color: var(--mut); }
+body.octavo .obj_article_details .entry_details { align-self: start; padding: 22px; border-radius: var(--oc-r2); background: var(--oc-bg); }
+body.octavo .obj_article_details .entry_details .item { padding: 16px 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); font-size: 15px; overflow-wrap: anywhere; }
+body.octavo .obj_article_details .entry_details .item:first-child { padding-top: 0; border: 0; }
+body.octavo .obj_article_details .entry_details .item:last-child { padding-bottom: 0; }
+body.octavo .obj_article_details .entry_details .label { margin: 0 0 4px; font: 700 15px/1.45 var(--oc-font); color: var(--ink); }
+body.octavo .obj_article_details .entry_details .galleys_links { margin: 0; }
+body.octavo .obj_article_details .entry_details .obj_galley_link { border-color: transparent; background: var(--oc-p); color: var(--oc-on-p); }
+body.octavo .obj_article_details .entry_details .cover_image img { border-radius: calc(var(--oc-r2) * .6); }
+body.octavo .obj_article_details .copyright { font-size: 15px; }
+
+/* ---------- forms ---------- */
+body.octavo .cmp_form input[type=text], body.octavo .cmp_form input[type=email], body.octavo .cmp_form input[type=password], body.octavo .cmp_form input[type=url], body.octavo .cmp_form input[type=tel], body.octavo .cmp_form input[type=number], body.octavo .cmp_form input[type=date], body.octavo .cmp_form select, body.octavo .cmp_form textarea { width: 100%; max-width: 460px; height: auto; min-height: 48px; padding: 10px 14px; border: 1px solid #b9bfd2; border-radius: min(var(--oc-r2), 14px); background: #fff; box-shadow: none; font-size: 16px; line-height: 1.5; color: var(--ink); }
+body.octavo .cmp_form .date_range select, body.octavo .cmp_form fieldset select { width: auto; min-width: 92px; margin: 0 6px 8px 0; }
+body.octavo .cmp_form input:focus, body.octavo .cmp_form select:focus, body.octavo .cmp_form textarea:focus { border-color: var(--oc-link); outline: 2px solid var(--oc-link); outline-offset: 0; }
+body.octavo .cmp_form legend, body.octavo .cmp_form .label { font-weight: 700; font-size: 15px; font-style: normal; }
+body.octavo .cmp_form .buttons a { margin-left: 10px; }
+body.octavo .page_search .search_input { display: block; width: 100%; max-width: 620px; }
+body.octavo .page_search .search_input input { max-width: none; }
+body.octavo .page_search .search_advanced { margin: 16px 0; padding: 20px; border: 0; border-radius: var(--oc-r2); background: var(--oc-bg); }
+body.octavo .cmp_notification { padding: 16px 20px; border: 0; border-radius: min(var(--oc-r2), 14px); background: var(--oc-bg); }
+body.octavo .pkp_structure_main table { max-width: 100%; }
+
+/* ---------- indexing and footer ---------- */
+body.octavo .oc-logos { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 36px; margin-top: 28px; padding: 24px 32px; border-radius: var(--oc-r1); background: #fff; }
+body.octavo .oc-logos h2 { margin: 0; font-size: 17px; font-weight: 700; }
+body.octavo .oc-logos ul { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-evenly; gap: 14px 32px; margin: 0; padding: 0; list-style: none; }
+body.octavo .oc-logos li { font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--mut); }
+body.octavo .oc-logos a { display: block; padding: 6px 0; color: inherit; text-decoration: none; }
+body.octavo .oc-logos a:hover { color: var(--oc-link); }
+body.octavo .oc-logos img { display: block; width: auto; height: 40px; max-width: 170px; object-fit: contain; }
+body.octavo .pkp_structure_footer_wrapper { margin-top: 24px; padding: 0; border: 0; border-radius: calc(var(--oc-r1) * 1.12); background: var(--oc-foot); color: color-mix(in srgb, var(--oc-on-foot) 84%, transparent); }
+body.octavo .pkp_structure_footer { width: 100%; max-width: none; margin: 0; padding: clamp(32px, 4.5vw, 54px) clamp(22px, 4.8vw, 64px) 30px; text-align: left; }
+body.octavo .pkp_structure_footer::before, body.octavo .pkp_structure_footer::after { content: none; }
+body.octavo .pkp_structure_footer a { color: var(--oc-on-foot); }
+body.octavo .pkp_structure_footer h2, body.octavo .pkp_structure_footer h3, body.octavo .pkp_structure_footer h4, body.octavo .pkp_structure_footer strong { margin: 0 0 8px; font-size: 18px; color: var(--oc-on-foot); }
+body.octavo .oc-foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 32px 56px; padding-bottom: 32px; }
+body.octavo .oc-foot p { margin: 0; line-height: 1.7; }
+body.octavo .oc-foot .oc-foot-name { display: block; margin-bottom: 10px; font-size: 21px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; }
+body.octavo .oc-foot ul { margin: 0; padding: 0; list-style: none; }
+body.octavo .oc-foot li a { display: inline-block; padding: 5px 0; font-weight: 600; text-decoration: none; }
+body.octavo .oc-foot li a:hover { text-decoration: underline; }
+body.octavo .oc-foot .oc-social { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; }
+body.octavo .pkp_footer_content { float: none; width: auto; padding: 0; font-size: 16px; line-height: 1.7; }
+body.octavo .oc-foot + .pkp_footer_content, body.octavo .oc-foot + .pkp_brand_footer { padding-top: 24px; border-top: 1px solid color-mix(in srgb, var(--oc-on-foot) 18%, transparent); }
+body.octavo .pkp_brand_footer { float: none; width: auto; padding: 20px 0 0; }
+body.octavo .pkp_brand_footer a { float: none; display: inline-block; max-width: 180px; padding: 9px 14px; border-radius: min(var(--oc-r2), 12px); background: #fff; }
+body.octavo .pkp_brand_footer img { display: block; width: 100%; height: auto; }
+
+@media (max-width: 991px) {
+  body.octavo .oc-hero-in { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  body.octavo .oc-route { height: 200px; margin: 44px 0 20px; }
+  body.octavo .oc-route span { padding: 7px 14px; font-size: 14px; }
+  body.octavo .oc-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  body.octavo .oc-search .is-query, body.octavo .oc-search button { grid-column: 1 / -1; }
+  body.octavo .oc-search button { min-height: 54px; }
+}
+@media (max-width: 560px) {
+  body.octavo .oc-search { padding: 12px; }
+  body.octavo .oc-f { padding: 8px 14px; }
+  body.octavo .obj_issue_toc .heading, body.octavo .obj_article_summary { padding: 18px 20px; }
+  body.octavo .obj_issue_toc .cover { width: 104px; margin-right: 16px; }
+  body.octavo .oc-logos { padding: 22px; }
+  body.octavo .oc-logos ul { flex-basis: 100%; justify-content: flex-start; gap: 10px 26px; }
+}
+@media (prefers-reduced-motion: reduce) { body.octavo *, body.octavo *::before, body.octavo *::after { transition: none !important; } }
+@media print { body.octavo .pkp_structure_head, body.octavo .pkp_structure_sidebar, body.octavo .oc-search, body.octavo .pkp_structure_footer_wrapper { display: none; } }
+
+/* ---------- editors and reviewers ---------- */
+body.octavo .oc-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+body.octavo .oc-people > li { display: flex; gap: 16px; min-width: 0; margin: 0; padding: 20px; border-radius: var(--oc-r2); background: #fff; }
+body.octavo.oc-inner .oc-people > li { background: var(--oc-bg); }
+body.octavo .oc-people li > div { min-width: 0; }
+body.octavo .oc-face { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: calc(var(--oc-r2) * .75); overflow: hidden; background: var(--oc-p); color: var(--oc-on-p); }
+body.octavo .oc-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+body.octavo .oc-face b { font-size: 24px; font-weight: 700; }
+body.octavo .oc-people strong { display: block; font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: break-word; }
+body.octavo .oc-duty { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--oc-link); }
+body.octavo .oc-aff, body.octavo .oc-cc { display: block; margin-top: 4px; font-size: 15px; line-height: 1.5; color: var(--mut); }
+body.octavo .oc-cc img { display: inline-block; width: 20px; height: 14px; margin: 0 8px 0 0; border-radius: 2px; object-fit: cover; vertical-align: -1px; }
+body.octavo .oc-ids { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 14px; font-weight: 600; }
+body.octavo .oc-ids a { padding: 3px 0; }
+body.octavo .pkp_structure_main .oc-role { margin: 30px 0 14px; }
+body.octavo .pkp_structure_main .oc-role:first-child { margin-top: 8px; }
+body.octavo .oc-board-home { margin-top: 32px; }
+body.octavo .oc-board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin: 0 0 18px; }
+body.octavo .oc-board-head h2 { margin: 0; font-size: clamp(25px, 2.5vw, 32px); font-weight: 800; line-height: 1.2; letter-spacing: -.028em; }
+body.octavo .oc-board-head a { font-weight: 600; }

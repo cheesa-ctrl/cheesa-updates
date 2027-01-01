@@ -1,0 +1,15 @@
+msgid ""
+msgstr ""
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "plugins.themes.octavo.name"
+msgstr "Octavo Theme"
+
+msgid "plugins.themes.octavo.description"
+msgstr "A calm, rounded theme with a large opening banner, article search and its own dashboard. For OJS 3.2 to 3.5."
+
+msgid "plugins.themes.octavo.dashboard"
+msgstr "Theme dashboard"

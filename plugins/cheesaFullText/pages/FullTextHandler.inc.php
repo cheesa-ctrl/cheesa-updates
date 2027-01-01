@@ -8,16 +8,20 @@
  *   generate   : POST unggah DOCX -> JATS XML
  *   toggle     : POST aktif/nonaktif
  *   delete     : POST hapus XML hasil konversi
+ *   layout, layoutcheck, layoutref, layoutrefdelete, layoutmake, layoutfile, layoutdelete : layout artikel (lihat LayoutPages)
  *   read/<id>  : halaman baca publik (teks lengkap dari XML hasil konversi)
  */
 
 import('classes.handler.Handler');
 require_once(dirname(__DIR__) . '/classes/DocxToJats.inc.php');
 require_once(dirname(__DIR__) . '/classes/CheesaArticleMeta.inc.php');
+require_once(__DIR__ . '/LayoutPages.inc.php');
 
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 class FullTextHandler extends Handler {
+
+	use LayoutPages;
 
 	/** @var CheesaFullTextPlugin */
 	public static $plugin;
@@ -27,6 +31,7 @@ class FullTextHandler extends Handler {
 	public function __construct() {
 		parent::__construct();
 		$this->addRoleAssignment([ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR], ['manage', 'generate', 'toggle', 'delete']);
+		$this->addRoleAssignment([ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER], ['layout', 'layoutcheck', 'layoutref', 'layoutrefdelete', 'layoutmake', 'layoutfile', 'layoutdelete']);
 	}
 
 	public function authorize($request, &$args, $roleAssignments) {
@@ -77,13 +82,13 @@ class FullTextHandler extends Handler {
 		}
 		usort($rows, function ($a, $b) { return $b['id'] - $a['id']; });
 
+		$tm->assign($this->managerLinks($request));
 		$tm->assign([
 			'ftJournal' => $context ? $context->getLocalizedName() : '',
 			'ftRows' => $rows,
 			'ftGenerateUrl' => $plugin->genPageUrl($request, 'generate'),
 			'ftToggleUrl' => $plugin->genPageUrl($request, 'toggle'),
 			'ftDeleteUrl' => $plugin->genPageUrl($request, 'delete'),
-			'ftDashUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'submissions'),
 			'ftFlash' => $this->popFlash($request),
 		]);
 		return $tm->display($plugin->getTemplateResource('manage.tpl'));

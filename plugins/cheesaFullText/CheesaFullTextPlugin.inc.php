@@ -75,7 +75,12 @@ class CheesaFullTextPlugin extends GenericPlugin {
 			$menu['cheesaPlugin']['submenu']['fullTextGen'] = [
 				'name' => 'Full Text (DOCX→XML)',
 				'url' => $this->genPageUrl($request, 'manage'),
-				'isCurrent' => $request->getRequestedPage() === self::GEN_PAGE,
+				'isCurrent' => $request->getRequestedPage() === self::GEN_PAGE && strpos((string) $request->getRequestedOp(), 'layout') !== 0,
+			];
+			$menu['cheesaPlugin']['submenu']['articleLayout'] = [
+				'name' => 'Article Layout',
+				'url' => $this->genPageUrl($request, 'layout'),
+				'isCurrent' => $request->getRequestedPage() === self::GEN_PAGE && strpos((string) $request->getRequestedOp(), 'layout') === 0,
 			];
 			$tm->setState(['menu' => $menu]);
 		} catch (\Throwable $e) { error_log('cheesaFullText menu: ' . $e->getMessage()); }
@@ -95,6 +100,22 @@ class CheesaFullTextPlugin extends GenericPlugin {
 		$m = $this->genMap($contextId);
 		if ($rec === null) unset($m[(string) $sid]); else $m[(string) $sid] = $rec;
 		$this->updateSetting($contextId, 'generated', $m, 'object');
+	}
+
+	/* ---------------- layout artikel (DOCX mengikuti berkas referensi) ---------------- */
+
+	/** setelan 'layoutRefs' (berkas referensi) atau 'layouts' (hasil per artikel) */
+	public function layoutData($contextId, $name) { $m = $this->getSetting($contextId, $name); return is_array($m) ? $m : []; }
+	public function setLayoutData($contextId, $name, $key, $rec) {
+		$m = $this->layoutData($contextId, $name);
+		if ($rec === null) unset($m[(string) $key]); else $m[(string) $key] = $rec;
+		$this->updateSetting($contextId, $name, $m, 'object');
+	}
+	/** folder privat (files_dir), tidak bisa dibuka langsung dari web */
+	public function layoutDir($contextId) {
+		$d = rtrim(Config::getVar('files', 'files_dir'), '/\\') . '/cheesaFullText/layout/' . (int) $contextId;
+		if (!is_dir($d)) @mkdir($d, 0775, true);
+		return $d;
 	}
 
 	private function pfm() { import('classes.file.PublicFileManager'); return new PublicFileManager(); }
@@ -168,7 +189,7 @@ class CheesaFullTextPlugin extends GenericPlugin {
 	public function getDisplayName() { return 'CHEESA Full Text'; }
 
 	public function getDescription() {
-		return 'Menampilkan naskah JATS XML (galley XML) sebagai teks lengkap HTML di halaman artikel dan di halaman baca tersendiri, lengkap dengan daftar isi, gambar, tabel, rumus, dan referensi.'
+		return 'Menampilkan naskah JATS XML (galley XML) sebagai teks lengkap HTML di halaman artikel dan di halaman baca tersendiri, lengkap dengan daftar isi, gambar, tabel, rumus, dan referensi. Juga menata naskah DOCX menjadi artikel siap terbit mengikuti berkas referensi jurnal.'
 			. CheesaLicense::notice(CheesaLicense::checkRequest(__DIR__));
 	}
 
