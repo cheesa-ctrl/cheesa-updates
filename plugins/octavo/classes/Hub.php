@@ -1,15 +1,13 @@
 <?php
 
 /**
- * The journal hub style: two menus with links and years, a light opening with search, editors and numbers, and article cards to share.
+ * The home page and the menus: two menus with links and years, an opening with search, editors and numbers, and article cards to share.
  */
 
 namespace Octavo;
 
 trait Hub
 {
-    private function hub() { return $this->s->get('style') === 'hub'; }
-
     private function hubParts($html)
     {
         $s = $this->s;
@@ -71,10 +69,11 @@ trait Hub
         if (!$s->get('heroOn')) return '';
         $p = self::parts($s->get('heroTitle') !== '' ? $s->get('heroTitle') : (string) $c->getLocalizedName());
         $sum = (string) $c->getLocalizedData('description'); $text = $s->get('heroText') !== '' ? $s->get('heroText') : Articles::cut(Articles::plain($sum), 170); $img = $s->get('heroImage');
-        $h = '<div class="oc-hh-main">' . ($s->get('heroBadge') !== '' ? '<p class="oc-hh-badge">' . self::e($s->get('heroBadge')) . '</p>' : '') . '<h2>' . self::e($p[0]) . ($p[1] !== '' ? '<span>' . self::e($p[1]) . '</span>' : '') . '</h2>' . ($text !== '' ? '<p class="oc-hh-text">' . nl2br(self::e($text)) . '</p>' : '')
+        $h = '<div class="oc-hh-main">' . self::eyebrow($s->get('heroBadge')) . '<h2>' . self::e($p[0]) . ($p[1] !== '' ? '<span>' . self::e($p[1]) . '</span>' : '') . '</h2>' . ($text !== '' ? '<p class="oc-hh-text">' . nl2br(self::e($text)) . '</p>' : '')
             . ($s->get('searchOn') ? $this->hubSearch() : '') . $this->chiefs() . '</div>';
-        $f = $this->facts();
-        $h = '<section class="oc-hh' . ($img ? ' has-image' : '') . '"' . ($img ? ' style="--oc-img:url(&quot;' . self::e($img) . '&quot;)"' : '') . '><div class="oc-in' . ($f ? ' has-facts' : '') . '">' . $h . $f . '</div></section>';
+        $f = $this->facts(); $orn = $s->get('ornament');
+        $plants = $orn === 'none' ? '' : '<div class="oc-garden" aria-hidden="true">' . ($orn === 'sprig' ? self::sprig('') : self::leaf('is-a') . self::leaf('is-b')) . self::leaf('is-c') . ($orn === 'flower' ? self::flower('') : '') . '</div>';
+        $h = '<section class="oc-hh' . ($img ? ' has-image' : '') . '"' . ($img ? ' style="--oc-img:url(&quot;' . self::e($img) . '&quot;)"' : '') . '>' . $plants . '<div class="oc-in' . ($f ? ' has-facts' : '') . '">' . $h . $f . '</div></section>';
         $long = Articles::plain($sum);
         if ($s->get('introOn') && mb_strlen($long) > 170) {
             $a = Articles::cut($long, 330); $more = mb_strlen($a) < mb_strlen($long) - 2;
@@ -162,7 +161,7 @@ trait Hub
         return $h === '' ? '' : '<section class="oc-read"><h2>' . self::e($s->get('readTitle')) . '</h2><ol>' . $h . '</ol></section>';
     }
 
-    private function partners() { return $this->hub() ? $this->logos('partners', 'partnersTitle') : ''; }
+    private function partners() { return $this->logos('partners', 'partnersTitle'); }
 
     /** Footer with the links of the two menus, contact, accounts and one button. */
     private function hubFoot($about, $contact, $links, $soc)

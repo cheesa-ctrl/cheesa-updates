@@ -211,21 +211,3 @@ textarea.cd-in { resize: vertical; display: block; }
 
 /* choice of style */
 .cd-nav a[hidden] { display: none; }
-.cd-styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-.cd-styles button { display: block; padding: 12px; border: 2px solid #d9dfe5; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.cd-styles button[aria-pressed=true] { border-color: #15568f; box-shadow: 0 0 0 3px rgba(21, 86, 143, .16); }
-.cd-styles b { display: block; margin: 10px 0 2px; }
-.cd-styles small { display: block; font-size: 14px; line-height: 1.45; color: #4c5b66; }
-.cd-styles span { position: relative; display: block; height: 104px; overflow: hidden; border-radius: 7px; background: #f4f5f8; }
-.cd-styles i { position: absolute; display: block; }
-.cd-styles .is-hub { background: #f3f7fa; }
-.cd-styles .is-hub i:nth-child(1) { inset: 0 0 auto; height: 50px; border-top: 10px solid #15568f; background: #cfe3f2; }
-.cd-styles .is-hub i:nth-child(2) { left: 10px; top: 20px; width: 46%; height: 8px; background: #15568f; box-shadow: 0 14px 0 #fff; }
-.cd-styles .is-hub i:nth-child(n+3) { top: 58px; width: calc((100% - 36px) / 3); height: 38px; border-radius: 4px; background: linear-gradient(#9fc4df 52%, #fff 52%); }
-.cd-styles .is-hub i:nth-child(3) { left: 10px; } .cd-styles .is-hub i:nth-child(4) { left: calc((100% - 36px) / 3 + 18px); } .cd-styles .is-hub i:nth-child(5) { right: 10px; }
-.cd-styles .is-garden { background: linear-gradient(100deg, #0b1d13, #1d4a31); }
-.cd-styles .is-garden i:nth-child(1) { left: 12px; top: 22px; width: 42%; height: 10px; background: #fff; box-shadow: 0 16px 0 #8fa68a; }
-.cd-styles .is-garden i:nth-child(2) { left: 12px; top: 58px; width: 26%; height: 14px; border-radius: 9px; background: #e2a913; }
-.cd-styles .is-garden i:nth-child(3) { right: 40px; top: 16px; width: 30px; height: 46px; border-radius: 0 80% 0 80%; background: #8fa68a; }
-.cd-styles .is-garden i:nth-child(4) { right: 14px; top: 40px; width: 26px; height: 40px; border-radius: 80% 0 80% 0; background: #e2a913; }
-.cd-styles .is-garden i:nth-child(5) { inset: 88px 0 0; background: #f3eedf; }

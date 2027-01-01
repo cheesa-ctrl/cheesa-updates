@@ -64,7 +64,7 @@ class View
         $r = ['card' => [18, 12, 8], 'round' => [28, 20, 99], 'soft' => [10, 8, 6], 'straight' => [0, 0, 0]][$s->get('corners')];
         $f = Settings::FONTS[$s->get('font')]; $g = Settings::FONTS[$s->get('headFont')] ?? $f;
         $v = ['p' => $p, 'p-dark' => self::mix($p, '#000000', .28), 'p-light' => self::brighter($p), 'deep' => $deep, 'on-p' => self::on($p), 'sea' => $c['sea'], 'on-sea' => self::on($c['sea']), 'link' => self::readable(self::mix($c['sea'], '#000000', .08)), 'gold' => self::readable(self::mix($a, '#000000', .2)),
-            'a' => $a, 'on-a' => self::on($a), 's' => $c['soft'], 'bg' => $bg, 'foot' => $foot, 'on-foot' => self::on($foot), 'title' => $s->get('heroTitleColor') ?: $ink,
+            'a' => $a, 'on-a' => self::on($a), 's' => $c['soft'], 'bg' => $bg, 'foot' => $foot, 'on-foot' => self::on($foot), 
             'ink' => $ink, 'mut' => self::readable(self::mix($ink, '#ffffff', .24)), 'line' => self::mix($bg, $ink, .09), 'tint' => self::mix('#ffffff', $c['soft'], .16),
             'r1' => $r[0] . 'px', 'r2' => $r[1] . 'px', 'pill' => $r[2] . 'px', 'w' => $s->get('width') . 'px', 'logo' => max(24, min(200, $s->get('logoHeight'))) . 'px', 'font' => $f[2] . ', Arial, sans-serif', 'head' => $g[2] . ', Arial, sans-serif', 'hw' => $s->get('headFont') === 'dmserif' ? '400' : '700'];
         $css = '';
@@ -85,16 +85,19 @@ class View
     {
         if (!is_string($html) || strpos($html, 'pkp_head_wrapper') === false || strpos($html, '<body class="meridian ') !== false) return $html;
         try {
-            $s = $this->s; $cls = 'meridian' . ($this->home ? ' md-home' : ' md-inner') . ($s->get('sticky') ? ' md-sticky' : '') . ($this->home && $s->get('heroOn') && !$this->portal() ? ' md-has-hero' : '') . ($this->calm() ? ' md-calm' : '') . ($this->portal() ? ' md-portal' . ($this->masthead($html) ? ' md-masthead' : ' md-onerow') : ($this->masthead($html) ? ' md-masthead' : ''));
+            $s = $this->s; $cls = 'meridian' . ($this->home ? ' md-home' : ' md-inner') . ($s->get('sticky') ? ' md-sticky' : '') . ($this->masthead($html) ? ' md-masthead' : ' md-onerow');
             $html = $this->wordmark($html);
+            if (($i = strrpos($html, '<!-- pkp_structure_page')) !== false) Carry::note(preg_replace('#<(script|noscript)\b.*?</\1>#is', '', substr($html, $i))); // what other plugins add below the page
             $old = $s->get('carry') ? Carry::css($this->plugin, Compat::request()->getContext()->getId(), !$this->plugin->mdPreviewing()) : '';
             $html = Html::sizes(self::layered($html, $old === '' ? '' : '<style id="md-carry">' . $old . '</style>'));
             $html = preg_replace('/<body class="/', '<body class="' . $cls . ' ', $html, 1);
-            if ($this->portal()) $html = $this->portalParts($html);
+            $html = $this->portalParts($html);
             $html = self::put($html, '#(<div class="pkp_navigation_user_wrapper"[^>]*>)#', '', $this->submit() . '$1');
-            $html = self::put($html, $this->portal() ? '#<div class="pkp_head_wrapper"[^>]*>#' : '#<header[^>]*pkp_structure_head[^>]*>#', $this->portal() ? '' : null, ($top = $this->topbar()) === '' ? '' : ($this->portal() ? '$1' : '') . $top);
-            $html = self::put($html, '#</header>#', '</header>', ($this->home ? ($this->portal() ? $this->feat . $this->call() . $this->topics() : $this->hero()) . $this->quick() : $this->shore('is-hang', ['s', 'sea'])));
-            $html = self::put($html, '#<div class="pkp_structure_footer_wrapper"[^>]*>#', null, ($this->home ? $this->promos() . $this->steps() . $this->why() . $this->faq() . $this->homeBoard() . $this->logos() . $this->closing() : '') . $this->shore('is-foot', ['s', 'sea', 'foot']));
+            $html = self::put($html, '#<header[^>]*pkp_structure_head[^>]*>#', null, $this->topbar());
+            if ($this->home) {
+                $html = self::put($html, '#</header>#', '</header>', $this->feat . $this->call() . $this->topics() . $this->quick());
+                $html = self::put($html, '#<div class="pkp_structure_footer_wrapper"[^>]*>#', null, $this->promos() . $this->steps() . $this->why() . $this->faq() . $this->homeBoard() . $this->logos());
+            }
             if ($this->people !== '') $html = self::put($html, '#</h1>#', '</h1>', $this->people);
             $html = self::put($html, '#<div class="pkp_structure_footer">#', '<div class="pkp_structure_footer">', $this->footer());
             if (($m = $s->get('footerHtml')) === 'light' || ($m === 'auto' && preg_match('#<div class="pkp_footer_content">(.*)<div class="pkp_brand_footer#s', $html, $x) && Html::designed($x[1]))) $html = str_replace('<div class="pkp_footer_content">', '<div class="pkp_footer_content md-foot-light">', $html);
@@ -106,8 +109,8 @@ class View
     private function masthead($html)
     {
         $s = $this->s; $l = $s->get('headLayout');
-        if ($l !== 'auto') return $l === 'masthead';
-        $more = $this->portal() ? ($s->get('searchOn') ? 70 : -170) + ($s->get('megaOn') ? 30 + 9 * mb_strlen($s->get('megaLabel')) : 0) : 0;
+        if ($l === 'masthead') return true; // one bar only when everything fits, or the menu would break into many lines
+        $more = ($s->get('searchOn') ? 200 : 0) + ($s->get('megaOn') ? 30 + 9 * mb_strlen($s->get('megaLabel')) : 0);
         $t = ''; $n = 0;
         if (preg_match('#<ul id="navigationPrimary"[^>]*>(.*?)<div class="pkp_navigation_(?:user|search)_wrapper#s', $html, $m)) {
             $h = preg_replace('#<ul\b(?:(?!<ul\b).)*?</ul>#s', '', $m[1]);
@@ -115,7 +118,7 @@ class View
         }
         $p = self::parts((string) Compat::request()->getContext()->getLocalizedName());
         $name = strpos($html, 'class="is_img"') ? 260 : 70 + max(11 * mb_strlen($p[0]), 7.4 * mb_strlen($s->get('headTag') ?: $p[1]));
-        $btn = $this->portal() || $s->get('submitLabel') === '' ? 0 : 60 + 8.5 * mb_strlen($s->get('submitLabel'));
+        $btn = $s->get('submitLabel') === '' ? 0 : 60 + 8.5 * mb_strlen($s->get('submitLabel'));
         return $name + 8.2 * mb_strlen($t) + 21 * $n + $btn + $more + 240 > $s->get('width');
     }
 
@@ -146,7 +149,7 @@ class View
     public function people($tm, $tpl)
     {
         $this->ownHtml($tm, $tpl);
-        if ($this->portal() && preg_match('#frontend/pages/indexJournal\.tpl$#', $tpl)) {
+        if (preg_match('#frontend/pages/indexJournal\.tpl$#', $tpl)) {
             $this->issue = $tm->getTemplateVars('issue');
             if (!$this->s->get('issueOn')) $tm->assign('issue', null);
         }
@@ -199,54 +202,6 @@ class View
         return $l === '' ? '' : '<a class="md-submit" href="' . self::e($this->submitUrl()) . '">' . self::e($l) . '</a>';
     }
 
-    private function hero()
-    {
-        $s = $this->s; $c = Compat::request()->getContext(); $search = $s->get('searchOn') ? $this->search() : '';
-        if (!$s->get('heroOn')) return $search;
-        $title = $s->get('heroTitle') !== '' ? $s->get('heroTitle') : $c->getLocalizedName();
-        $text = $s->get('heroText');
-        if ($text === '') { $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $c->getLocalizedData('description')), ENT_QUOTES, 'UTF-8'))); if (mb_strlen($text) > 220) $text = preg_replace('/\s+\S*$/u', '', mb_substr($text, 0, 220)) . '…'; }
-        $orn = $s->get('ornament'); $ck = ''; $photo = $s->get('heroImage');
-        $art = ['links' => function () { return $this->startCard(); }, 'cover' => function () { return $this->cover(); }, 'none' => function () { return ''; },
-            'photo' => function () use ($photo) { return $photo ? '<div class="md-photo"><img src="' . self::e($photo) . '" alt=""></div>' : ''; }][$s->get('heroArt')]();
-        foreach ($s->lines('heroChecks') as $l) $ck .= '<li>' . self::e($l[0]) . '</li>';
-        $btn = ($s->get('submitLabel') !== '' ? '<a class="md-submit" href="' . self::e($this->submitUrl()) . '">' . self::e($s->get('submitLabel')) . '</a>' : '')
-            . ($s->get('heroBtn') !== '' ? '<a class="md-ghost" href="' . self::e(self::link($s->get('heroBtnUrl'))) . '">' . self::e($s->get('heroBtn')) . '</a>' : '');
-        return '<section class="md-hero is-' . self::e($s->get('heroArt')) . ($art ? '' : ' is-single') . '">'
-            . ($orn === 'tide' || $orn === 'sun' ? '<div class="md-sun" aria-hidden="true"><i></i></div>' : '')
-            . '<div class="md-in md-hero-in"><div class="md-hero-main">' . self::eyebrow($s->get('heroBadge')) . '<h2 class="md-hero-title">' . $this->twoTone($title) . '</h2>'
-            . ($text !== '' ? '<p>' . nl2br(self::e($text)) . '</p>' : '') . ($btn ? '<div class="md-acts">' . $btn . '</div>' : '') . ($ck ? '<ul class="md-checks">' . $ck . '</ul>' : '') . '</div>' . $art . '</div>'
-            . $this->shore('is-hero', ['s', 'sea']) . '</section><div class="md-sea">' . $search . $this->shore('is-deep', ['p', 'bg']) . '</div>';
-    }
-
-    /** The second half of the title gets the colour of the sea. "ABC: Journal of Everything" has the short name on its own line. */
-    private function twoTone($t)
-    {
-        $p = self::parts($t);
-        if ($p[1] !== '') return self::e($p[0]) . '<span class="is-long">' . self::e($p[1]) . '</span>';
-        $w = preg_split('/\s+/u', trim($t)); $n = count($w);
-        if (!$this->s->get('heroTwoTone') || $n < 2) return self::e($t);
-        $k = (int) floor($n / 2);
-        return self::e(implode(' ', array_slice($w, 0, $k))) . ' <span>' . self::e(implode(' ', array_slice($w, $k))) . '</span>';
-    }
-
-    /* ---------- waves, drawn for this theme ---------- */
-
-    /** One wave as a closed shape: height of the line, height of the swell, length, shift. */
-    private static function wave($y, $a, $l, $x, $fill, $end)
-    {
-        $d = 'M' . (-$x) . ' ' . $y . 'q' . ($l / 4) . ' ' . (-$a) . ' ' . ($l / 2) . ' 0';
-        for ($i = -$x + $l / 2; $i < 1440; $i += $l / 2) $d .= 't' . ($l / 2) . ' 0';
-        return '<path fill="var(--md-' . $fill . ')" d="' . $d . 'V' . $end . 'H' . (-$x) . 'Z"/>';
-    }
-
-    private function shore($cls, $fills)
-    {
-        if ($this->calm()) return '';
-        $f = ['is-hero' => [[46, 84, 1080, 330], [74, 66, 900, 120]], 'is-deep' => [[62, 74, 480, 60], [100, 20, 2900, 0]], 'is-hang' => [[52, 60, 820, 100], [84, 52, 620, 260]], 'is-foot' => [[34, 60, 980, 200], [60, 62, 760, 40], [90, 40, 560, 300]]][$cls];
-        $h = ''; foreach ($fills as $i => $c) $h .= self::wave($f[$i][0], $f[$i][1], $f[$i][2], $f[$i][3], $c, $i === count($fills) - 1 ? 121 : 114); // only the front wave reaches the edge: no hairline of another colour
-        return '<div class="md-shore ' . $cls . '" aria-hidden="true"><svg viewBox="0 0 1440 120" preserveAspectRatio="none" focusable="false">' . $h . '</svg></div>';
-    }
 
     /** "ABC: Journal of Everything" has a short name and a full name. */
     private static function parts($t) { return preg_match('/^(.{2,18}?)\s*[:\x{2013}\x{2014}|]\s+(.{4,})$/u', $t, $m) ? [$m[1], $m[2]] : [$t, '']; }
@@ -296,7 +251,7 @@ class View
     private function quick()
     {
         $s = $this->s;
-        if (!$s->get('quickOn') || (!$this->portal() && $s->get('heroOn') && $s->get('heroArt') === 'links')) return '';
+        if (!$s->get('quickOn')) return '';
         $h = $this->startCard();
         return $h === '' ? '' : '<section class="md-quick"><div class="md-in">' . $h . '</div></section>';
     }
@@ -308,15 +263,6 @@ class View
         foreach ($s->lines('faqItems') as $x) if ($x[1] !== '') $h .= '<details><summary>' . self::e($x[0]) . '</summary><p>' . self::e($x[1]) . '</p></details>';
         if ($h === '') return '';
         return '<section class="md-band md-faq"><div class="md-in"><div class="md-sec-head">' . self::eyebrow($s->get('faqEyebrow')) . ($s->get('faqTitle') !== '' ? '<h2>' . self::e($s->get('faqTitle')) . '</h2>' : '') . '</div><div class="md-faq-list">' . $h . '</div></div></section>';
-    }
-
-    /** The last invitation above the footer. */
-    private function closing()
-    {
-        $s = $this->s;
-        if ($this->portal() || !$s->get('closeOn') || $s->get('closeTitle') . $s->get('closeText') === '') return '';
-        $b = ($s->get('submitLabel') !== '' ? $this->submit() : '') . ($s->get('closeBtn') !== '' ? '<a class="md-ghost" href="' . self::e(self::link($s->get('closeBtnUrl'))) . '">' . self::e($s->get('closeBtn')) . '</a>' : '');
-        return '<section class="md-close"><div class="md-in"><div class="md-close-box"><h2>' . self::e($s->get('closeTitle')) . '</h2>' . ($s->get('closeText') !== '' ? '<p>' . nl2br(self::e($s->get('closeText'))) . '</p>' : '') . ($b ? '<div class="md-acts">' . $b . '</div>' : '') . '</div></div></section>';
     }
 
     /** From submission to publication, in two to four steps. */
@@ -341,23 +287,9 @@ class View
 
     private function cover()
     {
-        $i = $this->tm ? $this->tm->getTemplateVars('issue') : null;
+        $i = $this->issue;
         $u = $i && method_exists($i, 'getLocalizedCoverImageUrl') ? $i->getLocalizedCoverImageUrl() : '';
         return $u ? '<a class="md-cover" href="' . self::e(Compat::pageUrl(Compat::request(), 'issue', 'current')) . '"><img src="' . self::e($u) . '" alt="' . self::e($i->getIssueIdentification()) . '"></a>' : '';
-    }
-
-    private function search()
-    {
-        $c = Compat::request()->getContext();
-        $y = Compat::select('SELECT MIN(year) AS a, MAX(year) AS b FROM issues WHERE journal_id = ? AND published = 1 AND year > 0', [(int) $c->getId()]);
-        $a = (int) ($y[0]['a'] ?? 0); $b = (int) ($y[0]['b'] ?? 0); $opt = '<option value="">' . self::e(__('common.all')) . '</option>';
-        for ($i = $b; $a && $i >= max($a, $b - 60); $i--) $opt .= '<option value="' . $i . '">' . $i . '</option>';
-        $f = function ($id, $label, $ctl) { return '<div class="md-f is-' . $id . '"><label for="md-' . $id . '">' . self::e($label) . '</label>' . $ctl . '</div>'; };
-        return '<div class="md-find"><form class="md-search md-in" role="search" method="get" action="' . self::e(strtok(Compat::pageUrl(Compat::request(), 'search'), '?')) . '">'
-            . $f('query', __('common.search'), '<input id="md-query" name="query" type="search" placeholder="' . self::e($this->s->get('searchHint')) . '">')
-            . $f('authors', __('search.author'), '<input id="md-authors" name="authors" type="text">')
-            . ($b ? $f('year', __('common.year') === '##common.year##' ? 'Year' : __('common.year'), '<select id="md-year">' . $opt . '</select>') : '')
-            . '<button type="submit">' . self::e(__('common.search')) . '</button></form></div>';
     }
 
     public function sidebar($smarty, $draft)
@@ -367,7 +299,7 @@ class View
         if ($s->get('ctaOn') && in_array($page, ['', 'index', 'issue', 'article', 'about'], true) && $s->get('ctaTitle') . $s->get('ctaText') !== '') {
             $out .= '<div class="pkp_block md-cta"><h2 class="title">' . self::e($s->get('ctaTitle')) . '</h2><div class="content"><p>' . nl2br(self::e($s->get('ctaText'))) . '</p><a class="md-btn" href="' . self::e($this->submitUrl()) . '">' . self::e($s->get('submitLabel') ?: __('about.onlineSubmissions.newSubmission')) . '</a></div></div>';
         }
-        if ($this->portal()) $out .= $this->connect();
+        $out .= $this->connect();
         $names = $c ? (array) $c->getData('sidebar') : []; $reg = Compat::cls('PluginRegistry');
         $plugins = $names ? (array) $reg::loadCategory('blocks', true) : [];
         $edit = $draft ? (new Dashboard($this->plugin))->blockSet($c, $draft) : [];
@@ -397,11 +329,6 @@ class View
         $about = $s->get('footerAbout'); $contact = $s->get('footerContact'); $links = ''; $soc = '';
         foreach ($s->lines('footerLinks') as $l) if ($l[0] !== '') $links .= '<li><a href="' . self::e(self::link($l[1])) . '">' . self::e($l[0]) . '</a></li>';
         foreach ($s->lines('social') as $l) if ($l[0] !== '' && self::link($l[1])) $soc .= '<li><a href="' . self::e(self::link($l[1])) . '" target="_blank" rel="noopener">' . self::e($l[0]) . '</a></li>';
-        if ($this->portal()) return $this->portalFoot($about, $contact, $links, $soc);
-        if ($about . $contact . $links . $soc === '') return '';
-        $h .= '<div><strong class="md-foot-name">' . self::e($c->getLocalizedName()) . '</strong>' . ($about !== '' ? '<p>' . nl2br(self::e($about)) . '</p>' : '') . ($soc ? '<ul class="md-social">' . $soc . '</ul>' : '') . '</div>';
-        if ($links) $h .= '<div><ul>' . $links . '</ul></div>';
-        if ($contact !== '') $h .= '<div><h2>' . self::e(__('about.contact')) . '</h2><p>' . self::mails($contact) . '</p></div>';
-        return '<div class="md-foot">' . $h . '</div>';
+        return $this->portalFoot($about, $contact, $links, $soc);
     }
 }

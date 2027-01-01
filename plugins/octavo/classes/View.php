@@ -64,7 +64,7 @@ class View
         $r = ['card' => [18, 14, 99], 'round' => [32, 22, 99], 'soft' => [12, 9, 9], 'straight' => [0, 0, 0]][$s->get('corners')];
         $f = Settings::FONTS[$s->get('font')]; $g = Settings::FONTS[$s->get('headFont')] ?? $f;
         $v = ['p' => $p, 'p-dark' => self::mix($p, '#000000', .28), 'p-light' => self::brighter($p), 'deep' => $deep, 'on-p' => self::on($p), 'link' => self::readable($p),
-            'a' => $a, 'on-a' => self::on($a), 's' => $c['soft'], 'bg' => $bg, 'foot' => $foot, 'on-foot' => self::on($foot), 'title' => $s->get('heroTitleColor'),
+            'a' => $a, 'on-a' => self::on($a), 's' => $c['soft'], 'bg' => $bg, 'foot' => $foot, 'on-foot' => self::on($foot),
             'ink' => $ink, 'mut' => self::readable(self::mix($ink, '#ffffff', .24)), 'line' => self::mix($bg, $ink, .09), 'tint' => self::mix('#ffffff', $c['soft'], .16),
             'r1' => $r[0] . 'px', 'r2' => $r[1] . 'px', 'pill' => $r[2] . 'px', 'w' => $s->get('width') . 'px', 'logo' => max(24, min(200, $s->get('logoHeight'))) . 'px', 'font' => $f[2] . ', Arial, sans-serif', 'head' => $g[2] . ', Arial, sans-serif'];
         $css = '';
@@ -85,15 +85,16 @@ class View
     {
         if (!is_string($html) || strpos($html, 'pkp_head_wrapper') === false || strpos($html, '<body class="octavo ') !== false) return $html;
         try {
-            $s = $this->s; $cls = 'octavo' . ($this->home ? ' oc-home' : ' oc-inner') . ($s->get('sticky') ? ' oc-sticky' : '') . ($this->home && $s->get('heroOn') && !$this->hub() ? ' oc-has-hero' : '') . ($s->get('headFont') === 'cormorant' ? ' oc-serif' : '') . ($this->hub() ? ' oc-hub oc-side-' . $s->get('homeSide') : '') . ($this->masthead($html) ? ' oc-masthead' : '');
+            $s = $this->s; $cls = 'octavo' . ($this->home ? ' oc-home' : ' oc-inner') . ($s->get('sticky') ? ' oc-sticky' : '') . ($s->get('headFont') === 'cormorant' ? ' oc-serif' : '') . ' oc-side-' . $s->get('homeSide') . ($this->masthead($html) ? ' oc-masthead' : '');
             $html = $this->wordmark($html);
+            if (($i = strrpos($html, '<!-- pkp_structure_page')) !== false) Carry::note(preg_replace('#<(script|noscript)\b.*?</\1>#is', '', substr($html, $i))); // what other plugins add below the page
             $old = $s->get('carry') ? Carry::css($this->plugin, Compat::request()->getContext()->getId(), !$this->plugin->ocPreviewing()) : '';
             $html = Html::sizes(self::layered($html, $old === '' ? '' : '<style id="oc-carry">' . $old . '</style>'));
             $html = preg_replace('/<body class="/', '<body class="' . $cls . ' ', $html, 1);
-            if ($this->hub()) $html = $this->hubParts($html);
+            $html = $this->hubParts($html);
             $html = self::put($html, '#(<div class="pkp_navigation_user_wrapper"[^>]*>)#', '', $this->submit() . '$1');
             $html = self::put($html, '#<header[^>]*pkp_structure_head[^>]*>#', null, $this->topbar());
-            $html = self::put($html, '#</header>#', '</header>', ($this->home ? ($this->hub() ? $this->hubHero() : $this->hero()) : '') . $this->deco('is-top'));
+            $html = self::put($html, '#</header>#', '</header>', ($this->home ? $this->hubHero() : '') . $this->deco('is-top'));
             $html = self::put($html, '#<div class="pkp_structure_footer_wrapper"[^>]*>#', null, $this->home ? $this->deco('is-end') . $this->steps() . $this->why() . $this->homeBoard() . $this->partners() . $this->logos() : '');
             if ($this->people !== '') $html = self::put($html, '#</h1>#', '</h1>', $this->people);
             $html = self::put($html, '#<div class="pkp_structure_footer">#', '<div class="pkp_structure_footer">', $this->footer());
@@ -106,8 +107,8 @@ class View
     private function masthead($html)
     {
         $s = $this->s; $l = $s->get('headLayout');
-        if ($l !== 'auto') return $l === 'masthead';
-        $more = $this->hub() && $s->get('menuOn') ? 70 + 9 * mb_strlen($s->get('infoLabel') . $s->get('browseLabel')) : 0;
+        if ($l === 'masthead') return true; // one bar only when everything fits, or the menu would break into many lines
+        $more = $s->get('menuOn') ? 70 + 9 * mb_strlen($s->get('infoLabel') . $s->get('browseLabel')) : 0;
         $t = ''; $n = 0;
         if (preg_match('#<ul id="navigationPrimary"[^>]*>(.*?)<div class="pkp_navigation_(?:user|search)_wrapper#s', $html, $m)) {
             $h = preg_replace('#<ul\b(?:(?!<ul\b).)*?</ul>#s', '', $m[1]);
@@ -146,7 +147,7 @@ class View
     public function people($tm, $tpl)
     {
         $this->ownHtml($tm, $tpl);
-        if ($this->hub() && preg_match('#frontend/pages/indexJournal\.tpl$#', $tpl)) {
+        if (preg_match('#frontend/pages/indexJournal\.tpl$#', $tpl)) {
             $this->issue = $tm->getTemplateVars('issue');
             if (!$this->s->get('issueOn')) $tm->assign('issue', null);
         }
@@ -199,23 +200,6 @@ class View
         return $l === '' ? '' : '<a class="oc-submit" href="' . self::e($this->submitUrl()) . '">' . self::e($l) . '</a>';
     }
 
-    private function hero()
-    {
-        $s = $this->s; $c = Compat::request()->getContext(); $search = $s->get('searchOn') ? $this->search() : '';
-        if (!$s->get('heroOn')) return $search;
-        $title = $s->get('heroTitle') !== '' ? $s->get('heroTitle') : $c->getLocalizedName();
-        $text = $s->get('heroText');
-        if ($text === '') { $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $c->getLocalizedData('description')), ENT_QUOTES, 'UTF-8'))); if (mb_strlen($text) > 220) $text = preg_replace('/\s+\S*$/u', '', mb_substr($text, 0, 220)) . '…'; }
-        $art = $s->get('heroArt') === 'links' ? $this->startCard() : ($s->get('heroArt') === 'cover' ? $this->cover() : ''); $img = $s->get('heroImage'); $orn = $s->get('ornament'); $ck = '';
-        foreach ($s->lines('heroChecks') as $l) $ck .= '<li>' . self::e($l[0]) . '</li>';
-        $btn = ($s->get('submitLabel') !== '' ? '<a class="oc-submit" href="' . self::e($this->submitUrl()) . '">' . self::e($s->get('submitLabel')) . '</a>' : '')
-            . ($s->get('heroBtn') !== '' ? '<a class="oc-ghost" href="' . self::e(self::link($s->get('heroBtnUrl'))) . '">' . self::e($s->get('heroBtn')) . '</a>' : '');
-        return '<section class="oc-hero' . ($art ? '' : ' is-single') . ($img ? ' has-image' : '') . '"' . ($img ? ' style="--oc-img:url(&quot;' . self::e($img) . '&quot;)"' : '') . '>'
-            . ($orn === 'none' ? '' : '<div class="oc-garden" aria-hidden="true">' . ($orn === 'sprig' ? self::sprig('') : self::leaf('is-a') . self::leaf('is-b')) . self::leaf('is-c') . ($orn === 'flower' ? self::flower('') : '') . '</div>')
-            . '<div class="oc-in oc-hero-in"><div class="oc-hero-main">' . self::eyebrow($s->get('heroBadge')) . '<h2 class="oc-hero-title">' . (($tp = self::parts($title)) && $tp[1] !== '' ? self::e($tp[0]) . '<span>' . self::e($tp[1]) . '</span>' : self::e($title)) . '</h2>'
-            . ($text !== '' ? '<p>' . nl2br(self::e($text)) . '</p>' : '') . ($btn ? '<div class="oc-acts">' . $btn . '</div>' : '') . ($ck ? '<ul class="oc-checks">' . $ck . '</ul>' : '') . '</div>' . $art . '</div></section>' . $search;
-    }
-
     /* ---------- leaves and flower, drawn for this theme ---------- */
 
     private static function leaf($cls)
@@ -260,7 +244,7 @@ class View
 
     private function deco($cls)
     {
-        if ($this->hub() || $this->s->get('ornament') === 'none') return '';
+        if ($this->s->get('ornament') === 'none') return '';
         return '<div class="oc-deco ' . $cls . '" aria-hidden="true">' . self::leaf('is-a') . '</div>';
     }
 
@@ -279,19 +263,6 @@ class View
     private static function icon($n) { return preg_match('/^fa-[a-z0-9-]+$/', $n) ? '<i class="fa ' . $n . '" aria-hidden="true"></i>' : ''; }
     private static function eyebrow($t) { return $t === '' ? '' : '<p class="oc-eyebrow">' . self::e($t) . '</p>'; }
 
-    /** The white card with links in the banner. */
-    private function startCard()
-    {
-        $s = $this->s; $h = '';
-        foreach ($s->lines('heroLinks') as $l) {
-            $l = array_pad($l, 4, ''); if ($l[1] === '') continue;
-            $u = rtrim($l[3], '/') === 'about/editorialTeam' ? $this->boardUrl() : self::link($l[3]);
-            $h .= '<li><a href="' . self::e($u) . '"><span class="oc-tile">' . self::icon($l[0]) . '</span><span><strong>' . self::e($l[1]) . '</strong>' . ($l[2] !== '' ? '<small>' . self::e($l[2]) . '</small>' : '') . '</span></a></li>';
-        }
-        if ($h === '') return '';
-        return '<div class="oc-start">' . ($s->get('heroCardTitle') !== '' ? '<h2>' . self::e($s->get('heroCardTitle')) . '</h2>' : '') . ($s->get('heroCardText') !== '' ? '<p>' . self::e($s->get('heroCardText')) . '</p>' : '') . '<ul>' . $h . '</ul></div>';
-    }
-
     /** From submission to publication, in two to four steps. */
     private function steps()
     {
@@ -308,29 +279,8 @@ class View
         foreach ($s->lines('whyItems') as $x) if ($x[1] !== '') $h .= '<li>' . (self::icon($x[0]) ? '<span class="oc-tile">' . self::icon($x[0]) . '</span>' : '') . '<h3>' . self::e($x[1]) . '</h3>' . ($x[2] !== '' ? '<p>' . self::e($x[2]) . '</p>' : '') . '</li>';
         foreach ($s->lines('whyStats') as $x) if ($x[0] !== '') $n .= '<li><strong>' . self::e($x[0]) . '</strong><span>' . self::e($x[1]) . '</span></li>';
         if ($h . $n === '') return '';
-        return '<section class="oc-band oc-why">' . (!$this->hub() && $s->get('ornament') !== 'none' ? self::leaf('is-a') : '') . '<div class="oc-in"><div class="oc-sec-head">' . self::eyebrow($s->get('whyEyebrow')) . ($s->get('whyTitle') !== '' ? '<h2>' . self::e($s->get('whyTitle')) . '</h2>' : '') . ($s->get('whyText') !== '' ? '<p>' . nl2br(self::e($s->get('whyText'))) . '</p>' : '') . '</div>'
+        return '<section class="oc-band oc-why">' . ($s->get('ornament') !== 'none' ? self::leaf('is-a') : '') . '<div class="oc-in"><div class="oc-sec-head">' . self::eyebrow($s->get('whyEyebrow')) . ($s->get('whyTitle') !== '' ? '<h2>' . self::e($s->get('whyTitle')) . '</h2>' : '') . ($s->get('whyText') !== '' ? '<p>' . nl2br(self::e($s->get('whyText'))) . '</p>' : '') . '</div>'
             . ($h ? '<ul class="oc-why-items">' . $h . '</ul>' : '') . ($n ? '<ul class="oc-why-stats">' . $n . '</ul>' : '') . '</div></section>';
-    }
-
-    private function cover()
-    {
-        $i = $this->tm ? $this->tm->getTemplateVars('issue') : null;
-        $u = $i && method_exists($i, 'getLocalizedCoverImageUrl') ? $i->getLocalizedCoverImageUrl() : '';
-        return $u ? '<a class="oc-cover" href="' . self::e(Compat::pageUrl(Compat::request(), 'issue', 'current')) . '"><img src="' . self::e($u) . '" alt="' . self::e($i->getIssueIdentification()) . '"></a>' : '';
-    }
-
-    private function search()
-    {
-        $c = Compat::request()->getContext();
-        $y = Compat::select('SELECT MIN(year) AS a, MAX(year) AS b FROM issues WHERE journal_id = ? AND published = 1 AND year > 0', [(int) $c->getId()]);
-        $a = (int) ($y[0]['a'] ?? 0); $b = (int) ($y[0]['b'] ?? 0); $opt = '<option value="">' . self::e(__('common.all')) . '</option>';
-        for ($i = $b; $a && $i >= max($a, $b - 60); $i--) $opt .= '<option value="' . $i . '">' . $i . '</option>';
-        $f = function ($id, $label, $ctl) { return '<div class="oc-f is-' . $id . '"><label for="oc-' . $id . '">' . self::e($label) . '</label>' . $ctl . '</div>'; };
-        return '<div class="oc-find"><form class="oc-search oc-in" role="search" method="get" action="' . self::e(strtok(Compat::pageUrl(Compat::request(), 'search'), '?')) . '">'
-            . $f('query', __('common.search'), '<input id="oc-query" name="query" type="search" placeholder="' . self::e($this->s->get('searchHint')) . '">')
-            . $f('authors', __('search.author'), '<input id="oc-authors" name="authors" type="text">')
-            . ($b ? $f('year', __('common.year') === '##common.year##' ? 'Year' : __('common.year'), '<select id="oc-year">' . $opt . '</select>') : '')
-            . '<button type="submit">' . self::e(__('common.search')) . '</button></form></div>';
     }
 
     public function sidebar($smarty, $draft)
@@ -369,11 +319,6 @@ class View
         $about = $s->get('footerAbout'); $contact = $s->get('footerContact'); $links = ''; $soc = '';
         foreach ($s->lines('footerLinks') as $l) if ($l[0] !== '') $links .= '<li><a href="' . self::e(self::link($l[1])) . '">' . self::e($l[0]) . '</a></li>';
         foreach ($s->lines('social') as $l) if ($l[0] !== '' && self::link($l[1])) $soc .= '<li><a href="' . self::e(self::link($l[1])) . '" target="_blank" rel="noopener">' . self::e($l[0]) . '</a></li>';
-        if ($this->hub()) return $this->hubFoot($about, $contact, $links, $soc);
-        if ($about . $contact . $links . $soc === '') return '';
-        $h .= '<div><strong class="oc-foot-name">' . self::e($c->getLocalizedName()) . '</strong>' . ($about !== '' ? '<p>' . nl2br(self::e($about)) . '</p>' : '') . ($soc ? '<ul class="oc-social">' . $soc . '</ul>' : '') . '</div>';
-        if ($links) $h .= '<div><ul>' . $links . '</ul></div>';
-        if ($contact !== '') $h .= '<div><h2>' . self::e(__('about.contact')) . '</h2><p>' . self::mails($contact) . '</p></div>';
-        return '<div class="oc-foot">' . $h . '</div>';
+        return $this->hubFoot($about, $contact, $links, $soc);
     }
 }

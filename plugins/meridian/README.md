@@ -1,19 +1,16 @@
 # Meridian Theme
 
-A journal theme for Open Journal Systems with two styles, its own theme dashboard and live preview.
+A journal theme for Open Journal Systems with its own theme dashboard and live preview.
 
-- **Journal portal**: search in the header, a wide menu with titled columns, a featured article, an invitation and cards
-  with the newest articles.
-- **Sun and waves**: a bright banner with a sun, waves and elegant headings, links, steps and reasons to publish.
-
-Choose the style under **Theme dashboard > Colours and type**. Texts stay when you change it.
+A warm page with a featured article in front of a sun, search in the header, a wide menu with titled columns, an invitation,
+cards with the newest articles, steps to publication, reasons to publish and questions and answers.
 
 **Works with** OJS 3.2, 3.3, 3.4 and 3.5, from one package. It is a child of the Default Theme, whose folder must stay in
 `plugins/themes/default`. It does not have to be turned on.
 
 ## Install
 
-1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `meridian-1.1.0.0.tar.gz`.
+1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `meridian-1.2.0.0.tar.gz`.
    If the server refuses the upload, extract the package to `plugins/themes/meridian` and run
    `php lib/pkp/tools/installPluginVersion.php plugins/themes/meridian/version.xml`.
 2. Turn on **Meridian Theme** in the plugin list.
@@ -24,8 +21,8 @@ After an update, use **Administration > Clear Template Cache**.
 
 ## What the dashboard sets
 
-Style, wide menu, featured article, article cards, topics, collections, colours, text and heading fonts, corners, sun and waves, logo and images, top bar, header with the journal name,
-banner with the latest cover, a photo or links, steps to publish, reasons and numbers, questions and answers, invitation, footer, search, call for papers, sidebar and
+Wide menu, featured article, article cards, topics, collections, colours, text and heading fonts, corners, the sun, logo and images, top bar, header with the journal name,
+links, steps to publish, reasons and numbers, questions and answers, invitation, footer, search, call for papers, sidebar and
 custom blocks, widgets, editors and reviewers, citations, indexing, additional content, journal details, information and privacy texts, announcements,
 lists, CSS, and copy and reset. The preview shows changes before they are saved.
 

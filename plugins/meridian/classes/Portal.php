@@ -1,16 +1,13 @@
 <?php
 
 /**
- * The journal portal style: search in the header, a wide menu, one featured article and cards with the newest articles.
+ * The home page and the header: search in the header, a wide menu, one featured article and cards with the newest articles.
  */
 
 namespace Meridian;
 
 trait Portal
 {
-    private function portal() { return $this->s->get('style') === 'portal'; }
-    private function calm() { return $this->portal() || in_array($this->s->get('ornament'), ['none', 'sun'], true); }
-
     /** Search and the wide menu in the header, cards at the top of the home page. */
     private function portalParts($html)
     {
@@ -62,10 +59,11 @@ trait Portal
         $t = $v('featTitle', 'title'); $x = $v('featText', 'text'); $img = $v('featImage', 'image'); $u = $a ? $a['url'] : self::link($s->get('featUrl'));
         if ($t === '') return '';
         $this->featured = $a['id'] ?? 0;
-        $meta = ($s->get('featLabel') !== '' ? '<b>' . self::e($s->get('featLabel')) . '</b>' : '') . ($a && $a['date'] ? '<time datetime="' . $a['day'] . '">' . $a['date'] . '</time>' : '');
-        return '<section class="md-feat' . ($img ? '' : ' is-text') . '"><div class="md-in"><div class="md-feat-box">' . ($img ? '<a class="md-feat-img" href="' . self::e($u) . '" tabindex="-1" aria-hidden="true"><img src="' . self::e($img) . '" alt="" fetchpriority="high"></a>' : '')
-            . '<div class="md-feat-text">' . ($meta ? '<p class="md-meta">' . $meta . '</p>' : '') . '<h2>' . ($u ? '<a href="' . self::e($u) . '">' . self::e($t) . '</a>' : self::e($t)) . '</h2>' . ($x !== '' ? '<p>' . self::e(Articles::cut($x, 180)) . '</p>' : '')
-            . ($a && $a['authors'] !== '' ? '<p class="md-by">' . self::e($a['authors']) . '</p>' : '') . '</div></div></div></section>';
+        $open = self::e(self::words('submission.viewArticle', 'Read the article'));
+        $art = $img ? '<' . ($u ? 'a href="' . self::e($u) . '" tabindex="-1" aria-hidden="true"' : 'div') . ' class="md-feat-img"><img src="' . self::e($img) . '" alt="" fetchpriority="high"></' . ($u ? 'a' : 'div') . '>' : $this->cover();
+        return '<section class="md-feat' . ($art ? '' : ' is-text') . ($s->get('ornament') === 'sun' ? ' has-sun' : '') . '"><div class="md-in"><div class="md-feat-text">' . self::eyebrow($s->get('featLabel')) . '<h2>' . ($u ? '<a href="' . self::e($u) . '">' . self::e($t) . '</a>' : self::e($t)) . '</h2>'
+            . ($x !== '' ? '<p>' . self::e(Articles::cut($x, 200)) . '</p>' : '') . ($a ? '<p class="md-by">' . self::e($a['authors']) . ($a['date'] ? ' <time datetime="' . $a['day'] . '">' . $a['date'] . '</time>' : '') . '</p>' : '')
+            . ($u ? '<div class="md-acts"><a class="md-btn" href="' . self::e($u) . '">' . $open . '</a></div>' : '') . '</div>' . ($art ? '<div class="md-feat-art">' . $art . '</div>' : '') . '</div></section>';
     }
 
     /** The invitation as a strip with one button. */
@@ -124,7 +122,6 @@ trait Portal
     private function promos()
     {
         $s = $this->s; $h = '';
-        if (!$this->portal()) return '';
         foreach ($s->lines('promos') as $l) {
             $l = array_pad($l, 4, ''); if ($l[1] === '') continue;
             $u = self::link($l[3]); $in = (preg_match('#^(https?:)?/#i', $l[0]) ? '<img src="' . self::e($l[0]) . '" alt="" loading="lazy">' : '') . '<div><h3>' . self::e($l[1]) . '</h3>' . ($l[2] !== '' ? '<p>' . self::e($l[2]) . '</p>' : '') . '</div>';

@@ -11,8 +11,7 @@ class Settings
 {
     /** type, default, per language? */
     const FIELDS = [
-        'style' => ['select', 'portal'],
-        // the portal style
+        // the home page and the menu
         'megaOn' => ['bool', true], 'megaLabel' => ['text', 'Publish', true],
         'megaLinks' => ['area', "Submissions|Author guidelines|about/submissions#authorGuidelines\nSubmissions|Start a submission|about/submissions\nPolicies|About the journal|about\nPolicies|Privacy statement|about/privacy\nReview and publication|Editorial team|about/editorialTeam\nReview and publication|All issues|issue/archive", true],
         'megaTitle' => ['text', 'Submit your manuscript', true], 'megaText' => ['area', 'Read the author guidelines, then send your paper through this site.', true], 'megaBtn' => ['text', 'Learn more', true], 'megaBtnUrl' => ['text', 'about/submissions'],
@@ -21,16 +20,14 @@ class Settings
         'topicsOn' => ['bool', true], 'topicsTitle' => ['text', 'Browse by topic', true], 'topicsCount' => ['count', 8], 'topics' => ['area', '', true],
         'promosTitle' => ['text', 'Collections and calls', true], 'promos' => ['area', '', true],
         'socialSide' => ['bool', true], 'socialTitle' => ['text', 'Connect with us', true],
-        // all styles
+        // the look
         'primary' => ['color', '#0a2232'], 'sea' => ['color', '#1f8a9e'], 'accent' => ['color', '#f2b127'], 'soft' => ['color', '#8fd6d9'], 'background' => ['color', '#f8f3ec'], 'ink' => ['color', '#122c3c'],
-        'headFont' => ['select', 'dmserif'], 'font' => ['select', 'manrope'], 'corners' => ['select', 'card'], 'width' => ['int', 1240], 'ornament' => ['select', 'tide'], 'headLayout' => ['select', 'auto'], 'headTag' => ['text', '', true], 'headMark' => ['bool', true], 'headName' => ['bool', false], 'logoHeight' => ['count', 72],
+        'headFont' => ['select', 'dmserif'], 'font' => ['select', 'manrope'], 'corners' => ['select', 'card'], 'width' => ['int', 1240], 'ornament' => ['select', 'sun'], 'headLayout' => ['select', 'auto'], 'headTag' => ['text', '', true], 'headMark' => ['bool', true], 'headName' => ['bool', false], 'logoHeight' => ['count', 72],
         'topOn' => ['bool', true], 'topText' => ['text', '', true], 'topContact' => ['text', '', true],
         'sticky' => ['bool', true], 'submitLabel' => ['text', 'Submit your paper', true], 'submitUrl' => ['text', ''], 'showIssn' => ['bool', true],
-        'heroOn' => ['bool', true], 'heroTitle' => ['text', '', true], 'heroText' => ['area', '', true], 'heroTitleColor' => ['color', ''], 'heroTwoTone' => ['bool', true], 'heroBadge' => ['text', '', true],
-        'heroBtn' => ['text', 'Read the latest issue', true], 'heroBtnUrl' => ['text', 'issue/current'], 'heroChecks' => ['area', "Peer-reviewed\nOnline submission", true],
-        'heroArt' => ['select', 'cover'], 'heroImage' => ['url', ''], 'heroCardTitle' => ['text', 'Where would you like to start?', true], 'heroCardText' => ['text', '', true],
+        'heroCardTitle' => ['text', 'Where would you like to start?', true], 'heroCardText' => ['text', '', true],
         'heroLinks' => ['area', "fa-paper-plane|Submit a manuscript|Online, through this site|about/submissions\nfa-book|Read the current issue|The latest published articles|issue/current\nfa-archive|Browse the archive|All volumes and issues|issue/archive\nfa-users|Meet the editors|The people behind the journal|about/editorialTeam", true],
-        'quickOn' => ['bool', true],
+        'quickOn' => ['bool', false],
         'stepsOn' => ['bool', true], 'stepsEyebrow' => ['text', 'How it works', true], 'stepsTitle' => ['text', 'From manuscript to published article', true],
         'heroSteps' => ['area', "Submit|Send your manuscript through this site.\nPeer review|Reviewers read it and advise the editor.\nPublished|The accepted article appears in an issue.", true],
         'whyEyebrow' => ['text', '', true], 'whyTitle' => ['text', '', true], 'whyText' => ['area', '', true], 'whyItems' => ['area', '', true], 'whyStats' => ['area', '', true],
@@ -55,12 +52,7 @@ class Settings
         'scholarUrl' => ['text', ''], 'scholarSince' => ['text', ''], 'scholarAll' => ['text', ''], 'scholarAllSince' => ['text', ''], 'scholarH' => ['text', ''], 'scholarHSince' => ['text', ''],
         'scholarI10' => ['text', ''], 'scholarI10Since' => ['text', ''], 'scholarYears' => ['text', ''], 'scholarUpdated' => ['text', ''],
     ];
-    /** Defaults that differ from the list above, by style. */
-    const STYLES = [
-        'coast' => [],
-        'portal' => ['primary' => '#16205c', 'sea' => '#43308f', 'accent' => '#c21d5e', 'soft' => '#d3cdea', 'background' => '#efeff2', 'ink' => '#1c1d26', 'headFont' => 'same', 'font' => 'source', 'corners' => 'straight', 'headMark' => false, 'sticky' => false, 'quickOn' => false, 'stepsOn' => false, 'ctaOn' => true],
-    ];
-    const CHOICES = ['style' => ['portal', 'coast'], 'featSource' => ['latest', 'popular', 'article', 'own'], 'artSource' => ['latest', 'popular', 'issue'], 'artImages' => ['auto', 'always', 'never'], 'font' => ['manrope', 'jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'dmserif', 'poppins', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'heroArt' => ['cover', 'photo', 'links', 'none'], 'ornament' => ['tide', 'waves', 'sun', 'none'], 'headLayout' => ['auto', 'masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
+    const CHOICES = ['featSource' => ['latest', 'popular', 'article', 'own'], 'artSource' => ['latest', 'popular', 'issue'], 'artImages' => ['auto', 'always', 'never'], 'font' => ['manrope', 'jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'dmserif', 'poppins', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'ornament' => ['sun', 'none'], 'headLayout' => ['auto', 'masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
     const FONTS = [
         'jakarta' => ['Plus Jakarta Sans', 'Plus+Jakarta+Sans:wght@400;500;600;700;800', "'Plus Jakarta Sans'"],
         'inter' => ['Inter', 'Inter:wght@400;500;600;700;800', "'Inter'"],
@@ -84,12 +76,7 @@ class Settings
 
     public static function ml($n) { return !empty(self::FIELDS[$n][2]); }
 
-    /** Default of a setting in the style that is in use. */
-    public function def($n)
-    {
-        $style = $n === 'style' ? '' : $this->get('style');
-        return self::STYLES[$style][$n] ?? self::FIELDS[$n][1];
-    }
+    public function def($n) { return self::FIELDS[$n][1]; }
 
     private function stored($n)
     {
@@ -128,7 +115,7 @@ class Settings
     }
 
     /** What an earlier theme of the same family has stored, except its look: [name => value], ready to be saved here. */
-    const LOOK = ['style', 'primary', 'accent', 'soft', 'background', 'ink', 'headFont', 'font', 'corners', 'width', 'ornament', 'headLayout', 'headMark', 'heroTitleColor', 'heroArt', 'footerBg', 'ctaOn', 'logoHeight'];
+    const LOOK = ['primary', 'accent', 'soft', 'background', 'ink', 'headFont', 'font', 'corners', 'width', 'ornament', 'headLayout', 'headMark', 'footerBg', 'ctaOn', 'logoHeight'];
     public function fromOctavo()
     {
         $out = [];

@@ -3,7 +3,7 @@
 <version>
 	<application>meridian</application>
 	<type>plugins.themes</type>
-	<release>1.1.0.0</release>
+	<release>1.2.0.0</release>
 	<date>2027-01-01</date>
 	<lazy-load>1</lazy-load>
 	<class>MeridianThemePlugin</class>

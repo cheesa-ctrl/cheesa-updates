@@ -1,9 +1,11 @@
-/* Meridian Theme: gives lists of links in the sidebar the look of the theme, lets wide tables scroll, marks the open page in the menu, and search by year on the home page. */
+/* Meridian Theme: gives lists of links in the sidebar the look of the theme, lets wide tables scroll and marks the open page in the menu. */
 (function () {
   function bare(el) { var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('a, style, script'), function (x) { x.remove(); }); return c.textContent.replace(/[\s\u00a0|\u2022\u00b7\u203a\u00bb>-]+/g, ''); }
   function kids(el, tag) { return [].filter.call(el.children, function (x) { return tag.test(x.tagName); }); }
   function menu(ul) {
     var li = kids(ul, /^LI$/); if (!li.length || ul.querySelector('a img') || bare(ul).length > 12 || !li.every(function (x) { return x.querySelector('a'); })) return false;
+    // class names of an older theme would hide the sub-items or float them outside the block
+    ul.removeAttribute('class'); ul.removeAttribute('style'); [].forEach.call(ul.querySelectorAll('ul, ol, li'), function (y) { y.removeAttribute('class'); y.removeAttribute('style'); });
     ul.classList.add('md-links');
     [].forEach.call(ul.querySelectorAll('li'), function (x) {
       var sub = kids(x, /^(UL|OL)$/)[0], a = x.querySelector('a');
@@ -19,6 +21,7 @@
     return true;
   }
   [].forEach.call(document.querySelectorAll('.pkp_structure_sidebar .block_custom .content'), function (c) {
+    if (!c.textContent.trim() && !c.querySelector('img, svg, canvas, iframe, video, object, embed, input, button')) { var k = c.closest('.pkp_block'); setTimeout(function () { if (!c.textContent.trim() && !c.querySelector('img, svg, canvas, iframe, video, object')) k.hidden = true; }, c.querySelector('[id]') ? 1500 : 0); return; }
     if (c.querySelector('style, table, form, iframe')) return;
     var done = 0; [].forEach.call(c.querySelectorAll('ul, ol'), function (u) { if (!u.parentNode.closest('ul, ol') && menu(u)) done++; });
     if (!done && !c.querySelector('ul, ol, img, [style*="background"]') && c.querySelectorAll('a').length > 2 && bare(c).length < 12) { var d = document.createElement('div'); d.className = 'md-loose'; while (c.firstChild) d.appendChild(c.firstChild); c.appendChild(d); }
@@ -43,14 +46,4 @@
 (function () {
   function p(u) { return u.replace(/[?#].*$/, '').replace(/\/(index)?$/, ''); }
   [].forEach.call(document.querySelectorAll('.pkp_navigation_primary > li > a[href]'), function (a) { if (a.getAttribute('href').charAt(0) !== '#' && p(a.href) === p(location.href)) a.setAttribute('aria-current', 'page'); });
-})();
-(function () {
-  var f = document.querySelector('.md-search'), y = f && f.querySelector('#md-year');
-  if (!y) return;
-  f.addEventListener('submit', function () {
-    [].forEach.call(f.querySelectorAll('input[type=hidden]'), function (i) { i.remove(); });
-    if (!y.value) return;
-    var v = { dateFromYear: y.value, dateFromMonth: 1, dateFromDay: 1, dateToYear: y.value, dateToMonth: 12, dateToDay: 31 };
-    for (var k in v) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v[k]; f.appendChild(i); }
-  });
 })();

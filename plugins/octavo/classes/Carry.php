@@ -17,13 +17,17 @@ class Carry
     public static function note($html)
     {
         $html = (string) $html;
-        if (stripos($html, 'class') === false) return;
+        if (stripos($html, 'class') === false && stripos($html, ' id') === false) return;
         $own = preg_match_all('#<style\b[^>]*>(.*?)</style#is', $html, $x) ? implode(' ', $x[1]) : '';
         preg_match_all('#<[a-z][^<>]*?\sclass\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>"\']+))#i', $html, $m, PREG_SET_ORDER);
         foreach ($m as $a) foreach (preg_split('/\s+/', trim(end($a))) as $t) {
             if (preg_match('/^[a-z][\w-]{2,59}$/i', $t) && !preg_match('/^(pkp_|obj_|cmp_|oc-|page_|block_|fa$|fa-|customblock|cd-)/', $t) && !preg_match('/\.' . preg_quote($t, '/') . '(?![\w-])/', $own)) self::$used[$t] = 1;
         }
+        // an old theme may also have styled one part by its id
+        if (preg_match_all('/<[a-z][^<>]*?\sid\s*=\s*["\']?([a-z][\w-]{3,59})/i', $html, $m)) foreach ($m[1] as $t) if (!preg_match('/^(pkp|oc-|customblock|navigation)/i', $t) && !preg_match('/#' . preg_quote($t, '/') . '(?![\w-])/', $own)) self::$used['#' . $t] = 1;
     }
+
+    private static function q($t) { return ($t[0] === '#' ? '\\#' . preg_quote(substr($t, 1), '/') : '\\.' . preg_quote($t, '/')) . '(?![\\w-])'; }
 
     /** The rules for this page. */
     public static function css($plugin, $cid, $save)
@@ -62,7 +66,7 @@ class Carry
             foreach (array_merge((array) glob($d . '/*.css'), (array) glob($d . '/*/*.css'), (array) glob($d . '/*/*/*.css')) as $f) {
                 if (filesize($f) > 1500000) continue;
                 $c = (string) @file_get_contents($f);
-                $hit = array_filter($want, function ($t) use ($c) { return strpos($c, '.' . $t) !== false && preg_match('/\.' . preg_quote($t, '/') . '(?![\w-])/', $c); });
+                $hit = array_filter($want, function ($t) use ($c) { return strpos($c, $t) !== false && preg_match('/' . self::q($t) . '/', $c); });
                 if ($hit) { $css[$f] = $c; $has = array_unique(array_merge($has, $hit)); }
             }
             if ($has) { $n = basename($d); $sheets[$n] = [$d, $css, $has]; $rank[$n] = count($has); }
@@ -74,7 +78,7 @@ class Carry
             $want = array_diff($want, $take); $out = ''; $vars = []; $anim = [];
             foreach ($sheets[$n][1] as $file => $c) {
                 $c = preg_replace('#/\*.*?\*/#s', '', $c); $base = self::url($file); $tree = self::rules($c);
-                $out .= self::pick($tree, '/\.(' . implode('|', array_map(function ($t) { return preg_quote($t, '/'); }, $take)) . ')(?![\w-])/', self::MAX - $size - strlen($out), $base);
+                $out .= self::pick($tree, '/' . implode('|', array_map([self::class, 'q'], $take)) . '/', self::MAX - $size - strlen($out), $base);
                 self::defs($tree, $vars, $anim);
             }
             if ($out === '') continue;
@@ -119,7 +123,7 @@ class Carry
             } elseif (preg_match($re, $r[0])) {
                 // only the selectors that name one of the classes; "body.old-theme .box" becomes ".box"
                 $sel = [];
-                foreach (preg_split('/,(?![^(]*\))/', $r[0]) as $s) if (preg_match($re, $s)) $sel[] = trim(preg_replace('/^\s*(?:(?:html|body)[^\s>]*\s*>?\s*)+(?=\S)/i', '', $s));
+                foreach (preg_split('/,(?![^(]*\))/', $r[0]) as $s) if (preg_match($re, $s)) $sel[] = trim(preg_replace('/^\s*(?:(?:html|body)[^\s>]*(?:\s*>\s*|\s+))+(?=\S)/i', '', $s));
                 $b = preg_replace_callback('#url\(\s*(["\']?)(?!["\']?(?:data:|https?:|/|\#))([^"\')]+)\1\s*\)#i', function ($m) use ($base) { return 'url("' . $base . $m[2] . '")'; }, $r[1]);
                 if ($sel) $add = implode(',', $sel) . '{' . $b . '}';
             }
