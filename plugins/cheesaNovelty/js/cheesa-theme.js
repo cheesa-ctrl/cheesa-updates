@@ -110,16 +110,16 @@
     tiktok: 'fa-music', website: 'fa-globe'
   };
   function quickPanel() {
-    if (D.querySelector('.ch-quick, .jw-actions') || isArticle()) return;   // .jw-actions = widget Quick Actions sudah dipasang
+    if (CFG.quick === false || D.querySelector('.ch-quick, .jw-actions') || isArticle()) return;   // .jw-actions = widget Quick Actions sudah dipasang
     var cols = columns();
     if (!cols.sb) return;
     var b = makeBlock('ch-quick ch-keep', null);
     var btns = [
-      [CFG.submitUrl || base() + '/about/submissions', 'fa-paper-plane', 'Submit Your Paper'],
-      [CFG.reviewerUrl || base() + '/rolereg', 'fa-user-circle', 'Become a Reviewer']
+      [CFG.submitUrl, 'fa-paper-plane', 'Submit Your Paper'],
+      [CFG.reviewerUrl, 'fa-user-circle', 'Become a Reviewer']
     ];
     btns.forEach(function (x) {
-      var u = safe(x[0]); if (!u) return;
+      var u = x[0] && safe(x[0]); if (!u) return;   // kosong = tombol disembunyikan
       var a = el('a', 'ch-q-btn'); a.href = u;
       a.appendChild(icon(x[1])); a.appendChild(D.createTextNode(' ' + x[2]));
       b.content.appendChild(a);

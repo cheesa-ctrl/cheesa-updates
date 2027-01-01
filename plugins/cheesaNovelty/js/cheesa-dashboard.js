@@ -30,9 +30,10 @@
     header: 'M3 5h18v14H3zM3 10h18M6 7.500h4', hero: 'M3 5h18v14H3zM6 9h7M6 12h5M15.500 9h2.500v5h-2.500z', footer: 'M3 5h18v14H3zM3 15h18', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
     article: 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2Zm0 0v14', side: 'M3 5h18v14H3zM9 5v14', page: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
     link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', people: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.500c2 .8 3.500 2.800 3.500 5.500',
+    grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
     index: 'M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3Zm0 0v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5', copy: 'M12 4v11m-5-5 5 5 5-5M4 20h16', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
     up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', plus: 'M12 5v14M5 12h14', grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
-    image: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.500 9h.01', menu: 'M4 6h16M4 12h16M4 18h16', next: 'M9 6l6 6-6 6',
+    image: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.500 9h.01', menu: 'M4 6h16M4 12h16M4 18h16', next: 'M9 6l6 6-6 6', prev: 'M15 6l-6 6 6 6',
     desktop: 'M3 5h18v11H3zM9 20h6M12 16v4', tablet: 'M6 3h12v18H6zM11 18h2', phone: 'M8 3h8v18H8zM11 18h2', out: 'M8 16 17 7M9 7h8v8', check: 'M5 12.500l4.500 4.500L19 7.500', eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', x: 'M6 6l12 12M18 6 6 18'
   };
   function ico(n) {
@@ -111,7 +112,13 @@
   /* ---------- pratinjau ---------- */
   var frame = h('iframe', { title: 'Site preview', class: 'cd-frame' }), stage = h('div', { class: 'cd-stage' }, frame), W = { desktop: 1280, tablet: 820, phone: 390 }, dev = window.innerWidth < 700 ? 'phone' : 'desktop', timer, seq = 0, keepY = 0;
   var pick = h('select', { class: 'cd-in', 'aria-label': 'Page to preview', on: { change: function () { keepY = 0; go(pick.value); } } });
-  S.previews.forEach(function (p) { pick.appendChild(h('option', { value: p[1], text: p[0] })); });
+  var basePreviews = S.previews;
+  function fillPick() {
+    var v = pick.value; S.previews = basePreviews.concat(S.pages.map(function (p) { return [p.title || p.path, p.url, 'page:' + p.path.toLowerCase()]; }));
+    pick.textContent = ''; S.previews.forEach(function (p) { pick.appendChild(h('option', { value: p[1], text: p[0] })); });
+    if (v) pick.value = v;
+  }
+  fillPick();
   var devs = h('div', { class: 'cd-devs', role: 'group', 'aria-label': 'Screen size' }, [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['phone', 'Phone']].map(function (x) {
     return h('button', { type: 'button', 'aria-label': x[1], title: x[1], 'aria-pressed': x[0] === dev ? 'true' : 'false', on: { click: function () {
       dev = x[0]; [].forEach.call(devs.children, function (b) { b.setAttribute('aria-pressed', b === this ? 'true' : 'false'); }, this); fit();
@@ -245,22 +252,134 @@
     return h('div', { class: 'cd-stack' }, h('div', { class: 'cd-cells' }, h('div', { class: 'cd-cell' }, h('span', { class: 'cd-mini', text: 'Button text' }), text(m.t, function (v) { m.t = v; out(); }, { 'aria-label': 'Button text', placeholder: 'Register' })), h('div', { class: 'cd-cell' }, h('span', { class: 'cd-mini', text: 'Address' }), text(m.u, function (v) { m.u = v; out(); }, { 'aria-label': 'Button address', placeholder: 'https://…' }))),
       h('span', { class: 'cd-mini', text: 'Dropdown items (optional)' }), list(kids, { add: 'Add a dropdown item', make: function () { return ['', '']; }, change: out, body: function (r, ch) { return [['Text', 'Author'], ['Address', 'https://…']].map(function (c, j) { return h('div', { class: 'cd-cell' }, h('span', { class: 'cd-mini', text: c[0] }), text(r[j], function (v) { r[j] = v; ch(); }, { placeholder: c[1], 'aria-label': c[0] })); }); } }));
   }
+  /* ---------- dewan editor & reviewer ---------- */
+  var people = 'chBoard';   // daftar yang sedang dibuka: chBoard (editor) atau chReviewers
+  function readPeople(k) { try { var a = JSON.parse(cur[k] || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function board() {
-    var items = []; try { items = JSON.parse(cur.chBoard || '[]'); } catch (e) {}
+    var items = readPeople(people), rev = people === 'chReviewers';
     var cc = [['', 'Choose a country']].concat(Object.keys(S.countries).map(function (c) { return [c, S.countries[c]]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }));
     function fld(label, ctl, help) { return row(label, help, ctl); }
     return list(items, {
-      add: 'Add a person', empty: 'No people yet. The first one gets the large card.', make: function () { return { name: '', role: '', aff: '', cc: '', photo: '', orcid: '', scholar: '', scopus: '', sinta: '', other: '' }; },
+      add: rev ? 'Add a reviewer' : 'Add an editor', empty: rev ? 'No reviewers yet.' : 'No editors yet. The first one gets the large card.', make: function () { return { name: '' }; },
       confirm: function (p) { return 'Remove ' + (p.name || 'this person') + ' from the list?'; },
-      change: function (a) { set('chBoard', JSON.stringify(a)); },
-      head: function (p) { return [h('span', { class: 'cd-ph is-sm' }, p.photo ? h('img', { src: p.photo, alt: '', referrerpolicy: 'no-referrer' }) : (p.name || '?').charAt(0)), h('span', { class: 'cd-who' }, h('b', { text: p.name || 'No name yet' }), h('small', { text: p.role || 'No role yet' }))]; },
+      change: function (a) { set(people, JSON.stringify(a)); count(); },
+      head: function (p) { return [h('span', { class: 'cd-ph is-sm' }, p.photo ? h('img', { src: p.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : (p.name || '?').charAt(0)), h('span', { class: 'cd-who' }, h('b', { text: p.name || 'No name yet' }), h('small', { text: p.role || (rev ? p.aff || '' : 'No role yet') }))]; },
       body: function (p, ch) {
         function t(k, ph) { return text(p[k], function (v) { p[k] = v; ch(); }, { placeholder: ph || '' }); }
-        return [fld('Name', t('name')), fld('Role', t('role', 'Editor in Chief')), fld('Institution', t('aff')), fld('Country', select(p.cc, cc, function (v) { p.cc = v; ch(); }), 'The flag is added automatically.'),
+        return [fld('Name', t('name')), fld('Role', t('role', rev ? '' : 'Editor in Chief'), rev ? 'Optional.' : 'People with the same role are shown together.'), fld('Institution', t('aff')), fld('Country', select(p.cc, cc, function (v) { p.cc = v; ch(); }), 'The flag is added automatically.'),
           fld('Photo', image(p.photo, function (v) { p.photo = v; ch(); }), 'Upload a photo, or paste a Google Drive link that anyone can view.'), fld('ORCID iD', t('orcid', '0000-0000-0000-0000')), fld('Google Scholar profile', t('scholar', 'https://…')), fld('Scopus profile', t('scopus', 'https://…')), fld('SINTA profile', t('sinta', 'https://…')),
-          fld('Other profiles', area(p.other, function (v) { p.other = v; ch(); }, { rows: 3 }), 'One address per line, for example Web of Science or ResearchGate.')].map(function (r) { var l = r.querySelector('label'), c = r.querySelector('.cd-in'); if (l && c && !c.id) { c.id = 'f' + (++uid); l.htmlFor = c.id; } return r; });
+          fld('Other profiles', area(p.other, function (v) { p.other = v; ch(); }, { rows: 3 }), 'One address per line, for example Web of Science or ResearchGate.')].map(function (r) { var l = r.querySelector('label'), c = r.querySelector('.cd-in'); if (l && c && !c.id) { c.id = 'f' + (++uid); l.htmlFor = c.id; } return r; })
+          .concat(h('div', { class: 'cd-row' }, btn(rev ? 'Move to editors' : 'Move to reviewers', function () {
+            var from = readPeople(people), n = items.indexOf(p), other = rev ? 'chBoard' : 'chReviewers', to = readPeople(other);
+            to.push(from.splice(n, 1)[0]); cur[people] = JSON.stringify(from); set(other, JSON.stringify(to)); say((p.name || 'This person') + (rev ? ' moved to editors' : ' moved to reviewers'), 'ok'); show('board', true);
+          })));
       }
     });
+  }
+  var tabBox = h('div', { class: 'cd-seg', role: 'group', 'aria-label': 'List' });
+  function count() {
+    tabBox.textContent = '';
+    [['chBoard', 'Editors'], ['chReviewers', 'Reviewers']].forEach(function (x) { tabBox.appendChild(h('button', { type: 'button', 'aria-pressed': x[0] === people ? 'true' : 'false', on: { click: function () { if (people === x[0]) return; people = x[0]; show('board', true); boardPreview(); } } }, x[1] + ' (' + readPeople(x[0]).length + ')')); });
+  }
+  function boardPreview() { var k = cur[people === 'chBoard' ? 'chBoardPage' : 'chReviewersPage']; if (k || people === 'chBoard') previewOf(k ? 'page:' + k.toLowerCase() : 'team'); }
+  function pageSelect(k, label, help) {
+    var o = [['', 'None']].concat(S.pages.map(function (p) { return [p.path, p.title + ' (/' + p.path + ')']; }));
+    if (cur[k] && !S.pages.some(function (p) { return p.path === cur[k]; })) o.push([cur[k], '/' + cur[k]]);
+    var id = 'f' + (++uid);
+    return row(label, help, select(cur[k], o, function (v) { set(k, v); boardPreview(); }, { id: id }), id);
+  }
+  function importer() {
+    var rev = people === 'chReviewers', re = rev ? /review|mitra bestari/i : /editor|dewan/i, src = S.pages.map(function (p) { return [p.id, p.title + ' (/' + p.path + ')']; });
+    if (!rev) src.push(['team', 'Editorial Team text from OJS (Settings > Journal)']);
+    var hit = S.pages.filter(function (p) { return re.test(p.title + ' ' + p.path); }).sort(function (a, b) { return (/team|reviewer/i.test(b.title) ? 1 : 0) - (/team|reviewer/i.test(a.title) ? 1 : 0); })[0], from = hit ? hit.id : src.length ? src[0][0] : '';
+    if (!src.length) return null;
+    var go2 = btn('Import', async function () {
+      go2.disabled = true;
+      try {
+        var pg = (await api('pageGet', { id: from })).page, html = pg.content[S.lang] || pg.content[Object.keys(pg.content)[0]] || '', found = findPeople(html), have = readPeople(people);
+        if (!found.length) throw fail('No people were recognised on this page. Names need to be in bold, followed by the institution.');
+        var names = {}; have.forEach(function (p) { names[(p.name || '').toLowerCase()] = 1; });
+        var fresh = found.filter(function (p) { return !names[p.name.toLowerCase()]; });
+        cur[people] = JSON.stringify(have.concat(fresh));
+        var k = rev ? 'chReviewersPage' : 'chBoardPage'; if (pg.path) cur[k] = pg.path; else cur.chBoardTeam = 'on';
+        set(people, cur[people]); show('board', true); boardPreview();
+        say(fresh.length + (rev ? ' reviewers' : ' editors') + ' imported' + (found.length > fresh.length ? ', ' + (found.length - fresh.length) + ' were already in the list' : '') + '. Check the list, then click Save.', 'ok');
+      } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); }
+      go2.disabled = false;
+    });
+    return free('Import from a page', 'Reads the names, roles, institutions, photos and profile links from a page you already have. The text of that page is kept.', h('div', { class: 'cd-two' }, select(from, src, function (v) { from = v; }, { 'aria-label': 'Page to import from' }), go2));
+  }
+  var CC = { 'south korea': 'KR', 'republic of korea': 'KR', korea: 'KR', taiwan: 'TW', vietnam: 'VN', 'viet nam': 'VN', iran: 'IR', russia: 'RU', uk: 'GB', 'united kingdom': 'GB', england: 'GB', scotland: 'GB', usa: 'US', 'united states': 'US', 'united states of america': 'US', tanzania: 'TZ', 'brunei': 'BN', 'brunei darussalam': 'BN', turkey: 'TR', 'türkiye': 'TR', turkiye: 'TR', 'czech republic': 'CZ', 'hong kong': 'HK', macau: 'MO', syria: 'SY', laos: 'LA', bolivia: 'BO', venezuela: 'VE', moldova: 'MD', palestine: 'PS', 'ivory coast': 'CI', 'the netherlands': 'NL', uae: 'AE', 'p.r. china': 'CN', 'pr china': 'CN' };
+  function ccOf(name) {
+    var n = name.toLowerCase().replace(/[.\s]+$/, '').trim(); if (CC[n]) return CC[n];
+    for (var c in S.countries) if (S.countries[c].toLowerCase() === n) return c;
+    return '';
+  }
+  /** Baca daftar orang dari isi halaman: judul bagian = peran, teks tebal = nama, sisa baris = institusi & negara, tautan = profil. */
+  function findPeople(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html'), lines = [], L = null;
+    function nl(x) { if (L && (L.t.trim() || L.a.length || L.img.length)) lines.push(L); L = { t: '', b: '', rest: '', a: [], img: [], h: false }; if (x) lines.push(x); }
+    var BLOCK = /^(P|DIV|H[1-6]|LI|UL|OL|TABLE|TR|TD|TH|TBODY|SECTION|ARTICLE|FIGURE|BLOCKQUOTE)$/;
+    (function walk(n, bold, link) {
+      [].forEach.call(n.childNodes, function (c) {
+        if (c.nodeType === 3) { var t = c.nodeValue.replace(/[\s\u00a0]+/g, ' '); L.t += t; if (link) return; if (bold && !L.rest.replace(/[\s,]/g, '')) L.b += t; else L.rest += t; return; }
+        if (c.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(c.tagName)) return;
+        if (c.tagName === 'BR') return nl();
+        if (c.tagName === 'HR') return nl({ hr: true });
+        if (c.tagName === 'IMG') { L.img.push([c.getAttribute('src') || '', !L.t.trim(), +c.getAttribute('width') || 0, c.getAttribute('alt') || '']); return; }
+        if (c.tagName === 'A') { L.a.push([c.getAttribute('href') || '', c.textContent.trim()]); walk(c, bold, !bold); return; }
+        var blk = BLOCK.test(c.tagName), hd = /^H[1-6]$/.test(c.tagName); if (blk) nl();
+        if (hd) L.h = true;
+        walk(c, bold || /^(B|STRONG)$/.test(c.tagName) || /font-weight:\s*(bold|[6-9]00)/i.test(c.getAttribute('style') || ''), link);
+        if (blk) nl();
+      });
+    })((nl(), doc.body), false, false);
+    nl();
+    function prof(u) { return /orcid\.org|scholar\.google|scopus\.com|sinta\.|publons|webofscience|researcherid|researchgate|linkedin/i.test(u); }
+    function clean(t) { return t.replace(/\s+/g, ' ').replace(/^[\s,;:.\-–|]+|[\s,;:\-–|]+$/g, '').trim(); }
+    function abs(u) { try { var x = new URL(u, S.urls.site); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } }
+    /** Tebal satu baris penuh: nama bila segera diikuti institusi/profil, judul bila langsung diikuti nama lain. */
+    function isTitle(i) {
+      if (/\b(editors?|editorial|advisory|reviewers?|board|members?|managing|dewan|redaksi|mitra bestari|pelaksana)\b/i.test(lines[i].b) && !/,/.test(lines[i].b) && !lines[i].a.length) return true;
+      var n = lines[i + 1]; while (n && n.img && n.img.length && !n.t.trim()) n = lines[++i + 1];
+      return !n || n.hr || n.h || (!!n.b.trim() && !n.a.length);
+    }
+    function place(p, t) {
+      var a = clean(t).split(/\s*,\s*/).filter(Boolean); if (!a.length) return;
+      var c = ccOf(a[a.length - 1]); if (c) { p.cc = c; a.pop(); }
+      if (a.length) p.aff = p.aff ? p.aff : a.join(', ');
+    }
+    var out = [], role = '', photo = '', p = null;
+    lines.forEach(function (l, i) {
+      if (l.hr) { p = null; photo = ''; return; }
+      var b = clean(l.b), rest = clean(l.rest), lead = l.img.filter(function (m) { return m[1] && !/orcid|scopus|scholar|sinta|icon|flag/i.test(m[0].split('/').pop() + m[3]) && !(m[2] && m[2] < 40); })[0];
+      if (lead && (!l.t.trim() || b)) { photo = abs(lead[0]); }
+      if (l.h && !l.a.some(function (a) { return prof(a[0]); }) && !/,/.test(l.t)) { if (clean(l.t)) role = clean(l.t); p = null; return; }
+      if (b && b.length > 2 && !/^(scopus|orcid|sinta|google|email|h-?index)/i.test(b)) {
+        if (!rest && !l.a.some(function (a) { return prof(a[0]); }) && isTitle(i)) { role = b.replace(/:$/, ''); p = null; return; }
+        p = { name: b, role: role }; if (photo) { p.photo = photo; photo = ''; }
+        place(p, rest); out.push(p);
+      } else if (p && !l.a.length && rest && !p.aff && !/\bID\b|https?:/i.test(rest)) place(p, rest);
+      if (!p) return;
+      l.a.forEach(function (a) {
+        var u = a[0], m;
+        if (/orcid\.org/i.test(u)) { if ((m = (u + ' ' + a[1]).match(/\d{4}-\d{4}-\d{4}-\d{3}[\dX]/i))) p.orcid = p.orcid || 'https://orcid.org/' + m[0].toUpperCase(); }
+        else if (/scholar\.google/i.test(u)) { if (/user=/.test(u)) p.scholar = p.scholar || abs(u); }
+        else if (/scopus\.com/i.test(u)) { if (/\d{5}/.test(u)) p.scopus = p.scopus || abs(u); }
+        else if (/sinta\./i.test(u)) { if (/\d/.test(u)) p.sinta = p.sinta || abs(u); }
+        else if (/^https?:\/\/[^\/]+\/./i.test(u)) p.other = (p.other ? p.other + '\n' : '') + abs(u);
+      });
+      var id = !p.scopus && l.t.match(/scopus[^\d]{0,20}(\d{9,12})/i); if (id) p.scopus = 'https://www.scopus.com/authid/detail.uri?authorId=' + id[1];
+    });
+    return out;
+  }
+  function boardPanel() {
+    count(); var rev = people === 'chReviewers';
+    var none = !readPeople(people).length, imp = importer();
+    return [tabBox, none && imp,
+      rev ? group('Where the reviewers appear', '', pageSelect('chReviewersPage', 'Page', 'Cards replace the text of this page. Choose None to show the text again.')) :
+        group('Where the editors appear', '', pageSelect('chBoardPage', 'Page', 'Cards replace the text of this page. Choose None to show the text again.'), ext('chBoardTeam', 'Cards on the OJS editorial team page', 'The page at /about/editorialTeam.', 'switch'), ext('chBoardHome', 'Cards on the home page', '', 'switch'), ext('chBoardTitle', 'Title on the home page'), ext('chBoardHomeCount', 'Number of people on the home page', '', 'select', [['1', '1'], ['3', '3'], ['4', '4'], ['5', '5'], ['7', '7'], ['9', '9'], ['0', 'All']])),
+      !none && imp, free(rev ? 'Reviewers' : 'Editors', '', board())];
   }
 
   /** Isian otomatis dari opsi tema */
@@ -280,6 +399,7 @@
     var id = 'f' + (++uid), v = cur[k], fn = function (x) { set(k, x); };
     if (kind === 'switch') return switchRow(label, help, v === 'on', function (x) { fn(x ? 'on' : 'off'); });
     if (kind === 'bool') return switchRow(label, help, !!v, fn);
+    if (kind === 'count') return row(label, help, text(v, function (x) { if (/^\d+$/.test(x) && +x > 0) fn(String(+x)); }, { id: id, type: 'number', min: 1 }), id);
     var c = kind === 'color' ? color(v, fn, id, arg) : kind === 'select' ? select(v, arg, fn, { id: id }) : kind === 'code' ? area(v, fn, { id: id, rows: arg || 12, class: 'cd-in is-code', spellcheck: 'false' }) : kind === 'area' ? area(v, fn, { id: id }) :
       kind === 'num' ? text(v, function (x) { fn(parseInt(x, 10) || 0); }, { id: id, type: 'number', min: 0 }) : kind === 'image' ? image(v, fn, 1600) : text(v, fn, { id: id });
     return row(label, help, c, id, kind === 'code');
@@ -332,55 +452,145 @@
     }
     draw(); return row('Journal style sheet', 'A .css file loaded after the theme.', box);
   }
-  /** Blok sidebar: yang aktif di atas sesuai urutan, sisanya di bawah. */
+  /** Blok sidebar: yang aktif di atas sesuai urutan, sisanya di bawah.
+      Journal Issue dan Quick Actions juga dibuat sendiri oleh tema bila bloknya belum dipasang; di sini keduanya satu sakelar. */
+  var OWN = { journalwidgetissue: 'chCoverCard', journalwidgetactions: 'chQuick' };
+  var TITLES = { journalwidgetissue: ['chLeftBlocks', 'Journal Issue'], journalwidgetactions: ['chRightBlocks', 'Actions'] };
+  var GOTO = { journalwidgetactions: 'quick', journalwidgeteditorial: 'board', journalwidgetscholar: 'citations', journalwidgetscopus: 'citations' };
   function sideBlocks() {
     var k = 'ctx.sidebar', box = h('div', { class: 'cd-list' });
     function draw() {
-      var on = cur[k].split(',').filter(Boolean), off = Object.keys(S.blocks).filter(function (b) { return on.indexOf(b) < 0; }).sort(function (a, b) { return S.blocks[a].localeCompare(S.blocks[b]); });
+      var on = cur[k].split(',').filter(Boolean), own = Object.keys(OWN).filter(function (b) { return S.blocks[b] && on.indexOf(b) < 0 && cur[OWN[b]] !== 'off'; });
+      var off = Object.keys(S.blocks).filter(function (b) { return on.indexOf(b) < 0 && own.indexOf(b) < 0; }).sort(function (a, b) { return S.blocks[a].localeCompare(S.blocks[b]); });
       function put(a) { set(k, a.join(',')); draw(); }
       function move(i, j) { var a = on.slice(), x = a.splice(i, 1)[0]; a.splice(j, 0, x); put(a); }
+      function flip(b, act) {
+        if (OWN[b]) cur[OWN[b]] = 'off';
+        if (act) { put(on.filter(function (x) { return x !== b; })); return; }
+        var t = TITLES[b], low = t && (cur.chLeftBlocks + ',' + cur.chRightBlocks).toLowerCase().split(',').map(function (x) { return x.trim(); });
+        if (t && low.indexOf(t[1].toLowerCase()) < 0) cur[t[0]] = [t[1]].concat(cur[t[0]].trim() || []).join(', ');
+        put(on.concat(b));
+      }
       box.textContent = '';
-      on.concat(off).forEach(function (b, i) {
-        var act = i < on.length, name = S.blocks[b] || b;
-        box.appendChild(h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-block' }, h('span', { class: 'cd-who' }, h('b', { text: name })),
-          act && [ibtn('up', 'Move ' + name + ' up', function () { move(i, i - 1); }, i === 0), ibtn('down', 'Move ' + name + ' down', function () { move(i, i + 1); }, i === on.length - 1)],
-          h('button', { type: 'button', role: 'switch', class: 'cd-sw', 'aria-label': name, 'aria-checked': act ? 'true' : 'false', on: { click: function () { put(act ? on.filter(function (x) { return x !== b; }) : on.concat(b)); } } }))));
+      own.concat(on, off).forEach(function (b, n) {
+        var i = n - own.length, act = n < own.length + on.length, name = S.blocks[b] || b, mine = b.indexOf('journalwidget') === 0;
+        box.appendChild(h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-block' }, h('span', { class: 'cd-who' }, h('b', { text: name }), mine && b !== 'journalwidgetissue' && h('a', { class: 'cd-mini', href: '#' + (GOTO[b] || 'widgets'), text: 'Settings' })),
+          act && i >= 0 && [ibtn('up', 'Move ' + name + ' up', function () { move(i, i - 1); }, i === 0), ibtn('down', 'Move ' + name + ' down', function () { move(i, i + 1); }, i === on.length - 1)],
+          h('button', { type: 'button', role: 'switch', class: 'cd-sw', 'aria-label': name, 'aria-checked': act ? 'true' : 'false', on: { click: function () { flip(b, act); } } }))));
       });
     }
     draw(); return box;
   }
+
+  /* ---------- isi widget ---------- */
+  function w(k, l, help, kind, arg) { return ext('w.' + k, l, help, kind, arg); }
+  function widgetsPanel() {
+    return [
+      h('p', { class: 'cd-gh' }, 'Turn widgets on and change their order under ', h('a', { href: '#side', text: 'Sidebar' }), '. Colours follow ', h('a', { href: '#look', text: 'Colours and fonts' }), '.'),
+      free('Journal Menu', 'Links with an icon. Icon names come from Font Awesome 4, for example fa-bullseye or fa-file-text. The address can be a full link or a page of this journal, such as about/submissions.', lines('w.menuItems', [['Icon', 'fa-bullseye'], ['Text', 'Focus & Scope'], ['Address', 'about']], { add: 'Add a link', empty: 'No links yet, so this widget is hidden.' })),
+      group('Automatic widgets', 'Filled from the data in OJS.', w('volumesYears', 'Published Volumes: years', '', 'count'), w('diversityMax', 'Author Diversity: rows', 'Counted from the Country of the authors of published articles.', 'count'), w('diversityMore', 'Author Diversity: details link', 'Optional.'), w('newsMax', 'News: announcements', '', 'count'),
+        w('keywordsMax', 'Keywords Cloud: keywords', '', 'count'), w('popularMax', 'Most Accessed: articles', '', 'count'), w('popularPeriod', 'Most Accessed: period', '', 'select', [['all', 'All time'], ['12', 'Last 12 months']]), w('visitorsMax', 'Visitors: countries', 'Needs Geo Location in the OJS Usage Statistics plugin.', 'count'),
+        w('editorialMax', 'Editorial Board: people', 'The first people in the Editors list.', 'count'), w('cacheHours', 'Recount every (hours)', 'For Keywords, Most Accessed and Visitors. They are also recounted when an article or issue is published.', 'count')),
+      group('Poster / Flyer', '', w('posterTitle', 'Title'), w('posterImg', 'Image', '', 'image'), w('posterAlt', 'Alternative text'), w('posterUrl', 'Link', 'Optional.'))
+    ];
+  }
+
+  /* ---------- sitasi: Google Scholar & Scopus ---------- */
+  function citationsPanel() {
+    return [
+      h('p', { class: 'cd-gh' }, 'Shown by the Google Scholar Citation and Scopus Citation widgets. Turn them on under ', h('a', { href: '#side', text: 'Sidebar' }), '.'),
+      free('Scopus data from PDF', 'Use Print > Save as PDF on two Scopus pages: the document list of this journal (for the article table), and View cited by (for the citations and the chart per year). First set "Display results" at the bottom of the page so that every document is shown.', scopusBox()),
+      group('Scopus numbers', 'These are not in the PDF. Empty numbers are hidden.', w('scopusCiteScore', 'CiteScore'), w('scopusCiteYear', 'CiteScore year'), w('scopusQuartile', 'Quartile'), w('scopusSjr', 'SJR'), w('scopusSnip', 'SNIP'), w('scopusH', 'h-index')),
+      group('Scopus links', '', w('scopusDocsPdf', 'Document list (PDF on Google Drive)', 'Shown as "Source" below the article table.'), w('scopusCitedPdf', 'Cited by (PDF on Google Drive)'), w('scopusUrl', 'Scopus page', 'Used until the article list has been filled from a PDF.')),
+      group('Google Scholar', 'Copy the numbers from the Google Scholar profile.', w('scholarUrl', 'Profile link'), w('scholarAll', 'Citations, all'), w('scholarAllSince', 'Citations, recent years'), w('scholarH', 'h-index, all'), w('scholarHSince', 'h-index, recent years'), w('scholarI10', 'i10-index, all'), w('scholarI10Since', 'i10-index, recent years'),
+        w('scholarSince', 'Name of the recent years column', 'For example Since 2021. Leave empty for the last five years.'), w('scholarYears', 'Citations per year', 'For example 2023:20, 2024:31.'), w('scholarUpdated', 'Updated on'))
+    ];
+  }
+  function script(u) { return new Promise(function (ok, no) { var s = h('script', { src: u, on: { load: ok, error: function () { no(fail('The PDF reader could not be loaded. Try again.')); } } }); D.head.appendChild(s); }); }
+  var pdfReady;
+  function pdfTools() {   // pembaca PDF (1,4 MB) hanya diambil saat dipakai
+    if (!pdfReady) pdfReady = script(S.scopusJs[0]).then(function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = S.scopusJs[2]; return script(S.scopusJs[1]); }).catch(function (e) { pdfReady = null; throw e; });
+    return pdfReady;
+  }
+  function pdfDate(raw, file) {
+    var m = /^D:(\d{4})(\d\d)(\d\d)(\d\d)?(\d\d)?(\d\d)?(?:([+\-Z])(\d\d)?'?(\d\d)?)?/.exec(raw || ''), d = new Date(file.lastModified || Date.now());
+    if (m) { var off = m[7] && m[7] !== 'Z' ? (m[7] === '-' ? -1 : 1) * ((+m[8] || 0) * 60 + (+m[9] || 0)) : 0; d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] || 0, +m[5] || 0, +m[6] || 0) - off * 60000); }
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  async function readPdf(file) {
+    var doc; try { doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise; } catch (e) { return { name: file.name, date: '', result: { kind: '', rows: [], facet: {} } }; }
+    var meta = await doc.getMetadata().catch(function () { return {}; }), pages = [];
+    for (var n = 1; n <= doc.numPages; n++) {
+      var pg = await doc.getPage(n), v = pg.getViewport({ scale: 1 }), c = await pg.getTextContent();
+      pages.push({ width: v.width, height: v.height, items: c.items.map(function (i) { return { s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: i.height }; }) });
+    }
+    doc.destroy();
+    return { name: file.name, date: pdfDate(meta.info && meta.info.CreationDate, file), result: window.JwScopusParse.parse(pages) };
+  }
+  function scopusBox() {
+    var status = h('p', { text: S.scopus }), out = h('div', { role: 'status' }), data = null;
+    var f = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true }), pickB = btn('Choose PDF files', function () { f.click(); });
+    var sv = btn('Save Scopus data', async function () {
+      var p = {}; sv.disabled = true;
+      if (data.docs && data.docs.rows.length) p.docs = { total: data.docs.total, date: data.docs.date, rows: data.docs.rows };
+      if (data.citedby && data.citedby.total) p.citedby = { total: data.citedby.total, date: data.citedby.date, years: data.citedby.years };
+      try { var j = await api('scopusSave', p); S.scopus = status.textContent = j.scopus; out.textContent = ''; sv.hidden = true; say('Scopus data saved', 'ok'); refresh(); } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); }
+      sv.disabled = false;
+    }, 'is-main');
+    sv.hidden = true;
+    function line(good, t) { out.appendChild(h('p', { class: good ? 'cd-good' : 'cd-warn', text: t })); }
+    f.addEventListener('change', async function () {
+      var files = [].slice.call(f.files); f.value = ''; if (!files.length) return;
+      data = null; sv.hidden = true; pickB.disabled = true; out.textContent = 'Reading the PDF…';
+      try {
+        await pdfTools(); var all = []; for (var i = 0; i < files.length; i++) all.push(await readPdf(files[i]));
+        var r = window.JwScopusParse.combine(all), ok = false; out.textContent = '';
+        if (r.docs) { ok = r.docs.rows.length > 0; line(r.docs.complete, 'Article list: ' + r.docs.rows.length + ' of ' + r.docs.total + ' documents read, ' + r.docs.rows.reduce(function (n, x) { return n + x.cites; }, 0) + ' citations.' + (r.docs.complete ? '' : ' The table will be incomplete. Show every document in Scopus before printing, or choose the PDF of every page together.')); }
+        if (r.citedby) {
+          ok = ok || r.citedby.total > 0; line(true, 'Cited by: ' + r.citedby.total + ' citing documents.');
+          if (r.citedby.years) line(true, 'Per year: ' + Object.keys(r.citedby.years).sort().map(function (y) { return y + ': ' + r.citedby.years[y]; }).join(', ') + '.');
+          else line(false, 'The chart per year stays as it is, because this PDF has only ' + r.citedby.rows.length + ' of ' + r.citedby.total + ' documents. Show every document in Scopus before printing, or choose the PDF of every page together.');
+          if (r.docs && r.citedby.selected && r.citedby.selected !== r.docs.total) line(false, 'The cited by PDF was made from ' + r.citedby.selected + ' documents, but the article list has ' + r.docs.total + '. Check that both come from the same search.');
+        }
+        r.unknown.forEach(function (n) { line(false, n + ' is not a PDF of a Scopus results page, so it is skipped.'); });
+        data = r; sv.hidden = !ok;
+      } catch (e) { out.textContent = ''; line(false, 'The PDF cannot be read: ' + (e && e.message || e)); }
+      pickB.disabled = false;
+    });
+    return h('div', { class: 'cd-card cd-row' }, status, h('p', { class: 'cd-gh', text: 'The PDF is read in your browser and is not uploaded. Scopus data is stored as soon as you click Save Scopus data.' }), out, h('div', { class: 'cd-btns' }, pickB, sv, f));
+  }
+
   function group(title, help) { return h('section', { class: 'cd-group' }, title && h('h2', { text: title }), help && h('p', { class: 'cd-gh', text: help }), h('div', { class: 'cd-card' }, [].slice.call(arguments, 2))); }
   function free(title, help, node) { return h('section', { class: 'cd-group' }, h('h2', { text: title }), help && h('p', { class: 'cd-gh', text: help }), node); }
 
   var PALETTES = [['CHEESA', '#030271', '#ed991f'], ['Ocean blue', '#0b3a5b', '#f2b630'], ['Dark green', '#0f4a3a', '#e0a030'], ['Maroon', '#6b1230', '#e8a33d'], ['Charcoal', '#1f2937', '#f59e0b']];
   function heroPanel() {
-    if (!S.hero) return [h('p', { class: 'cd-empty', text: 'The hero comes from the Journal Hero plugin. Install and enable that plugin, then reload this page.' })];
     function e(k, l, help, kind, arg) { return ext('hero.' + k, l, help, kind, arg); }
     return [
-      group('Look', '', e('style', 'Style', 'Carousel: title, highlights and issue covers. Profile: latest cover, journal facts, statistics and the submission card.', 'select', [['carousel', 'Carousel'], ['profile', 'Profile']]), e('pages', 'Show on', '', 'select', [['home', 'Home page only'], ['all', 'All pages']]),
+      group('', '', ext('chHero', 'Show the hero', 'Colours and font follow the Colours and fonts section.', 'switch')),
+      group('Look', '', e('style', 'Style', 'Carousel: title, highlights and issue covers. Profile: latest cover, journal facts, statistics and the submission card.', 'select', [['carousel', 'Carousel'], ['profile', 'Profile']]), e('pages', 'Show on', '', 'select', [['home', 'Home page only'], ['all', 'All pages']]), e('extraPages', 'Extra pages', 'With "Home page only", the hero also shows on these pages. Use the part of the address after the journal name, for example about, separated by commas.'),
         e('position', 'Position', '', 'select', [['beforeHeader', 'At the very top, above the header'], ['beforeMenu', 'Inside the header, above the menu'], ['afterHeader', 'Directly below the header and menu'], ['beforeContent', 'Just before the main content']]),
-        e('layout', 'Width', '', 'select', [['boxed', 'Same width as the content'], ['full', 'Full screen width']]), e('size', 'Height', '', 'select', [['compact', 'Compact'], ['normal', 'Large']]),
-        e('font', 'Font', '', 'select', [['inter', 'Inter'], ['interSerif', 'Inter with a serif title'], ['jakarta', 'Plus Jakarta Sans'], ['outfit', 'Outfit'], ['theme', 'Same as the theme']]), e('colorPrimary', 'Main colour', '', 'color'), e('colorAccent', 'Accent colour', '', 'color'), e('colorRank', 'Accreditation label colour', '', 'color')),
+        e('layout', 'Width', '', 'select', [['boxed', 'Same width as the content'], ['full', 'Full screen width']]), e('boxWidth', 'Exact width (px)', '0 = same width as the content.', 'num'), e('size', 'Height', '', 'select', [['compact', 'Compact'], ['normal', 'Large']]),
+        e('hideSiteName', 'Join the hero to the top of the page', 'Hides the site name or logo, and the elements below, on pages with the hero.', 'bool'), e('hideSelectors', 'Also hide (CSS selectors)', 'Separate with commas. .ch-issn > a = the ISSN links in the header.'), e('colorRank', 'Accreditation label colour', '', 'color')),
       group('Content', 'Leave the title or description empty to use the journal data from OJS.', e('heroTitle', 'Title'), e('subtitle', 'Subtitle', 'Used by the Profile style.'), e('eyebrow', 'Small text above the title'), e('heroDescription', 'Description', '', 'area'), e('descriptionLength', 'Description length (characters)', '', 'num'),
-        e('stats', 'Statistics', 'Used by the Profile style. One statistic per line, in the same format as in the Journal Hero settings.', 'area'), e('showSubmit', 'Submission card', 'Used by the Profile style.', 'bool'), e('showFeatures', 'Journal highlights', '', 'bool'), e('showStrip', 'Feature strip below the hero', '', 'bool')),
-      group('Accreditation and ISSN', '', e('rankLabel', 'Accreditation label'), e('rankValue', 'Accreditation value'), e('rankUrl', 'Accreditation link'), e('showIssn', 'Show the ISSN', '', 'bool'), e('printIssnUrl', 'Print ISSN link'), e('onlineIssnUrl', 'Online ISSN link'), e('doiPrefix', 'DOI prefix'), e('license', 'Licence'), e('frequency', 'Publication frequency')),
+        e('stats', 'Statistics', 'Used by the Profile style. Up to four lines, each as value | label, for example 38% | Acceptance rate.', 'area'), e('showSubmit', 'Submission card', 'Used by the Profile style.', 'bool'), e('showFeatures', 'Journal highlights', '', 'bool'), e('showStrip', 'Feature strip below the hero', '', 'bool')),
+      group('Accreditation and ISSN', '', e('rankLabel', 'Accreditation label'), e('rankValue', 'Accreditation value'), e('rankUrl', 'Accreditation link'), e('showIssn', 'Show the ISSN', '', 'bool'), e('printIssnUrl', 'Print ISSN link'), e('onlineIssnUrl', 'Online ISSN link'), e('doiPrefix', 'DOI prefix', 'Leave empty to take it from the DOI plugin.'), e('license', 'Licence', 'Leave empty to take it from the journal licence.'), e('frequency', 'Publication frequency', 'For example 2 per year.')),
       group('Images', '', e('media', 'Image beside the text', '', 'select', [['carousel', 'Covers of several issues'], ['current', 'Cover of the latest issue'], ['logo', 'Journal logo'], ['image', 'Your own image'], ['none', 'No image']]), e('mediaUrl', 'Your own image', '', 'image'), e('mediaLink', 'Image link'), e('coverCount', 'Number of covers', '', 'num'), e('backgroundUrl', 'Hero background', '', 'image'), e('useHomepageImage', 'Use the OJS homepage image as background', '', 'bool'))
     ];
   }
 
   /* ---------- halaman statis ---------- */
   var pageEd = null, where = 'none';
-  function take(j) { ['pages', 'parents', 'templates', 'pagesOn', 'hasMenu', 'locales'].forEach(function (k) { if (k in j) S[k] = j[k]; }); }
+  function take(j) { ['pages', 'parents', 'templates', 'hasMenu', 'locales', 'nav'].forEach(function (k) { if (k in j) S[k] = j[k]; }); fillPick(); }
   async function pageDo(verb, data, okMsg) { try { var j = await api(verb, data); take(j); say(typeof okMsg === 'function' ? okMsg(j) : okMsg, 'ok'); show('pages', true); return j; } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); } }
   function whereSel(v, fn) { return select(v, [['none', 'Do not add to the menu'], ['top', 'Top level of the main menu']].concat(S.parents.map(function (p) { return [p.id, 'Under "' + p.title + '"']; })), fn, { 'aria-label': 'Place in the main menu' }); }
   function pagesPanel() {
-    if (!S.pagesOn) return [h('p', { class: 'cd-empty' }, 'Static pages use the "Static Pages Plugin" that comes with OJS. ', h('a', { href: S.urls.plugins, text: 'Enable it in the plugin list' }), ', then reload this page.')];
     var miss = S.templates.filter(function (t) { return !t.exists; });
     return [
       free('Pages of this journal', '', h('div', { class: 'cd-list' }, S.pages.length ? S.pages.map(function (p) {
         return h('div', { class: 'cd-item' }, h('div', { class: 'cd-line is-page' }, h('span', { class: 'cd-who' }, h('b', { text: p.title || p.path }), h('small', { text: '/' + p.path })), p.menu && h('span', { class: 'cd-tag', text: 'In the menu' }),
-          h('a', { class: 'cd-btn', href: p.url, target: '_blank', rel: 'noopener', text: 'Open' }), btn('Edit', function () { edit(p.id); }), ibtn('trash', 'Delete page', function () { if (confirm('Permanently delete the page "' + (p.title || p.path) + '"? Its content cannot be recovered.')) pageDo('pageDelete', { id: p.id }, 'Page deleted'); })));
-      }) : h('p', { class: 'cd-empty', text: 'There are no static pages yet.' }), btn('New page', function () { edit(0); }, 'is-main', 'plus'))),
+          h('span', { class: 'cd-acts' }, h('a', { class: 'cd-btn', href: p.url, target: '_blank', rel: 'noopener', text: 'Open' }), btn('Edit', function () { edit(p.id); }), ibtn('trash', 'Delete page', function () { if (confirm('Permanently delete the page "' + (p.title || p.path) + '"? Its content cannot be recovered.')) pageDo('pageDelete', { id: p.id }, 'Page deleted'); }))));
+      }) : h('p', { class: 'cd-empty', text: 'There are no pages yet.' }), btn('New page', function () { edit(''); }, 'is-main', 'plus'))),
       free('Pages journals usually need', 'Each page starts with a draft text and can be opened at its address straight away. Complete the parts in [square brackets] before you add it to the menu.', h('div', { class: 'cd-stack' },
         S.hasMenu && h('div', { class: 'cd-half' }, h('span', { class: 'cd-mini', text: 'Place in the main menu' }), whereSel(where, function (v) { where = v; })),
         h('div', { class: 'cd-tpls' }, S.templates.map(function (t) { return h('div', { class: 'cd-tpl' }, h('span', { text: t.title }), t.exists ? h('span', { class: 'cd-ok', title: 'Already exists' }, ico('check')) : btn('Create', function () { pageDo('pageCreate', { keys: [t.key], menu: where }, t.title + ' created'); })); })),
@@ -388,7 +598,7 @@
     ];
   }
   async function edit(id) {
-    var p = { id: 0, path: '', title: {}, content: {} };
+    var p = { id: '', path: '', title: {}, content: {} };
     if (id) try { p = (await api('pageGet', { id: id })).page; } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); return; }
     var locs = Object.keys(S.locales), loc = S.primary, mine = S.pages.filter(function (x) { return x.id === id; })[0], menu = 'none', autoPath = !id;
     var box = h('div'), out = h('div', { class: 'cd-msg', role: 'status' }), sv = btn('Save page', doSave, 'is-main'), path = text(p.path, function (v) { p.path = v; autoPath = false; touch(); }, { id: 'cd-path', spellcheck: 'false' });
@@ -399,7 +609,7 @@
       sv.disabled = true; out.className = 'cd-msg'; out.textContent = 'Saving…';
       var c = {}; for (var l in changed) c[l] = p.content[l] || '';
       try {
-        var j = await api('pageSave', { id: p.id, path: p.path, title: p.title, content: c, menu: menu }); take(j); p.id = j.id; mine = S.pages.filter(function (x) { return x.id === j.id; })[0]; changed = {}; menu = 'none';
+        var j = await api('pageSave', { id: p.id, path: p.path, title: p.title, content: c, menu: menu }); take(j); p.id = j.id; for (var bk in j.boardPages) if (cur[bk] === saved[bk]) cur[bk] = saved[bk] = j.boardPages[bk]; mine = S.pages.filter(function (x) { return x.id === j.id; })[0]; changed = {}; menu = 'none';
         if (pageEd) pageEd.touched = false; out.classList.add('is-ok'); out.textContent = 'Page saved'; draw();
       } catch (e) { out.classList.add('is-bad'); out.textContent = e.code === 'auth' ? 'You are signed out of OJS. Sign in on a new tab, then save again. Your text stays here.' : e.message; if (e.code === 'auth') add(out, [' ', h('a', { href: S.urls.login, target: '_blank', rel: 'opener', text: 'Sign in' })]); }
       sv.disabled = false;
@@ -436,6 +646,60 @@
     draw(); return wrap;
   }
 
+  /* ---------- susunan menu (Navigation) ---------- */
+  var navMenu = 0;
+  function navPanel() {
+    var N = S.nav, M = N.menus.filter(function (m) { return m.id === navMenu; })[0] || N.menus[0];
+    if (!M) return [h('p', { class: 'cd-empty', text: 'This journal has no menus yet. Create one in OJS under Website > Setup > Navigation.' })];
+    navMenu = M.id; bar.hidden = true;
+    var tree = copyOf(M.tree), openId = 0, box = h('div', { class: 'cd-list' }), rest = h('div', { class: 'cd-list' }), out = h('div', { class: 'cd-msg', role: 'status' }), sv = btn('Save menu', save2, 'is-main');
+    pageEd = { touched: false, save: save2, nav: true }; sv.disabled = true;
+    function ok(j, t) { take(j); pageEd.touched = false; sv.disabled = true; out.className = 'cd-msg is-ok'; out.textContent = t; refresh(); }
+    function bad(e) { out.className = 'cd-msg is-bad'; out.textContent = e.code === 'auth' ? 'You are signed out of OJS. Sign in on a new tab, then save again.' : e.message; }
+    async function save2() { if (!pageEd.touched) return; sv.disabled = true; try { ok(await api('navSave', { menu: M.id, tree: tree }), 'Menu saved'); } catch (e) { bad(e); sv.disabled = false; } }
+    function touch() { pageEd.touched = true; sv.disabled = false; out.className = 'cd-msg'; out.textContent = 'Menu not saved yet'; draw(); }
+    function used() { var u = {}; tree.forEach(function (t) { u[t.id] = 1; t.kids.forEach(function (k) { u[k] = 1; }); }); return u; }
+    function sub(it) { return it.kind === 'page' ? '/' + it.path : it.kind === 'link' ? it.url[S.lang] || 'Link' : it.type; }
+    function form(id, it, done) {
+      var t = Object.assign({}, it.title), u = Object.assign({}, it.url), b = btn('Save item', async function () {
+        b.disabled = true;
+        try {
+          var j = await api('itemSave', { id: id, title: t, url: u }); take(j); N = S.nav; openId = 0; out.className = 'cd-msg is-ok'; out.textContent = 'Item saved' + (pageEd.touched ? '. The menu order is not saved yet.' : ''); refresh(); if (done) done(j.item); draw();
+        } catch (e) { bad(e); b.disabled = false; }
+      }, 'is-main');
+      return h('div', { class: 'cd-body' }, langKeys.map(function (l) {
+        var more = langKeys.length > 1 ? ' (' + S.langs[l] + ')' : '', a = 'f' + (++uid), c = 'f' + (++uid);
+        return [row('Title' + more, it.kind === 'ojs' ? 'Leave empty to use the OJS title.' : '', text(t[l], function (v) { t[l] = v; }, { id: a, placeholder: it.kind === 'ojs' ? it.label : '' }), a), it.kind === 'link' && row('Address' + more, '', text(u[l], function (v) { u[l] = v; }, { id: c, placeholder: 'https://…' }), c)];
+      }), h('div', { class: 'cd-row' }, h('div', { class: 'cd-btns' }, b, it.kind === 'page' && btn('Edit page content', function () { if (pageEd.touched && !confirm('Close without saving the menu?')) return; pageEd = null; section = 'pages'; history.replaceState(null, '', '#pages'); show('pages'); edit('n' + id); }),
+        it.kind === 'link' && id && btn('Delete link', async function () { if (!confirm('Delete "' + it.label + '" from every menu?')) return; try { take(await api('itemDelete', { id: id })); N = S.nav; openId = 0; tree = tree.reduce(function (a, x) { x.kids = x.kids.filter(function (k) { return k !== id; }); return a.concat(x.id === id ? x.kids.map(function (k) { return { id: k, kids: [] }; }) : [x]); }, []); refresh(); draw(); out.className = 'cd-msg is-ok'; out.textContent = 'Link deleted'; } catch (e) { bad(e); } }, 'is-danger'))));
+    }
+    function line(id, tools, kid) {
+      var it = N.items[id], open = openId === id; if (!it) return null;
+      return h('div', { class: 'cd-item' + (kid ? ' is-kid' : '') }, h('div', { class: 'cd-line is-nav' }, h('button', { type: 'button', class: 'cd-sum', 'aria-expanded': open ? 'true' : 'false', on: { click: function () { openId = open ? 0 : id; draw(); } } }, h('span', { class: 'cd-who' }, h('b', { text: it.label }), h('small', { text: sub(it) }))), h('span', { class: 'cd-tools' }, tools)), open && form(id, it));
+    }
+    function swap(a, i, j) { var x = a.splice(i, 1)[0]; a.splice(j, 0, x); touch(); }
+    function draw() {
+      box.textContent = ''; rest.textContent = '';
+      tree.forEach(function (t, i) {
+        add(box, line(t.id, [ibtn('up', 'Move up', function () { swap(tree, i, i - 1); }, i === 0), ibtn('down', 'Move down', function () { swap(tree, i, i + 1); }, i === tree.length - 1),
+          ibtn('next', 'Make a submenu of the item above', function () { var up = tree[i - 1]; tree.splice(i, 1); up.kids = up.kids.concat(t.id, t.kids); touch(); }, i === 0), ibtn('x', 'Take out of the menu', function () { tree.splice.apply(tree, [i, 1].concat(t.kids.map(function (k) { return { id: k, kids: [] }; }))); touch(); })]));
+        t.kids.forEach(function (k, n) {
+          add(box, line(k, [ibtn('up', 'Move up', function () { swap(t.kids, n, n - 1); }, n === 0), ibtn('down', 'Move down', function () { swap(t.kids, n, n + 1); }, n === t.kids.length - 1),
+            ibtn('prev', 'Move to the top level', function () { t.kids.splice(n, 1); tree.splice(i + 1, 0, { id: k, kids: [] }); touch(); }), ibtn('x', 'Take out of the menu', function () { t.kids.splice(n, 1); touch(); })], true));
+        });
+      });
+      if (!tree.length) box.appendChild(h('p', { class: 'cd-empty', text: 'This menu is empty. Add items from the list below.' }));
+      var u = used(), ids = Object.keys(N.items).map(Number).filter(function (x) { return !u[x]; }).sort(function (a, b) { return N.items[a].label.localeCompare(N.items[b].label); });
+      ids.forEach(function (x) { add(rest, line(x, btn('Add', function () { tree.push({ id: x, kids: [] }); touch(); }))); });
+      if (!ids.length) rest.appendChild(h('p', { class: 'cd-empty', text: 'Every item is in this menu.' }));
+    }
+    var fresh = h('div'), nb = btn('New link', function () { nb.hidden = true; fresh.appendChild(h('div', { class: 'cd-item' }, form(0, { kind: 'link', title: {}, url: {}, label: '' }, function (id) { fresh.textContent = ''; nb.hidden = false; tree.push({ id: id, kids: [] }); touch(); }))); }, 'is-add', 'plus');
+    draw();
+    return [N.menus.length > 1 && h('div', { class: 'cd-half cd-pick' }, select(M.id, N.menus.map(function (m) { return [m.id, m.title]; }), function (v) { if (pageEd.touched && !confirm('Close without saving the menu?')) { this.value = M.id; show('nav', true); return; } navMenu = +v; show('nav', true); }, { 'aria-label': 'Menu' })),
+      free('Items in this menu', 'The order here is the order on the site. Click an item to rename it. Indented items appear in the dropdown.', box), h('div', { class: 'cd-list cd-group' }, fresh, nb, h('a', { class: 'cd-btn is-add', href: '#pages' }, ico('page'), 'New page')),
+      free('Not in this menu', '', rest), h('div', { class: 'cd-bar is-page' }, out, btn('Preview', openPv, 'cd-pvopen', 'eye'), sv)];
+  }
+
   /* ---------- salin & atur ulang ---------- */
   function copyPanel() {
     var f = h('input', { type: 'file', accept: '.json,application/json', hidden: true, on: { change: async function () {
@@ -448,13 +712,13 @@
       } catch (e) { say('This file does not contain settings from the CHEESA theme dashboard.', 'bad'); }
     } } });
     return [h('div', { class: 'cd-card' },
-      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Save the settings as a file' }), h('p', { text: 'Contains every setting in this dashboard except static pages. Uploaded images stay on the server and are not in the file.' })), btn('Download settings', function () {
+      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Save the settings as a file' }), h('p', { text: 'Contains every setting in this dashboard except pages and menus. Uploaded images stay on the server and are not in the file.' })), btn('Download settings', function () {
         var a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ type: 'cheesa-theme-settings', version: S.version, journal: S.journal.path, values: cur }, null, 1)], { type: 'application/json' })), download: 'cheesa-theme-' + S.journal.path + '-' + new Date().toISOString().slice(0, 10) + '.json' }); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       })),
       h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Load settings from a file' }), h('p', { text: 'The result shows in the preview first. The site changes only after you click Save.' })), btn('Choose a file', function () { f.click(); }), f),
-      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Return to the theme defaults' }), h('p', { text: 'Logo, images, footer content, sidebar blocks, the hero and static pages stay as they are. The site changes only after you click Save.' })), btn('Reset everything', function () {
-        if (!confirm('Reset all theme settings to the defaults? This also empties the editorial board.')) return;
-        for (var k in S.defaults) if (k in cur && k.indexOf('hero.')) cur[k] = S.defaults[k];
+      h('div', { class: 'cd-row' }, h('div', { class: 'cd-lab' }, h('label', { text: 'Return to the theme defaults' }), h('p', { text: 'Logo, images, footer content, sidebar blocks, the hero, widgets, pages and menus stay as they are. The site changes only after you click Save.' })), btn('Reset everything', function () {
+        if (!confirm('Reset all theme settings to the defaults? This also empties the lists of editors and reviewers.')) return;
+        for (var k in S.defaults) if (k in cur && !/^(hero|w)\.|^chHero$/.test(k)) cur[k] = S.defaults[k];
         stash(); show('copy', true); refresh(); say('Defaults loaded. Click Save to apply them.', 'ok');
       }, 'is-danger')))];
   }
@@ -470,26 +734,29 @@
       ['brand', 'Logo and images', 'image', 'The logo, homepage image, thumbnail and browser icon.', 'home', function () { return [langTabs(), group('', '', ctxImage('pageHeaderLogoImage', 'Logo', 'Shown at the top of every page.', 1200), ctxImage('homepageImage', 'Homepage image', '', 1920), opt('useHomepageImageAsHeader', 'Use the homepage image behind the header', ''),
         ctxImage('journalThumbnail', 'Journal thumbnail', 'A small image for the list of journals on this site.', 600), opt('showDescriptionInJournalIndex', 'Journal summary in the list of journals', ''), ctxImage('favicon', 'Favicon', 'The icon on the browser tab. A square image works best.', 96, true))]; }],
       ['header', 'Header', 'header', 'The top of the site and the main menu.', 'home', function () { return [group('Colours', '', opt('chIssnColor', 'ISSN numbers'), opt('chMenuIconColor', 'Menu icons'), opt('chLoginBg', 'Login button background'), opt('chLoginText', 'Login button text'), opt('chSearchBg', 'Search button'), opt('chMenuLine', 'Line below the menu')), free('Register button', 'Shown to visitors who are not logged in. Leave the text empty to use only the OJS user menu.', regMenu('chRegisterMenu'))]; }],
-      ['hero', 'Hero', 'hero', 'The large banner on the home page, from the Journal Hero plugin.', 'home', heroPanel],
+      ['hero', 'Hero', 'hero', 'The large banner with the journal description.', 'home', heroPanel],
       ['footer', 'Footer', 'footer', 'The bottom of every page.', 'home', function () { return [group('Colours', '', ext('chFooterBg', 'Footer background', 'Leave empty to follow the main colour.', 'color', 'Same as the main colour'), ext('chFooterLine', 'Line above the footer', 'Leave empty to follow the accent colour.', 'color', 'Same as the accent colour')), free('Content', 'Scripts in this code run on the site, so edit it with care.', h('div', null, langTabs(), ctxHtml('pageFooter', 'Footer content')))]; }]
     ]],
     ['Pages', [
-      ['home', 'Home page', 'home', 'What the front page shows, and in which order.', 'home', function () { return [group('Home page sections', '', opt('chCoverCard', 'Journal Issue card', 'Cover of the latest issue in the left column.'), opt('chUpcoming', 'Upcoming Issue tab', 'The next issue and its scheduled articles.'), opt('chHomeArticles', 'Articles of the latest issue', 'Off: the home page shows only the issue details.')),
+      ['home', 'Home page', 'home', 'What the front page shows, and in which order.', 'home', function () { return [group('Home page sections', '', opt('chUpcoming', 'Upcoming Issue tab', 'The next issue and its scheduled articles.'), opt('chHomeArticles', 'Articles of the latest issue', 'Off: the home page shows only the issue details.')),
         free('Left column', 'From top to bottom. Use the titles of sidebar blocks.', blockList('chLeftBlocks')), free('Right column', 'Blocks that are in neither list go to the bottom of this column.', blockList('chRightBlocks')),
         free('Additional content', 'Text shown on the home page.', h('div', null, langTabs(), ctxHtml('additionalHomeContent', 'Additional content')))]; }],
       ['articles', 'Articles and archive', 'article', 'Article cards and the article page.', 'article', function () { return [group('Article cards', '', opt('chCardStats', 'Author countries and statistics'), opt('chCardCitations', 'Dimensions citation badge')), group('Article page', '', opt('chCorrEmail', 'Corresponding author'), opt('chArticleFacts', 'Process dates, editor and licence'))]; }],
-      ['side', 'Sidebar', 'side', 'Which blocks are on, and where they appear.', 'about', function () { return [free('Blocks', 'Turn a block on to show it on the site.', sideBlocks()), free('Left column by page', 'For pages other than the home page. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
-      ['pages', 'Static pages', 'page', 'Create and edit guidelines and policies. Changes to pages are saved at once.', null, pagesPanel]
+      ['side', 'Sidebar', 'side', 'Which blocks and widgets are on, and where they appear.', 'home', function () { return [free('Blocks', 'Turn a block on to show it on the site. On the home page, its column is set under Home page. On other pages, the rules below decide.', sideBlocks()), free('Left column by page', 'For pages other than the home page. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
+      ['widgets', 'Widgets', 'grid', 'What the widgets in the sidebar show.', 'home', widgetsPanel],
+      ['pages', 'Pages', 'page', 'Pages made in OJS under Navigation or Static Pages. Changes are saved at once.', null, pagesPanel],
+      ['nav', 'Menu', 'menu', 'The items of the site menus and their order. Visitors see changes after you click Save menu.', 'home', navPanel]
     ]],
     ['Journal', [
-      ['quick', 'Buttons and social media', 'link', 'The quick button panel in the sidebar.', 'home', function () { return [group('Quick buttons', '', opt('chSubmitUrl', 'Submit Your Paper link'), opt('chReviewerUrl', 'Become a Reviewer link')), free('Social media', 'Names with an icon: Instagram, Whatsapp, Facebook, Twitter, X, Youtube, Linkedin, Telegram, Tiktok, Website, Email.', lines('chSocial', [['Name', 'Instagram'], ['Address', 'https://…']], { add: 'Add an account', empty: 'No accounts yet.' }))]; }],
-      ['board', 'Editorial board', 'people', 'Cards for the home page and the editorial team page. The first person gets the large card.', 'team', function () { return [group('', '', ext('chBoardTeam', 'Cards on the editorial team page', 'Off: the page shows the Editorial Team text from OJS.', 'switch'), ext('chBoardHome', 'Cards on the home page', '', 'switch'), ext('chBoardTitle', 'Title on the home page'), ext('chBoardHomeCount', 'Number of people on the home page', '', 'select', [['1', '1'], ['3', '3'], ['4', '4'], ['5', '5'], ['7', '7'], ['9', '9'], ['0', 'All']])), free('People', '', board())]; }],
+      ['quick', 'Buttons and social media', 'link', 'The Quick Actions panel in the sidebar.', 'home', function () { return [group('Quick buttons', '', opt('chSubmitUrl', 'Submit Your Paper link'), opt('chReviewerUrl', 'Become a Reviewer link')), free('Social media', 'Names with an icon: Instagram, Whatsapp, Facebook, Twitter, X, Youtube, Linkedin, Telegram, Tiktok, Website, Email.', lines('chSocial', [['Name', 'Instagram'], ['Address', 'https://…']], { add: 'Add an account', empty: 'No accounts yet.' }))]; }],
+      ['board', 'Editors and reviewers', 'people', 'Cards with photos and profile links, in two separate lists.', 'board', boardPanel],
+      ['citations', 'Citations', 'chart', 'Numbers from Scopus and Google Scholar.', 'scopus', citationsPanel],
       ['indexing', 'Indexing', 'index', 'The moving strip of indexing logos on the home page.', 'home', function () { return [free('Logo', 'If empty, the list is made automatically from the "CHEESA Profiles" block.', lines('chIndexing', [['Name', 'Google Scholar'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a logo', empty: 'No logos yet.' }))]; }]
     ]],
     ['System', [
       ['advanced', 'Advanced', 'code', 'Settings for people who know CSS.', 'home', function () { return [group('', '', ctxCss(), ext('chCustomCss', 'Extra CSS', 'Loaded after the theme styles on every public page.', 'code', 14), opt('chLegacy', 'Load the older CHEESA code from the theme'))]; }],
       ['copy', 'Copy and reset', 'copy', 'Back up the settings, take them to another journal, or start again.', 'home', copyPanel],
-      ['plugins', 'Plugins and versions', 'info', 'CHEESA plugins installed on the server.', null, function () { return [h('div', { class: 'cd-card' }, S.plugins.map(function (p) { return h('div', { class: 'cd-row is-switch' }, h('div', { class: 'cd-lab' }, h('label', { text: p.name }), h('p', { text: p.version })), h('span', { class: 'cd-tag' + (p.on ? '' : ' is-off'), text: p.on ? 'Enabled' : 'Disabled' })); })), h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.panel, text: 'Open CHEESA Control Panel' }), h('a', { class: 'cd-btn', href: S.urls.plugins, text: 'OJS plugin list' }))]; }]
+      ['plugins', 'Plugins and versions', 'info', 'CHEESA plugins installed on the server.', null, function () { return [h('div', { class: 'cd-card' }, S.plugins.map(function (p) { return h('div', { class: 'cd-row is-switch' }, h('div', { class: 'cd-lab' }, h('label', { text: p.name }), h('p', { text: p.version + (p.merged ? '. Now part of the theme, so this plugin can be deleted.' : '') })), h('span', { class: 'cd-tag' + (p.on ? '' : ' is-off'), text: p.on ? 'Enabled' : 'Disabled' })); })), h('div', { class: 'cd-btns' }, h('a', { class: 'cd-btn', href: S.urls.panel, text: 'Open CHEESA Control Panel' }), h('a', { class: 'cd-btn', href: S.urls.plugins, text: 'OJS plugin list' }))]; }]
     ]]
   ], ALL = {};
   /* ---------- kerangka ---------- */
@@ -514,11 +781,11 @@
     app.classList.toggle('is-full', !s[4]); bar.hidden = false; main.textContent = '';
     add(main, h('div', { class: 'cd-in-main' }, h('h1', { text: s[1] }), h('p', { class: 'cd-lead', text: s[3] }), s[5]()));
     main.scrollTop = keep ? y : 0;
-    if (!keep) { if (note && note[1] !== 'bad') note = null; paintBar(); if (s[4]) previewOf(s[4]); }
+    if (!keep) { if (note && note[1] !== 'bad') note = null; paintBar(); if (s[4] === 'board') boardPreview(); else if (s[4]) previewOf(s[4]); }
   }
   window.addEventListener('hashchange', function () {
     var id = location.hash.slice(1);
-    if (pageEd && pageEd.touched && !confirm('Close without saving this page?')) { history.replaceState(null, '', '#pages'); return; }
+    if (pageEd && pageEd.touched && !confirm(pageEd.nav ? 'Close without saving the menu?' : 'Close without saving this page?')) { history.replaceState(null, '', '#' + section); return; }
     show(id);
   });
   app.textContent = ''; add(app, [mobile, side, h('div', { class: 'cd-col1' }, main, bar), pv, dl]);

@@ -37,4 +37,18 @@ Buka dari dasbor OJS: **CHEESA Plugin > Theme Dashboard**, atau tombol *Theme da
 - Sejak 1.14.0 semua isian Appearance (Theme, Setup, Advanced) ada di dashboard. Di Appearance > Theme hanya tersisa pilihan tema dan tautan ke dashboard;
   tab Setup dan Advanced disembunyikan selama tema ini aktif. Datanya tetap disimpan di tempat yang sama dengan OJS, jadi muncul lagi bila tema diganti.
 - Pratinjau menampilkan perubahan sebelum disimpan. Pengunjung baru melihatnya setelah Save.
-- Hero memerlukan plugin Journal Hero, halaman statis memerlukan Static Pages Plugin.
+
+## Navigation, editor, dan reviewer (1.15.0)
+- **Pages**: halaman dari Website > Setup > Navigation (Custom Page) dan Static Pages dalam satu daftar. Halaman baru disimpan sebagai halaman Navigation.
+- **Menu**: urutan, submenu, judul, dan tautan pada menu utama dan menu pengguna. Membuat atau menghapus menu itu sendiri tetap di OJS.
+- **Editors and reviewers**: dua daftar terpisah. *Import from a page* membaca daftar dari halaman yang sudah ada. Kartu menggantikan isi halaman yang dipilih;
+  teks aslinya tetap tersimpan dan muncul lagi bila pilihan halaman dikembalikan ke None.
+
+## Hero dan widget menjadi bagian tema (1.16.0)
+Plugin Journal Hero dan Journal Widgets (Journal Portal Widgets) tidak diperlukan lagi.
+- Urutan: perbarui tema dulu, buka beranda sekali, cek tampilannya, baru nonaktifkan dan hapus kedua plugin itu.
+  Bila keduanya masih aktif, tema menahan tampilannya sehingga tidak muncul dua kali.
+- Pengaturan hero, widget, dan data PDF Scopus dibaca dari tempat simpan yang sama (`journalheroplugin`, `journalwidgetsplugin`), jadi tidak perlu diisi ulang. Menghapus plugin lewat OJS tidak menghapus data itu.
+- Isian yang dulu ganda kini satu: warna dan font (Colours and fonts), tombol cepat dan media sosial (Buttons and social media),
+  daftar editor (Editors and reviewers), kartu Journal Issue dan Quick Actions (Sidebar).
+- Bagian baru: **Widgets** (isi widget) dan **Citations** (Scopus dari PDF, Google Scholar). pdf.js 3.11.174 (`js/vendor`, Apache-2.0) hanya dimuat saat PDF dipilih.

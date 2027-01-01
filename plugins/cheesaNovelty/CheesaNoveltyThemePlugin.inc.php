@@ -15,6 +15,8 @@ require_once(__DIR__ . '/classes/CheesaThemeArticleMeta.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeDashboard.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeBoard.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemePageTemplates.inc.php');
+require_once(__DIR__ . '/classes/CheesaThemeHero.inc.php');
+require_once(__DIR__ . '/classes/widgets/CheesaWidgets.inc.php');
 
 class CheesaNoveltyThemePlugin extends ThemePlugin {
 
@@ -51,6 +53,8 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		}
 		// Lisensi: di domain/jurnal lain tema ini tampil seperti tema bawaan OJS (tanpa gaya & fitur CHEESA).
 		if ($this->license()) return;
+		$this->_widgets = new CheesaWidgets($this);
+		$this->_adoptOldPlugins();
 
 		/* ---------------- Opsi tema (Settings > Website > Appearance > Theme) ---------------- */
 		$this->addOption('chNavy', 'FieldColor', [
@@ -165,12 +169,12 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		]);
 		$this->addOption('chSubmitUrl', 'FieldText', [
 			'label' => '"Submit Your Paper" button link',
-			'description' => 'Leave empty to use the Submissions page of the journal.',
+			'description' => 'Leave empty to use the Submissions page of the journal. Type - to hide the button.',
 			'default' => '',
 		]);
 		$this->addOption('chReviewerUrl', 'FieldText', [
 			'label' => '"Become a Reviewer" button link',
-			'description' => 'Leave empty to use the /rolereg page.',
+			'description' => 'Leave empty to use the /rolereg page. Type - to hide the button.',
 			'default' => '',
 		]);
 		$this->addOption('chRegisterMenu', 'FieldTextarea', [
@@ -259,8 +263,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		$cfg = [
 			'left' => $this->_list($this->getOption('chLeftBlocks')),
 			'right' => $this->_list($this->getOption('chRightBlocks')),
-			'submitUrl' => trim((string) $this->getOption('chSubmitUrl')),
-			'reviewerUrl' => trim((string) $this->getOption('chReviewerUrl')),
+			'quick' => $this->extra('chQuick') !== 'off',
 			'social' => $this->_lines($this->getOption('chSocial'), 2),
 			'regMenu' => $this->_regMenu($this->getOption('chRegisterMenu')),
 			'coverCard' => $this->getOption('chCoverCard') !== 'off',
@@ -276,6 +279,11 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			$this->addScript('cheesa-legacy', 'js/cheesa-legacy.js' . $this->_ver());
 		}
 		$this->addScript('cheesa-theme', 'js/cheesa-theme.js' . $this->_ver());
+
+		/* ---------------- Hero & widget sidebar (dulu plugin Journal Hero dan Journal Widgets) ---------------- */
+		$this->_widgets->register();
+		HookRegistry::register('TemplateManager::display', [new CheesaThemeHero($this), 'handleDisplay']);
+		HookRegistry::register('LoadHandler', [$this, 'muteOldPlugins'], HOOK_SEQUENCE_CORE);
 
 		if (!empty($_GET['cxprof'])) $this->_profInit();   // pengukur waktu server, hanya dengan ?cxprof=1
 		if ($this->getOption('chCardStats') !== 'off') {
@@ -350,6 +358,8 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			$cfg['searchUrl'] = $request->url(null, 'search', 'search');
 			$cfg['announcementUrl'] = $request->url(null, 'announcement');
 			$cfg['base'] = $request->url(null, 'index');
+			$cfg['submitUrl'] = $this->quickUrl('chSubmitUrl', $request);
+			$cfg['reviewerUrl'] = $this->quickUrl('chReviewerUrl', $request);
 			// Tautan Login / pengguna dibuat dari server agar selalu tampil di header
 			$user = $request->getUser();
 			if ($user) {
@@ -422,7 +432,61 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		if (array_key_exists($name, $this->_draft)) return (string) $this->_draft[$name];
 		$c = Application::get()->getRequest()->getContext();
 		$v = $c ? $this->getSetting($c->getId(), $name) : null;
-		return $v === null ? CheesaThemeDashboard::EXTRAS[$name] : (string) $v;
+		if ($v === null && $c && $name === 'chBoard') return $this->oldBoard($c->getId());
+		return $v === null ? CheesaThemeDashboard::EXTRAS[$name] : CheesaThemeDashboard::unpack($v);
+	}
+
+	/* ---------- Hero & widget (dulu dua plugin terpisah) ---------- */
+
+	/** @var CheesaWidgets */
+	private $_widgets;
+	public function widgets() { return $this->_widgets ?: ($this->_widgets = new CheesaWidgets($this)); }
+
+	public function previewing() { return (bool) $this->_draft; }
+	public function draftValue($key) { return $this->_draft[$key] ?? null; }
+	public function assetUrl($request, $file) { return $request->getBaseUrl() . '/' . $this->getPluginPath() . '/' . $file . $this->_ver(); }
+
+	/** Selama daftar Editors belum pernah diisi, dipakai daftar lama dari Journal Widgets. */
+	public function oldBoard($contextId) {
+		$old = $this->widgets()->oldBoard($contextId);
+		return $old ? json_encode($old, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '[]';
+	}
+
+	/** Halaman editor: yang dipilih di dashboard, atau Editorial Team bawaan OJS. */
+	public function boardUrl($request) { return $this->widgets()->resolveUrl($this->extra('chBoardPage') ?: 'about/editorialTeam', $request); }
+
+	/** Tautan tombol cepat; kosong = tombol disembunyikan. */
+	public function quickUrl($name, $request) {
+		$v = trim((string) $this->getOption($name));
+		if ($v === '-') return '';
+		return $this->widgets()->resolveUrl($v !== '' ? $v : ($name === 'chSubmitUrl' ? 'about/submissions' : 'rolereg'), $request);
+	}
+
+	/**
+	 * Sekali per jurnal: hero tetap menyala bila plugin Journal Hero menyala, dan tombol cepat / media sosial
+	 * yang selama ini tampil dari Journal Widgets menjadi isian tema. Pengaturan lama tidak dihapus.
+	 */
+	private function _adoptOldPlugins() {
+		try {
+			$c = Application::get()->getRequest()->getContext();
+			if (!$c || $this->getSetting($cid = (int) $c->getId(), 'chMerged') !== null) return;
+			if ($this->getSetting($cid, 'chHero') === null) {
+				$this->updateSetting($cid, 'chHero', DAORegistry::getDAO('PluginSettingsDAO')->getSetting($cid, CheesaThemeHero::STORE, 'enabled') ? 'on' : 'off', 'string');
+			}
+			if (in_array('journalwidgetactions', (array) $c->getData('sidebar'), true)) {
+				foreach ($this->_widgets->oldQuick($cid) as $n => $v) $this->updateSetting($cid, $n, $v === '' ? ' ' : $v, 'string');
+			}
+			$this->updateSetting($cid, 'chMerged', '1', 'string');
+		} catch (\Throwable $e) { error_log('CHEESA Theme adopt: ' . $e->getMessage()); }
+	}
+
+	/** Bila kedua plugin lama masih aktif, tampilannya tidak dikeluarkan dua kali. */
+	public function muteOldPlugins($hookName, $args) {
+		$hooks =& HookRegistry::getHooks();
+		foreach ($hooks['TemplateManager::display'] ?? [] as $seq => $list) foreach ($list as $i => $cb) {
+			if (is_array($cb) && is_object($cb[0]) && in_array(get_class($cb[0]), ['JournalHeroPlugin', 'JournalWidgetsPlugin'], true)) unset($hooks['TemplateManager::display'][$seq][$i]);
+		}
+		return false;
 	}
 
 	private function _loadDraft() {
@@ -446,14 +510,6 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			};
 			$put();
 			HookRegistry::register('LoadHandler', $put);   // OJS memuat ulang data jurnal setelah plugin generic dimuat
-			// Journal Hero membaca pengaturannya dari cache OJS; ganti salinan di memori saja (berkas cache & database tidak disentuh)
-			$hero = [];
-			foreach ($this->_draft as $k => $v) if (strpos($k, 'hero.') === 0) $hero[substr($k, 5)] = $v;
-			if ($hero) {
-				$cache = DAORegistry::getDAO('PluginSettingsDAO')->_getCache($c->getId(), 'journalheroplugin');
-				$cache->get('enabled');
-				if (isset($cache->cache) && is_array($cache->cache)) $cache->cache = array_merge($cache->cache, $hero);
-			}
 		} catch (\Throwable $e) { error_log('CHEESA Theme preview: ' . $e->getMessage()); }
 	}
 
@@ -474,7 +530,17 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	public function addBoard($hookName, $args) {
 		try {
 			if ($args[1] === 'frontend/pages/editorialTeam.tpl' && $this->extra('chBoardTeam') === 'on' && ($rows = CheesaThemeBoard::rows($this->extra('chBoard')))) {
-				$args[0]->assign('chBoardHtml', CheesaThemeBoard::cards($rows, function ($cc) { return $this->_countryName($cc); }));
+				$args[0]->assign('chBoardHtml', CheesaThemeBoard::page($rows, function ($cc) { return $this->_countryName($cc); }));
+			}
+			// Halaman buatan sendiri (Navigation atau Static Pages) yang dipilih di dashboard: isinya diganti kartu; teks aslinya tetap tersimpan
+			if (preg_match('#(navigationMenuItemViewContent|staticPages.*content)\.tpl$#', $args[1])) {
+				$request = Application::get()->getRequest(); $op = $request->getRequestedOp();
+				$path = implode('/', array_merge([$request->getRequestedPage()], $op === 'index' || !$op ? [] : [$op], (array) $request->getRequestedArgs()));
+				foreach (['chBoardPage' => 'chBoard', 'chReviewersPage' => 'chReviewers'] as $k => $list) {
+					if (($p = $this->extra($k)) === '' || strcasecmp($p, $path) || !($rows = CheesaThemeBoard::rows($this->extra($list)))) continue;
+					$args[0]->assign('content', '<div class="ch-board cx-off' . ($list === 'chReviewers' ? ' is-reviewers' : '') . '">' . CheesaThemeBoard::page($rows, function ($cc) { return $this->_countryName($cc); }, $list === 'chReviewers') . '</div>');
+					break;
+				}
 			}
 			// Gaya dasar (LESS) biasanya dari cache; saat pratinjau disusun langsung dari nilai draf
 			if (array_intersect_key($this->_draft, ['typography' => 1, 'baseColour' => 1])) foreach (['stylesheet', 'font'] as $n) {
@@ -497,7 +563,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 			$n = (int) $this->extra('chBoardHomeCount');
 			$h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
 			$output .= '<section class="ch-board ch-board-home"><div class="ch-board-head"><h2>' . $h($this->extra('chBoardTitle') ?: 'Editorial Board') . '</h2>'
-				. ($n && count($rows) > $n ? '<a href="' . $h(Application::get()->getRequest()->url(null, 'about', 'editorialTeam')) . '">View all</a>' : '') . '</div>'
+				. ($n && count($rows) > $n ? '<a href="' . $h($this->boardUrl(Application::get()->getRequest())) . '">View all</a>' : '') . '</div>'
 				. CheesaThemeBoard::cards($n ? array_slice($rows, 0, $n) : $rows, function ($cc) { return $this->_countryName($cc); }) . '</section>';
 		} catch (\Throwable $e) { error_log('CHEESA Theme home board: ' . $e->getMessage()); }
 		return false;
@@ -842,6 +908,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 
 	private function _countryName($code) {
 		static $countries = null, $names = null;
+		if (isset(CheesaThemeBoard::SHORT[$code])) return CheesaThemeBoard::SHORT[$code];
 		if ($names === null) $names = $this->_cacheGet('countries', 0) ?: [];   // nama negara disimpan permanen di cache
 		if (isset($names[$code])) return $names[$code];
 		$name = $code;

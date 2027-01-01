@@ -107,6 +107,15 @@ textarea.cd-in { resize: vertical; display: block; }
 .cd-img { display: flex; gap: 12px; }
 .cd-img > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 
+.cd-acts { display: flex; align-items: center; gap: 8px; }
+.cd-item.is-kid { margin-left: 30px; }
+.cd-line.is-nav { padding: 7px 8px 7px 14px; gap: 6px; }
+.cd-tools { flex: none; display: flex; }
+.cd-pick { margin-bottom: 18px; }
+.cd-seg { display: flex; gap: 4px; padding: 4px; margin: 0 0 22px; background: #e1e4f0; border-radius: 9px; }
+.cd-seg button { flex: 1; padding: 8px 10px; background: none; border: 0; border-radius: 6px; font-weight: 600; font-size: 14.5px; cursor: pointer; }
+.cd-seg button[aria-pressed=true] { background: #fff; color: var(--navy); box-shadow: 0 1px 2px rgba(20, 24, 60, .2); }
+
 /* halaman statis */
 .cd-tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .cd-tpl { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 7px 8px 7px 14px; background: #fff; border: 1px solid var(--line); border-radius: 9px; font-weight: 500; font-size: 14.5px; }
@@ -194,3 +203,11 @@ textarea.cd-in { resize: vertical; display: block; }
   .cd-line .cd-ib { width: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.cd-good, .cd-warn { margin: 0 0 8px; font-size: 14px; }
+.cd-good { color: var(--ok); }
+.cd-warn { color: #8a4b00; }
+.cd-card.cd-row > p:first-child { margin: 0 0 6px; font-weight: 600; }
+.is-block .cd-who a.cd-mini { margin: 0; text-decoration: underline; width: fit-content; }
+
+.cd-in-main > .cd-gh { margin-bottom: 20px; }

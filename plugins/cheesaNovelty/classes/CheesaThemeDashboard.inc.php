@@ -8,7 +8,8 @@
  *
  * Nama nilai:
  *   chXxx        opsi tema (sama dengan Appearance > Theme) atau data tambahan dashboard (EXTRAS)
- *   hero.xxx     pengaturan plugin Journal Hero (bila aktif)
+ *   hero.xxx     pengaturan hero (classes/CheesaThemeHero.inc.php)
+ *   w.xxx        pengaturan widget sidebar (classes/widgets/CheesaWidgets.inc.php)
  *   ctx.NAMA     isian Appearance > Setup / Advanced milik jurnal (lihat CTX), bahasa utama;
  *                ctx.NAMA@id_ID = bahasa lain, ctx.NAMA.alt = teks alternatif gambar
  */
@@ -17,10 +18,15 @@ class CheesaThemeDashboard {
 	/** Data yang hanya diatur dari dashboard (tidak muncul di Appearance > Theme). */
 	const EXTRAS = [
 		'chFont' => 'inter',
+		'chHero' => 'off',
+		'chQuick' => 'on',         // panel tombol cepat buatan tema, dipakai selama blok Quick Actions tidak dipasang
 		'chFooterBg' => '',
 		'chFooterLine' => '',
 		'chBoard' => '[]',
 		'chBoardTeam' => 'off',
+		'chBoardPage' => '',       // alamat halaman yang isinya diganti kartu editor
+		'chReviewers' => '[]',
+		'chReviewersPage' => '',   // alamat halaman yang isinya diganti kartu reviewer
 		'chBoardHome' => 'off',
 		'chBoardHomeCount' => '4',
 		'chBoardTitle' => 'Editorial Board',
@@ -38,6 +44,15 @@ class CheesaThemeDashboard {
 		'sidebar' => 'blocks',
 		'styleSheet' => 'css',
 	];
+
+	/** Kolom pengaturan plugin OJS hanya memuat 64 KB. Daftar panjang dipadatkan; isi yang tetap terlalu panjang ditolak, bukan terpotong. */
+	const MAX_SETTING = 64000;
+	public static function pack($v) { return strlen($v) > 30000 ? 'gz:' . base64_encode(gzcompress($v, 9)) : $v; }
+	public static function unpack($v) {
+		if (strncmp((string) $v, 'gz:', 3)) return (string) $v;
+		$x = @gzuncompress((string) base64_decode(substr($v, 3)));
+		return $x === false ? '' : $x;
+	}
 
 	const FONTS = [
 		'inter' => ['Inter (default)', '', ''],
@@ -82,7 +97,7 @@ class CheesaThemeDashboard {
 		if ($verb === 'dashboard') $this->page($request);
 		if (!self::canUse($request)) $this->json(['ok' => false, 'code' => 'auth', 'error' => 'This account has no access to the theme dashboard.']);
 		if ($verb === 'state') $this->json(['ok' => true] + $this->live($request));
-		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
+		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete', 'navSave', 'itemSave', 'itemDelete', 'scopusSave'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->json(['ok' => false, 'error' => 'POST is required.']);
 		// Token OJS kedaluwarsa setelah 1 jam. Token baru ikut dikirim supaya dashboard bisa mengulang sendiri tanpa memuat ulang halaman.
 		if (!$request->checkCSRF()) $this->json(['ok' => false, 'code' => 'csrf', 'token' => $request->getSession()->getCSRFToken()]);
@@ -157,15 +172,20 @@ class CheesaThemeDashboard {
 		}
 		$defaults = self::EXTRAS;
 		foreach ($options as $n => $o) $defaults[$n] = is_bool($o['default']) ? $o['default'] : (string) $o['default'];
-		$hero = $this->hero();
-		if ($hero) foreach (JournalHeroPlugin::DEFAULTS as $n => $v) $defaults['hero.' . $n] = $v;
+		foreach (CheesaThemeHero::DEFAULTS as $n => $v) $defaults['hero.' . $n] = $v;
+		$w = CheesaWidgets::defaults();
+		foreach (CheesaWidgets::fields() as $n) $defaults['w.' . $n] = $w[$n];
+		if ($c->getData('enableAnnouncements')) $preview[] = ['Announcements', $u('announcement'), 'news'];
+		if ($this->theme->widgets()->hasScopusPage($c->getId())) $preview[] = ['Scopus citedness', $u('scopusCitedness'), 'scopus'];
+		$asset = function ($f) use ($request) { return $this->theme->assetUrl($request, 'js/' . $f); };
 		$name = (string) $c->getLocalizedAcronym();
 		return $this->live($request) + [
 			'urls' => ['api' => self::url($request, $this->theme, 'VERB'), 'back' => $back, 'site' => $u('index'), 'login' => $u('login'),
 				'plugins' => $u('management', 'settings', 'website') . '#plugins', 'panel' => $u('cheesapanel'), 'files' => $request->getBaseUrl() . '/' . $this->filesPath($c) . '/'],
 			'langs' => $this->langs($c), 'lang' => $c->getPrimaryLocale(), 'blocks' => $this->blocks($c),
 			'journal' => ['name' => $c->getLocalizedName(), 'mark' => mb_substr($name !== '' ? $name : $c->getLocalizedName(), 0, 2), 'path' => $c->getPath(), 'id' => (int) $c->getId()],
-			'values' => $this->values($c), 'defaults' => $defaults, 'options' => $options, 'hero' => (bool) $hero,
+			'values' => $this->values($c), 'defaults' => $defaults, 'options' => $options,
+			'scopus' => $this->theme->widgets()->scopusStatus($c->getId()), 'scopusJs' => [$asset('vendor/pdf.min.js'), $asset('scopus-parse.js'), $asset('vendor/pdf.worker.min.js')],
 			'fonts' => array_map(function ($f) { return $f[0]; }, self::FONTS),
 			'previews' => $preview, 'countries' => $this->countries(), 'plugins' => $this->plugins($c->getId()), 'version' => $this->theme->version(),
 		];
@@ -179,11 +199,12 @@ class CheesaThemeDashboard {
 			$v = isset($saved[$n]) ? $saved[$n] : ($o->default ?? '');
 			$out[$n] = is_bool($o->default ?? '') ? (bool) $v : trim((string) $v);
 		}
-		foreach (self::EXTRAS as $n => $def) { $v = $this->theme->getSetting($cid, $n); $out[$n] = $v === null ? $def : (string) $v; }
-		if ($hero = $this->hero()) foreach (JournalHeroPlugin::DEFAULTS as $n => $def) {
-			$v = $hero->getHeroSetting($cid, $n);
+		foreach (self::EXTRAS as $n => $def) { $v = $this->theme->getSetting($cid, $n); $out[$n] = $v !== null ? self::unpack($v) : ($n === 'chBoard' ? $this->theme->oldBoard($cid) : $def); }
+		foreach (CheesaThemeHero::DEFAULTS as $n => $def) {
+			$v = CheesaThemeHero::saved($cid, $n);
 			$out['hero.' . $n] = is_bool($def) ? (bool) $v : (is_int($def) ? (int) $v : (string) $v);
 		}
+		foreach (CheesaWidgets::fields() as $n) $out['w.' . $n] = (string) $this->theme->widgets()->opt($cid, $n);
 		return $out + $this->ctxValues($c);
 	}
 
@@ -263,11 +284,6 @@ class CheesaThemeDashboard {
 		}
 	}
 
-	private function hero() {
-		$p = PluginRegistry::getPlugin('generic', 'journalheroplugin');
-		return $p && $p->getEnabled() && class_exists('JournalHeroPlugin') && method_exists($p, 'getHeroSetting') ? $p : null;
-	}
-
 	private function latestArticle($cid) {
 		$dao = DAORegistry::getDAO('PluginSettingsDAO');
 		foreach ($dao->retrieveRange('SELECT s.submission_id AS id FROM submissions s JOIN publications p ON p.publication_id = s.current_publication_id WHERE s.context_id = ? AND s.status = 3 ORDER BY p.date_published DESC, s.submission_id DESC',
@@ -279,7 +295,7 @@ class CheesaThemeDashboard {
 		$out = [];
 		try {
 			$f = new \Sokil\IsoCodes\IsoCodesFactory();
-			foreach ($f->getCountries() as $x) $out[$x->getAlpha2()] = $x->getName();
+			foreach ($f->getCountries() as $x) $out[$x->getAlpha2()] = CheesaThemeBoard::SHORT[$x->getAlpha2()] ?? $x->getName();
 			asort($out);
 		} catch (\Throwable $e) {}
 		return (object) $out;
@@ -297,7 +313,7 @@ class CheesaThemeDashboard {
 				$on = (bool) DAORegistry::getDAO('PluginSettingsDAO')->getSetting($cid, strtolower($dir) . 'plugin', 'enabled');
 				$label = $p ? $p->getDisplayName() : $dir;
 			}
-			$out[] = ['name' => strip_tags($label), 'version' => preg_match('#<release>\s*([\d.]+)#', $x, $m) ? $m[1] : '?', 'on' => $on];
+			$out[] = ['merged' => in_array($dir, ['journalHero', 'journalWidgets'], true), 'name' => strip_tags($label), 'version' => preg_match('#<release>\s*([\d.]+)#', $x, $m) ? $m[1] : '?', 'on' => $on];
 		}
 		usort($out, function ($a, $b) { return strcasecmp($a['name'], $b['name']); });
 		return $out;
@@ -310,7 +326,7 @@ class CheesaThemeDashboard {
 	private function doSave($request, $in) {
 		$c = $request->getContext(); $cid = (int) $c->getId();
 		$set = $this->clean((array) ($in['set'] ?? []));   // semua diperiksa dulu; bila satu salah, tidak ada yang tersimpan
-		$opts = $this->theme->dashOptions(); $hero = $this->hero();
+		$opts = $this->theme->dashOptions(); $widgets = false;
 		$css = false;
 		foreach ($set as $n => $v) {
 			if (isset($opts[$n])) {
@@ -318,11 +334,14 @@ class CheesaThemeDashboard {
 				// OJS menghapus nilai kosong sehingga kembali ke bawaan; satu spasi berarti "memang dikosongkan"
 				$this->theme->saveOption($n, $v === '' && (string) ($opts[$n]->default ?? '') !== '' ? ' ' : $v, $cid);
 			} elseif (isset(self::EXTRAS[$n])) {
-				$this->theme->updateSetting($cid, $n, $v, 'string');
-			} elseif (strpos($n, 'hero.') === 0 && $hero) {
-				$hero->updateSetting($cid, substr($n, 5), $v, is_bool($v) ? 'bool' : (is_int($v) ? 'int' : 'string'));
+				$this->theme->updateSetting($cid, $n, self::pack($v), 'string');
+			} elseif (strpos($n, 'hero.') === 0) {
+				CheesaThemeHero::save($cid, substr($n, 5), $v);
+			} elseif (strpos($n, 'w.') === 0) {
+				$this->theme->widgets()->save($cid, substr($n, 2), $v); $widgets = true;
 			}
 		}
+		if ($widgets) $this->theme->widgets()->clearCache($cid);
 		if ($params = $this->ctxParams($c, $set)) {
 			$new = Services::get('context')->edit($c, $params, $request);
 			$this->cleanUploads($new ?: $c);
@@ -332,6 +351,13 @@ class CheesaThemeDashboard {
 		}
 		@unlink($this->draftFile($request));
 		return ['saved' => count($set)];
+	}
+
+	/** Hasil bacaan PDF Scopus dari browser; langsung tersimpan (berkas PDF tidak dikirim). */
+	private function doScopusSave($request, $in) {
+		$cid = (int) $request->getContext()->getId(); $w = $this->theme->widgets();
+		if (!$w->saveScopusPdf($cid, $in)) throw new CheesaDashError('The Scopus data is incomplete, or too long to store. Nothing was changed.');
+		return ['scopus' => $w->scopusStatus($cid)];
 	}
 
 	private function doDraft($request, $in) {
@@ -361,10 +387,13 @@ class CheesaThemeDashboard {
 			$err = null;
 			if (strpos($n, 'hero.') === 0) {
 				$k = substr($n, 5);
-				if (!$this->hero() || !array_key_exists($k, JournalHeroPlugin::DEFAULTS)) continue;
-				$def = JournalHeroPlugin::DEFAULTS[$k];
+				if (!array_key_exists($k, CheesaThemeHero::DEFAULTS)) continue;
+				$def = CheesaThemeHero::DEFAULTS[$k];
 				$v = is_bool($def) ? (bool) $v : (is_int($def) ? max(0, (int) $v) : trim((string) $v));
 				if (strpos($k, 'color') === 0 && !$this->isColor($v)) $err = 'Hero colours must be a code such as #0F2A4A.';
+			} elseif (strpos($n, 'w.') === 0) {
+				if (!in_array(substr($n, 2), CheesaWidgets::fields(), true)) continue;
+				$v = trim(str_replace("\r\n", "\n", (string) $v));
 			} elseif (strpos($n, 'ctx.') === 0) {
 				$c = Application::get()->getRequest()->getContext();
 				if (!($k = $this->ctxKey($c, $n))) continue;
@@ -390,14 +419,15 @@ class CheesaThemeDashboard {
 				}
 			} elseif (isset(self::EXTRAS[$n])) {
 				$v = trim(str_replace("\r\n", "\n", (string) $v));
-				if ($n === 'chBoard') $v = json_encode($this->cleanBoard(json_decode($v, true)), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+				if ($n === 'chBoard' || $n === 'chReviewers') $v = json_encode($this->cleanBoard(json_decode($v, true)), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 				elseif ($n === 'chFont' && !isset(self::FONTS[$v])) $err = 'Unknown font.';
 				elseif (in_array($n, ['chFooterBg', 'chFooterLine'], true) && $v !== '' && !$this->isColor($v)) $err = 'Footer colours must be a code such as #030271.';
 				elseif ($n === 'chCustomCss' && stripos($v, '</style') !== false) $err = 'Extra CSS cannot contain </style>.';
+				elseif ($n === 'chBoardPage' || $n === 'chReviewersPage') { $v = trim($v, ' /'); if ($v !== '' && !preg_match('#^[a-zA-Z0-9/._-]+$#', $v)) $err = 'Unknown page.'; }
 				elseif ($n === 'chBoardHomeCount') $v = (string) max(0, min(50, (int) $v));
-				elseif (in_array($n, ['chBoardTeam', 'chBoardHome'], true)) $v = $v === 'on' ? 'on' : 'off';
+				elseif (in_array($n, ['chBoardTeam', 'chBoardHome', 'chHero', 'chQuick'], true)) $v = $v === 'on' ? 'on' : 'off';
 			} else continue;
-			if (!$err && is_string($v) && strlen($v) > 400000) $err = 'The text is too long.';
+			if (!$err && is_string($v) && strlen(isset(self::EXTRAS[$n]) ? self::pack($v) : $v) > (strpos($n, 'ctx.') === 0 ? 400000 : self::MAX_SETTING)) $err = 'The text is too long.';
 			if ($err) { if ($draft) continue; throw new CheesaDashError($err); }
 			$out[$n] = $v;
 		}
@@ -416,7 +446,7 @@ class CheesaThemeDashboard {
 
 	private function cleanBoard($rows) {
 		$out = [];
-		foreach (array_slice(is_array($rows) ? $rows : [], 0, 200) as $r) {
+		foreach (array_slice(is_array($rows) ? $rows : [], 0, 400) as $r) {
 			if (!is_array($r)) continue;
 			$t = function ($k, $max = 250) use ($r) { return mb_substr(trim(strip_tags((string) ($r[$k] ?? ''))), 0, $max); };
 			$p = ['name' => $t('name'), 'role' => $t('role'), 'aff' => $t('aff', 400), 'cc' => preg_match('/^[A-Z]{2}$/', $t('cc')) ? $t('cc') : '', 'photo' => self::cleanUrl($r['photo'] ?? '')];
@@ -424,7 +454,7 @@ class CheesaThemeDashboard {
 			$p['orcid'] = preg_match('/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i', $orcid, $m) ? 'https://orcid.org/' . strtoupper($m[1]) : '';
 			foreach (['scholar', 'scopus', 'sinta'] as $k) $p[$k] = preg_match('#^https?://[^\s"<>]+$#i', $t($k, 600)) ? $t($k, 600) : '';
 			$p['other'] = implode("\n", array_filter(array_map('trim', explode("\n", (string) ($r['other'] ?? ''))), function ($u) { return preg_match('#^https?://[^\s"<>]+$#i', $u); }));
-			if (implode('', $p) !== '') $out[] = $p;
+			if (implode('', $p) !== '') $out[] = array_filter($p, 'strlen');
 		}
 		return $out;
 	}
@@ -466,27 +496,39 @@ class CheesaThemeDashboard {
 	}
 
 	/* ================================================================
-	 * Halaman statis (memakai plugin Static Pages bawaan OJS)
+	 * Halaman. Dua sumber yang dipakai OJS digabung dalam satu daftar:
+	 *   id "n12" = halaman dari Website > Setup > Navigation (Custom Page), id "12" = plugin Static Pages.
+	 * Halaman baru selalu dibuat sebagai halaman Navigation.
 	 * ================================================================ */
 
 	private function pagesDao() { return PluginRegistry::getPlugin('generic', 'staticpagesplugin') ? DAORegistry::getDAO('StaticPagesDAO') : null; }
+	private function itemsDao() { return DAORegistry::getDAO('NavigationMenuItemDAO'); }
+	private function isNav($p) { return is_a($p, 'NavigationMenuItem'); }
 
 	private function pageUrl($request, $path) {
 		$p = explode('/', $path); $page = array_shift($p); $op = array_shift($p);
 		return $request->getDispatcher()->url($request, ROUTE_PAGE, null, $page, $op, $p ?: null);
 	}
 
+	/** Semua halaman buatan jurnal ini. */
+	private function allPages($c) {
+		$out = [];
+		$it = $this->itemsDao()->getByContextId($c->getId());
+		while ($i = $it->next()) if ($i->getType() === NMI_TYPE_CUSTOM && (string) $i->getPath() !== '') $out[] = $i;
+		try { if ($dao = $this->pagesDao()) { $it = $dao->getByContextId($c->getId()); while ($p = $it->next()) $out[] = $p; } } catch (\Throwable $e) {}
+		return $out;
+	}
+
 	private function pagesState($request) {
-		$c = $request->getContext(); $dao = null;
-		try { $dao = $this->pagesDao(); } catch (\Throwable $e) {}
-		if (!$dao) return ['pagesOn' => false, 'pages' => [], 'parents' => [], 'templates' => [], 'locales' => []];
+		$c = $request->getContext();
 		list($menu, $parents, $links) = $this->menu($request);
 		$pages = []; $paths = [];
-		$it = $dao->getByContextId($c->getId());
-		while ($p = $it->next()) {
-			$url = $this->pageUrl($request, $p->getPath());
-			$paths[strtolower($p->getPath())] = true;
-			$pages[] = ['id' => (int) $p->getId(), 'path' => $p->getPath(), 'title' => (string) $p->getLocalizedTitle(), 'url' => $url, 'menu' => isset($links['path:' . strtolower($p->getPath())]) || isset($links[$url])];
+		foreach ($this->allPages($c) as $p) {
+			$url = $this->pageUrl($request, $p->getPath()); $low = strtolower($p->getPath()); $nav = $this->isNav($p);
+			if (isset($paths[$low])) continue;   // OJS menampilkan halaman Navigation bila alamatnya sama
+			$paths[$low] = true;
+			$pages[] = ['id' => ($nav ? 'n' : '') . $p->getId(), 'path' => $p->getPath(), 'title' => $nav ? $this->itemLabel($p) : (string) $p->getLocalizedTitle(), 'url' => $url,
+				'menu' => $nav ? isset($links['item:' . $p->getId()]) : isset($links[$url])];
 		}
 		usort($pages, function ($a, $b) { return strcasecmp($a['title'], $b['title']); });
 		$tpl = [];
@@ -495,110 +537,127 @@ class CheesaThemeDashboard {
 			foreach (array_merge([$k], $t['also']) as $x) if (isset($paths[strtolower($x)])) $has = true;
 			$tpl[] = ['key' => $k, 'title' => $t['title'], 'exists' => $has];
 		}
-		$loc = [];
-		$names = AppLocale::getAllLocales();
-		foreach ((array) ($c->getSupportedFormLocales() ?: [$c->getPrimaryLocale()]) as $l) $loc[$l] = $names[$l] ?? $l;
-		return ['pagesOn' => true, 'pages' => $pages, 'parents' => $menu ? $parents : [], 'hasMenu' => (bool) $menu, 'templates' => $tpl, 'locales' => $loc, 'primary' => $c->getPrimaryLocale()];
+		return ['pages' => $pages, 'parents' => $menu ? $parents : [], 'hasMenu' => (bool) $menu, 'templates' => $tpl, 'locales' => $this->langs($c), 'primary' => $c->getPrimaryLocale(), 'nav' => $this->navState($c)];
 	}
 
-	/** @return array [menu utama, [[id item, judul]...] tingkat atas, [alamat => item]] */
+	/** Judul item menu seperti yang terlihat di situs. */
+	private function itemLabel($i) {
+		AppLocale::requireComponents(LOCALE_COMPONENT_PKP_COMMON, LOCALE_COMPONENT_APP_COMMON, LOCALE_COMPONENT_PKP_MANAGER, LOCALE_COMPONENT_APP_MANAGER, LOCALE_COMPONENT_PKP_USER);
+		$t = (string) $i->getLocalizedTitle(); $k = (string) $i->getTitleLocaleKey();
+		if ($t === '') $t = $k === '' ? '' : ($k[0] === '{' ? $k : __($k));
+		return trim(strip_tags(str_replace('{$loggedInUsername}', 'Username', $t)));
+	}
+
+	/** @return array [menu utama, [[id item, judul]...] tingkat atas, [alamat => item, "item:id" => item]] */
 	private function menu($request) {
 		$c = $request->getContext();
 		$res = DAORegistry::getDAO('NavigationMenuDAO')->getByArea($c->getId(), 'primary');
 		$menu = is_object($res) && method_exists($res, 'next') ? $res->next() : $res;
 		if (!$menu) return [null, [], []];
-		AppLocale::requireComponents(LOCALE_COMPONENT_PKP_COMMON, LOCALE_COMPONENT_APP_COMMON, LOCALE_COMPONENT_PKP_MANAGER, LOCALE_COMPONENT_APP_MANAGER);
 		$top = []; $links = [];
-		$items = DAORegistry::getDAO('NavigationMenuItemDAO');
 		$as = DAORegistry::getDAO('NavigationMenuItemAssignmentDAO')->getByMenuId($menu->getId());
 		while ($a = $as->next()) {
-			$i = $items->getById($a->getMenuItemId());
+			$i = $this->itemsDao()->getById($a->getMenuItemId());
 			if (!$i) continue;
-			if (!$a->getParentId()) {
-				$title = (string) $i->getLocalizedTitle();
-				if ($title === '' && $i->getTitleLocaleKey()) $title = __($i->getTitleLocaleKey());
-				$top[] = ['id' => (int) $i->getId(), 'title' => strip_tags($title), 'seq' => (int) $a->getSequence()];
-			}
+			if (!$a->getParentId()) $top[] = ['id' => (int) $i->getId(), 'title' => $this->itemLabel($i), 'seq' => (int) $a->getSequence()];
+			$links['item:' . $i->getId()] = $i;
 			if ($i->getType() === NMI_TYPE_REMOTE_URL) $links[(string) $i->getLocalizedRemoteUrl()] = $i;
-			elseif ($i->getPath()) $links['path:' . strtolower($i->getPath())] = $i;
 		}
 		usort($top, function ($a, $b) { return $a['seq'] - $b['seq']; });
 		return [$menu, $top, $links];
 	}
 
 	private function findPage($request, $id) {
-		$dao = $this->pagesDao();
-		if (!$dao) throw new CheesaDashError('The Static Pages plugin is not enabled.');
-		$p = $id ? $dao->getById((int) $id, (int) $request->getContext()->getId()) : null;
-		if ($id && !$p) throw new CheesaDashError('This page no longer exists.');
+		$c = $request->getContext(); $id = (string) $id;
+		if ($id === '' || $id === '0') return [$this->itemsDao(), null];
+		if ($id[0] === 'n') {
+			$p = $this->itemsDao()->getById((int) substr($id, 1));
+			if ($p && ((int) $p->getContextId() !== (int) $c->getId() || $p->getType() !== NMI_TYPE_CUSTOM)) $p = null;
+			$dao = $this->itemsDao();
+		} else { $dao = $this->pagesDao(); $p = $dao ? $dao->getById((int) $id, (int) $c->getId()) : null; }
+		if (!$p) throw new CheesaDashError('This page no longer exists.');
 		return [$dao, $p];
 	}
 
+	private function needPage($request, $in) {
+		$r = $this->findPage($request, $in['id'] ?? '');
+		if (!$r[1]) throw new CheesaDashError('This page no longer exists.');
+		return $r;
+	}
+
+	private function pageByPath($c, $path) {
+		foreach ($this->allPages($c) as $p) if (strcasecmp($p->getPath(), $path) === 0) return $p;
+		return null;
+	}
+
 	private function doPageGet($request, $in) {
-		list(, $p) = $this->findPage($request, (int) ($in['id'] ?? 0));
-		if (!$p) throw new CheesaDashError('This page no longer exists.');
-		return ['page' => ['id' => (int) $p->getId(), 'path' => $p->getPath(), 'title' => (object) (array) $p->getTitle(null), 'content' => (object) (array) $p->getContent(null)]];
+		$c = $request->getContext();
+		if (($in['id'] ?? '') === 'team') return ['page' => ['id' => 'team', 'path' => '', 'title' => (object) [], 'content' => (object) (array) $c->getData('editorialTeam')]];
+		list(, $p) = $this->needPage($request, $in);
+		return ['page' => ['id' => ($this->isNav($p) ? 'n' : '') . $p->getId(), 'path' => $p->getPath(), 'title' => (object) (array) $p->getTitle(null), 'content' => (object) (array) $p->getContent(null)]];
 	}
 
 	private function doPageSave($request, $in) {
 		$c = $request->getContext(); $cid = (int) $c->getId();
-		list($dao, $p) = $this->findPage($request, (int) ($in['id'] ?? 0));
+		list($dao, $p) = $this->findPage($request, $in['id'] ?? '');
 		$path = trim((string) ($in['path'] ?? ''), " /");
 		if (!preg_match('#^[a-zA-Z0-9/._-]+$#', $path)) throw new CheesaDashError('The page address can contain only letters, numbers, dots, slashes, underscores and hyphens.');
-		$same = $dao->getByPath($cid, $path);
-		if ($same && (!$p || (int) $same->getId() !== (int) $p->getId())) throw new CheesaDashError('The address /' . $path . ' is already used by another page.');
-		if ((!$p || $p->getPath() !== $path) && in_array(strtolower(explode('/', $path)[0]), self::RESERVED, true)) throw new CheesaDashError('The address /' . $path . ' is used by OJS. Choose another address.');
-		$locales = array_keys($this->pagesState($request)['locales']);
+		$old = $p ? $p->getPath() : null;
+		if ($old !== $path) {
+			$same = $this->pageByPath($c, $path);
+			if ($same && (!$p || get_class($same) !== get_class($p) || (int) $same->getId() !== (int) $p->getId())) throw new CheesaDashError('The address /' . $path . ' is already used by another page.');
+			if (in_array(strtolower(explode('/', $path)[0]), self::RESERVED, true)) throw new CheesaDashError('The address /' . $path . ' is used by OJS. Choose another address.');
+		}
 		$title = $p ? (array) $p->getTitle(null) : []; $content = $p ? (array) $p->getContent(null) : [];
-		foreach ($locales as $l) {
+		foreach (array_keys($this->langs($c)) as $l) {
 			if (isset($in['title'][$l])) $title[$l] = trim(strip_tags((string) $in['title'][$l]));
 			if (isset($in['content'][$l])) $content[$l] = (string) $in['content'][$l];
 		}
 		if (trim((string) ($title[$c->getPrimaryLocale()] ?? '')) === '') throw new CheesaDashError('The page needs a title.');
-		$old = $p ? $p->getPath() : null;
-		if (!$p) { $p = $dao->newDataObject(); $p->setContextId($cid); }
+		if (!$p) { $p = $dao->newDataObject(); $p->setContextId($cid); $p->setType(NMI_TYPE_CUSTOM); }
 		$p->setPath($path); $p->setTitle($title, null); $p->setContent($content, null);
 		if ($p->getId()) $dao->updateObject($p); else $dao->insertObject($p);
-		if ($old !== null) {   // tautan menu buatan dashboard mengikuti alamat & judul baru
+		if ($old !== null && $old !== $path) foreach (['chBoardPage', 'chReviewersPage'] as $k) {   // kartu tetap mengikuti halamannya
+			if ((string) $this->theme->getSetting($cid, $k) === $old) $this->theme->updateSetting($cid, $k, $path, 'string');
+		}
+		if ($old !== null && !$this->isNav($p)) {   // tautan menu ke halaman Static Pages mengikuti alamat & judul baru
 			list(, , $links) = $this->menu($request);
 			$u = $this->pageUrl($request, $old);
 			if (isset($links[$u])) {
 				$i = $links[$u]; $new = $this->pageUrl($request, $path);
 				foreach ($title as $l => $t) { if ($t !== '') { $i->setTitle($t, $l); $i->setRemoteUrl($new, $l); } }
-				DAORegistry::getDAO('NavigationMenuItemDAO')->updateObject($i);
+				$this->itemsDao()->updateObject($i);
 			}
-		} elseif (isset($in['menu'])) $this->addToMenu($request, $p, $in['menu']);
-		return ['id' => (int) $p->getId()] + $this->pagesState($request);
+		}
+		if ($old === null && isset($in['menu'])) $this->addToMenu($request, $p, $in['menu']);
+		return ['id' => ($this->isNav($p) ? 'n' : '') . $p->getId(), 'boardPages' => ['chBoardPage' => (string) $this->theme->getSetting($cid, 'chBoardPage'), 'chReviewersPage' => (string) $this->theme->getSetting($cid, 'chReviewersPage')]] + $this->pagesState($request);
 	}
 
 	private function doPageCreate($request, $in) {
-		$all = CheesaThemePageTemplates::all(); $c = $request->getContext(); $made = 0;
-		list($dao) = $this->findPage($request, 0);
-		$have = [];
+		$all = CheesaThemePageTemplates::all(); $c = $request->getContext(); $made = 0; $have = [];
 		foreach ($this->pagesState($request)['templates'] as $t) if ($t['exists']) $have[$t['key']] = true;
 		foreach ((array) ($in['keys'] ?? []) as $k) {
 			if (!isset($all[$k]) || isset($have[$k])) continue;
-			$p = $dao->newDataObject(); $p->setContextId((int) $c->getId()); $p->setPath($k);
+			$p = $this->itemsDao()->newDataObject(); $p->setContextId((int) $c->getId()); $p->setType(NMI_TYPE_CUSTOM); $p->setPath($k);
 			$p->setTitle([$c->getPrimaryLocale() => $all[$k]['title']], null);
 			$p->setContent([$c->getPrimaryLocale() => CheesaThemePageTemplates::fill($all[$k]['html'], $c)], null);
-			$dao->insertObject($p); $made++;
+			$this->itemsDao()->insertObject($p); $made++;
 			$this->addToMenu($request, $p, $in['menu'] ?? 'none');
 		}
 		return ['made' => $made] + $this->pagesState($request);
 	}
 
 	private function doPageMenu($request, $in) {
-		list(, $p) = $this->findPage($request, (int) ($in['id'] ?? 0));
-		if (!$p) throw new CheesaDashError('This page no longer exists.');
+		list(, $p) = $this->needPage($request, $in);
 		if (!empty($in['remove'])) {
-			if (!$this->dropFromMenu($request, $p)) throw new CheesaDashError('This menu link was not made in the dashboard. Remove it under Website > Setup > Navigation.');
+			if (!$this->dropFromMenu($request, $p)) throw new CheesaDashError('This page is no longer in the menu. Reload this page.');
 		} else $this->addToMenu($request, $p, $in['menu'] ?? 'none');
 		return $this->pagesState($request);
 	}
 
 	private function doPageDelete($request, $in) {
-		list($dao, $p) = $this->findPage($request, (int) ($in['id'] ?? 0));
-		if (!$p) throw new CheesaDashError('This page no longer exists.');
+		list($dao, $p) = $this->needPage($request, $in);
+		if ($this->isNav($p)) { $this->deleteItem($p); return $this->pagesState($request); }
 		$this->dropFromMenu($request, $p);
 		$dao->deleteObject($p);
 		return $this->pagesState($request);
@@ -610,25 +669,142 @@ class CheesaThemeDashboard {
 		list($menu, $top, $links) = $this->menu($request);
 		$url = $this->pageUrl($request, $p->getPath());
 		if (!$menu) throw new CheesaDashError('The journal has no main menu under Website > Setup > Navigation.');
-		if (isset($links[$url])) return;
+		if (isset($links[$url]) || ($this->isNav($p) && isset($links['item:' . $p->getId()]))) return;
 		$parent = 0;
 		if ($where !== 'top') { foreach ($top as $t) if ($t['id'] === (int) $where) $parent = $t['id']; if (!$parent) throw new CheesaDashError('The parent menu was not found. Reload this page.'); }
-		$items = DAORegistry::getDAO('NavigationMenuItemDAO'); $as = DAORegistry::getDAO('NavigationMenuItemAssignmentDAO');
-		$i = $items->newDataObject(); $i->setContextId((int) $request->getContext()->getId()); $i->setType(NMI_TYPE_REMOTE_URL); $i->setPath('');
-		foreach ((array) $p->getTitle(null) as $l => $t) if ((string) $t !== '') { $i->setTitle($t, $l); $i->setRemoteUrl($url, $l); }
-		$items->insertObject($i);
+		$as = DAORegistry::getDAO('NavigationMenuItemAssignmentDAO');
+		if ($this->isNav($p)) $i = $p;
+		else {
+			$i = $this->itemsDao()->newDataObject(); $i->setContextId((int) $request->getContext()->getId()); $i->setType(NMI_TYPE_REMOTE_URL); $i->setPath('');
+			foreach ((array) $p->getTitle(null) as $l => $t) if ((string) $t !== '') { $i->setTitle($t, $l); $i->setRemoteUrl($url, $l); }
+			$this->itemsDao()->insertObject($i);
+		}
 		$seq = 0; $sib = $as->getByMenuIdAndParentId($menu->getId(), $parent);
 		while ($s = $sib->next()) $seq = max($seq, (int) $s->getSequence() + 1);
-		$a = $as->newDataObject(); $a->setMenuId($menu->getId()); $a->setMenuItemId($i->getId()); $a->setParentId($parent); $a->setSequence($seq);
+		$this->assign($menu->getId(), $i->getId(), $parent, $seq);
+		DAORegistry::getDAO('NavigationMenuDAO')->unCache($menu->getId());
+	}
+
+	private function assign($menuId, $itemId, $parent, $seq) {
+		$as = DAORegistry::getDAO('NavigationMenuItemAssignmentDAO');
+		$a = $as->newDataObject(); $a->setMenuId((int) $menuId); $a->setMenuItemId((int) $itemId); $a->setParentId((int) $parent); $a->setSequence((int) $seq);
 		$as->insertObject($a);
 	}
 
 	private function dropFromMenu($request, $p) {
-		list(, , $links) = $this->menu($request);
+		list($menu, , $links) = $this->menu($request);
+		if ($this->isNav($p)) {
+			if (!isset($links['item:' . $p->getId()])) return false;
+			$this->freeChildren($p->getId(), $menu->getId());
+			$as = DAORegistry::getDAO('NavigationMenuItemAssignmentDAO');
+			foreach ($as->getByMenuItemId($p->getId())->toArray() as $a) if ((int) $a->getMenuId() === (int) $menu->getId()) $as->deleteObject($a);
+			DAORegistry::getDAO('NavigationMenuDAO')->unCache($menu->getId());
+			return true;
+		}
 		$url = $this->pageUrl($request, $p->getPath());
 		if (!isset($links[$url])) return false;
-		DAORegistry::getDAO('NavigationMenuItemDAO')->deleteById($links[$url]->getId());
+		$this->deleteItem($links[$url]);
 		return true;
+	}
+
+	/** Submenu dari item yang dihapus naik ke tingkat atas, bukan ikut hilang. */
+	private function freeChildren($itemId, $menuId = null) {
+		$as = DAORegistry::getDAO('NavigationMenuItemAssignmentDAO');
+		$as->update('UPDATE navigation_menu_item_assignments SET parent_id = 0 WHERE parent_id = ?' . ($menuId ? ' AND navigation_menu_id = ?' : ''), $menuId ? [(int) $itemId, (int) $menuId] : [(int) $itemId]);
+	}
+
+	private function deleteItem($i) {
+		$menus = [];
+		foreach (DAORegistry::getDAO('NavigationMenuItemAssignmentDAO')->getByMenuItemId($i->getId())->toArray() as $a) $menus[] = $a->getMenuId();
+		$this->freeChildren($i->getId());
+		$this->itemsDao()->deleteById($i->getId());
+		foreach ($menus as $m) DAORegistry::getDAO('NavigationMenuDAO')->unCache($m);
+	}
+
+	/* ================================================================
+	 * Navigation: susunan menu dan itemnya
+	 * ================================================================ */
+
+	private function navState($c) {
+		$types = []; try { $types = Services::get('navigationMenu')->getMenuItemTypes(); } catch (\Throwable $e) {}
+		$items = []; $menus = [];
+		$it = $this->itemsDao()->getByContextId($c->getId());
+		while ($i = $it->next()) {
+			$t = $i->getType(); $kind = $t === NMI_TYPE_CUSTOM ? 'page' : ($t === NMI_TYPE_REMOTE_URL ? 'link' : 'ojs');
+			$items[(int) $i->getId()] = ['label' => $this->itemLabel($i) ?: '(no title)', 'title' => (object) (array) $i->getTitle(null), 'kind' => $kind,
+				'type' => $kind === 'ojs' ? strip_tags((string) ($types[$t]['title'] ?? $t)) : '', 'path' => (string) $i->getPath(), 'url' => (object) (array) $i->getRemoteUrl(null)];
+		}
+		$ms = DAORegistry::getDAO('NavigationMenuDAO')->getByContextId($c->getId()); $as = DAORegistry::getDAO('NavigationMenuItemAssignmentDAO');
+		while ($m = $ms->next()) {
+			$top = []; $kids = [];
+			foreach ($as->getByMenuId($m->getId())->toArray() as $a) {   // sudah urut menurut seq
+				$id = (int) $a->getMenuItemId(); if (!isset($items[$id])) continue;
+				if ($a->getParentId()) $kids[(int) $a->getParentId()][] = $id; else $top[] = $id;
+			}
+			$tree = [];
+			foreach ($top as $id) { $tree[] = ['id' => $id, 'kids' => $kids[$id] ?? []]; unset($kids[$id]); }
+			foreach ($kids as $x) foreach ($x as $id) $tree[] = ['id' => $id, 'kids' => []];   // induknya sudah tidak ada
+			$menus[] = ['id' => (int) $m->getId(), 'title' => $m->getTitle(), 'area' => (string) $m->getAreaName(), 'tree' => $tree];
+		}
+		usort($menus, function ($a, $b) { return ($b['area'] === 'primary') - ($a['area'] === 'primary'); });
+		return ['items' => (object) $items, 'menus' => $menus];
+	}
+
+	private function ownItem($c, $id) {
+		$i = $this->itemsDao()->getById((int) $id);
+		if (!$i || (int) $i->getContextId() !== (int) $c->getId()) throw new CheesaDashError('This menu item no longer exists. Reload this page.');
+		return $i;
+	}
+
+	private function doNavSave($request, $in) {
+		$c = $request->getContext(); $dao = DAORegistry::getDAO('NavigationMenuDAO');
+		$m = $dao->getById((int) ($in['menu'] ?? 0), (int) $c->getId());
+		if (!$m || (int) $m->getContextId() !== (int) $c->getId()) throw new CheesaDashError('This menu no longer exists. Reload this page.');
+		if (!is_array($in['tree'] ?? null)) throw new CheesaDashError('The menu arrived incomplete. Nothing is changed.');
+		$rows = []; $seen = [];
+		$put = function ($id, $parent, $seq) use (&$rows, &$seen, $c) {
+			$id = (int) $id; if (isset($seen[$id])) throw new CheesaDashError('The same item is in the menu twice.');
+			$this->ownItem($c, $id); $seen[$id] = true; $rows[] = [$id, $parent, $seq];
+		};
+		foreach (array_values($in['tree']) as $s => $t) {
+			$put($t['id'] ?? 0, 0, $s);
+			foreach (array_values((array) ($t['kids'] ?? [])) as $k => $id) $put($id, (int) $t['id'], $k);
+		}
+		DAORegistry::getDAO('NavigationMenuItemAssignmentDAO')->deleteByMenuId($m->getId());   // cara yang sama dengan formulir OJS
+		foreach ($rows as $r) $this->assign($m->getId(), $r[0], $r[1], $r[2]);
+		$dao->unCache($m->getId());
+		return $this->pagesState($request);
+	}
+
+	/** Judul (semua jenis) dan alamat (hanya tautan). Tanpa id = tautan baru. */
+	private function doItemSave($request, $in) {
+		$c = $request->getContext(); $p = $c->getPrimaryLocale(); $new = empty($in['id']);
+		if ($new) { $i = $this->itemsDao()->newDataObject(); $i->setContextId((int) $c->getId()); $i->setType(NMI_TYPE_REMOTE_URL); $i->setPath(''); }
+		else $i = $this->ownItem($c, $in['id']);
+		$link = $i->getType() === NMI_TYPE_REMOTE_URL; $title = (array) $i->getTitle(null); $url = (array) $i->getRemoteUrl(null); $drop = [];
+		foreach (array_keys($this->langs($c)) as $l) {
+			if (isset($in['title'][$l])) { $title[$l] = trim(strip_tags((string) $in['title'][$l])); if ($title[$l] === '') { unset($title[$l]); $drop[] = ['title', $l]; } }
+			if ($link && isset($in['url'][$l])) {
+				$url[$l] = trim((string) $in['url'][$l]);
+				if ($url[$l] === '') { unset($url[$l]); $drop[] = ['remoteUrl', $l]; }
+				elseif (!preg_match('#^https?://[^\s"<>]+$#i', $url[$l])) throw new CheesaDashError('The address must start with https:// and contain no spaces.');
+			}
+		}
+		if (($link || $i->getType() === NMI_TYPE_CUSTOM) && empty($title[$p])) throw new CheesaDashError('The menu item needs a title.');
+		if ($link && empty($url[$p])) throw new CheesaDashError('The menu item needs an address.');
+		foreach ($title as $l => $t) $i->setTitle($t, $l);
+		foreach ($drop as $d) $i->setData($d[0], null, $d[1]);
+		if ($link) foreach ($url as $l => $u) $i->setRemoteUrl($u, $l);
+		if ($new) $this->itemsDao()->insertObject($i); else $this->itemsDao()->updateObject($i);
+		foreach ($drop as $d) $this->itemsDao()->update('DELETE FROM navigation_menu_item_settings WHERE navigation_menu_item_id = ? AND setting_name = ? AND locale = ?', [(int) $i->getId(), $d[0], $d[1]]);
+		return ['item' => (int) $i->getId()] + $this->pagesState($request);
+	}
+
+	private function doItemDelete($request, $in) {
+		$i = $this->ownItem($request->getContext(), $in['id'] ?? 0);
+		if ($i->getType() !== NMI_TYPE_REMOTE_URL) throw new CheesaDashError('Only links can be deleted here.');
+		$this->deleteItem($i);
+		return $this->pagesState($request);
 	}
 }
 

@@ -1565,6 +1565,8 @@ ul.cx-rp-terms .cx-rp-item-h{display:block;margin:0 0 2px;color:var(--rp-navy,#0
 :root body .ch-board-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 :root body .ch-board-links a { padding: 3px 9px; border: 1px solid var(--nv-line); border-radius: 6px; background: #fff; color: var(--nv-navy) !important; font-size: .78rem; font-weight: 600; text-decoration: none; }
 :root body .ch-board-links a:hover { background: var(--nv-navy); border-color: var(--nv-navy); color: #fff !important; }
+:root body .ch-board .ch-board-group { margin: 28px 0 12px !important; }
+:root body .ch-board .ch-board-group:first-child { margin-top: 0 !important; }
 @media (max-width: 560px) { :root body .ch-board-card.is-lead { flex-direction: column; align-items: flex-start; } }
 
 /* tombol melayang menuju dashboard (hanya pengelola jurnal) */
