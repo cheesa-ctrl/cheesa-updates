@@ -615,6 +615,24 @@
     }
     return out;
   }
+  /* Kotak angka jurnal: angka di samping tiap sakelar dibaca langsung dari statistik OJS. */
+  var figs = null;
+  function figPanel() {
+    var on = function () { return cur.chFigShow ? cur.chFigShow.split(',') : []; }, keys = Object.keys(S.figures), cells = {};
+    function paint() { var f = figs && figs.filter(function (x) { return x.id === cur.chFigPeriod; })[0]; keys.forEach(function (k) { cells[k].textContent = !figs ? 'Reading the statistics…' : f && f.values[k] ? 'Now: ' + f.values[k] : 'No data in this period, so this box stays hidden.'; }); }
+    var rows = keys.map(function (k) {
+      var r = switchRow(S.figures[k], ' ', on().indexOf(k) > -1, function (x) { set('chFigShow', keys.filter(function (y) { return y === k ? x : on().indexOf(y) > -1; }).join(',')); });
+      cells[k] = r.querySelector('p'); return r;
+    });
+    paint();
+    api('figures', {}).then(function (j) { figs = j.figures; paint(); }, function (e) { keys.forEach(function (k) { cells[k].textContent = 'The statistics could not be read.'; }); if (e.code !== 'auth') say(e.message, 'bad'); });
+    return [
+      group('', '', ext('chFig', 'Show on the home page', 'Replaces the number boxes typed by hand in Additional content.', 'switch'),
+        row('Period', 'Numbers follow the editorial statistics of OJS and are refreshed every 6 hours.', select(cur.chFigPeriod, [['last', 'Last year'], ['12', 'Last 12 months'], ['year', 'This year'], ['all', 'All time']], function (v) { set('chFigPeriod', v); paint(); }, { 'aria-label': 'Period' }), '')),
+      group.apply(null, ['Numbers from OJS', 'As in OJS, days means the time within which 80% of the submissions got the decision.'].concat(rows)),
+      free('Your own boxes', 'Shown before the numbers, for example an accreditation.', lines('chFigOwn', [['Large text', 'Sinta 1'], ['Small text', 'National accreditation'], ['Link (optional)', 'https://…']], { add: 'Add a box', empty: 'No boxes of your own yet.' }))
+    ];
+  }
   /* Hanya widget yang aktif dan pengaturannya tidak ada di menu lain. */
   function widgetsPanel() {
     var act = cur['ctx.sidebar'].split(','), on = function (id) { return act.indexOf('journalwidget' + id) > -1; }, off = [];
@@ -890,6 +908,7 @@
         free('Additional content', 'Text shown on the home page.', h('div', null, langTabs(), ctxHtml('additionalHomeContent', 'Additional content')))]; }],
       ['articles', 'Articles and archive', 'article', 'Article cards and the article page.', 'article', function () { return [group('Article cards', '', opt('chCardStats', 'Author countries and statistics'), opt('chCardCitations', 'Dimensions citation badge')), group('Article page', '', opt('chCorrEmail', 'Corresponding author'), opt('chArticleFacts', 'Process dates, editor and licence'))]; }],
       ['pick', 'Editorial Pick', 'article', 'Chosen articles on the home page.', 'home', pickPanel],
+      ['figs', 'Journal figures', 'chart', 'Acceptance rate, days to decision and other numbers on the home page.', 'home', figPanel],
       ['rank', 'Article rankings', 'chart', 'The page with the most read and downloaded articles.', 'rankings', rankPanel],
       ['side', 'Sidebar', 'side', 'Which blocks are on, and in which column.', 'home', function () { return [newBlock(), sideBlocks(), free('Other pages', 'Other pages show only a left column. Choose its blocks here, by block title. Page = the part of the address after the journal name, for example article/view. An asterisk (*) means all other pages. Separate several with commas.', lines('chSidebarPages', [['Pages', 'about/submissions'], ['Blocks', 'Submission Menu, Actions']], { add: 'Add a rule', empty: 'No rules yet. The theme uses its default order.' }))]; }],
       ['formats', 'Lists and dates', 'index', 'How many items a list shows, and how dates are written.', 'archive', formatsPanel],

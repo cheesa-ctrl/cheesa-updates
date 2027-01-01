@@ -38,11 +38,13 @@ class CheesaThemeDashboard {
 		'chRankBy' => 'views', 'chRankPeriod' => 'all', 'chRankCount' => '20', 'chRankFilters' => 'on',
 		// Editorial Pick di beranda
 		'chPick' => 'off', 'chPickTitle' => 'Editorial Pick', 'chPickFrom' => 'manual', 'chPicks' => '', 'chPickView' => 'slider', 'chPickCount' => '6', 'chPickPos' => 'index',
+		// kotak angka jurnal di beranda, dari statistik editorial OJS
+		'chFig' => 'off', 'chFigPeriod' => 'last', 'chFigShow' => 'declineRate,acceptanceRate,daysToAccept,daysToReject,daysToDecision', 'chFigOwn' => '',
 	];
 
 	/** Isian EXTRAS yang hanya boleh berisi salah satu pilihan. */
 	const CHOICES = ['chRankLayout' => CheesaArticles::LAYOUTS, 'chRankBy' => ['views', 'downloads', 'total', 'rising'], 'chRankPeriod' => ['all', '12', 'year', '30', 'month'], 'chRankCount' => ['10', '20', '50'],
-		'chPickFrom' => ['manual', 'latest', 'read'], 'chPickView' => ['slider', 'grid'], 'chPickPos' => ['index', 'info', 'news', 'issue']];
+		'chPickFrom' => ['manual', 'latest', 'read'], 'chPickView' => ['slider', 'grid'], 'chPickPos' => ['index', 'info', 'news', 'issue'], 'chFigPeriod' => ['last', '12', 'year', 'all']];
 
 	/** Isian Appearance > Setup dan Advanced, Website > Setup, dan Journal > Masthead. Disimpan di tempat yang sama dengan OJS. */
 	const CTX = [
@@ -140,7 +142,7 @@ class CheesaThemeDashboard {
 		if ($verb === 'dashboard') $this->page($request);
 		if (!self::canUse($request)) $this->json(['ok' => false, 'code' => 'auth', 'error' => 'This account has no access to the theme dashboard.']);
 		if ($verb === 'state') $this->json(['ok' => true] + $this->live($request));
-		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete', 'navSave', 'itemSave', 'itemDelete', 'scopusSave', 'blockCreate', 'blockDelete', 'articles'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
+		if (!in_array($verb, ['save', 'draft', 'upload', 'pageGet', 'pageSave', 'pageCreate', 'pageMenu', 'pageDelete', 'navSave', 'itemSave', 'itemDelete', 'scopusSave', 'blockCreate', 'blockDelete', 'articles', 'figures'], true)) $this->json(['ok' => false, 'error' => 'Unknown command.']);
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->json(['ok' => false, 'error' => 'POST is required.']);
 		// Token OJS kedaluwarsa setelah 1 jam. Token baru ikut dikirim supaya dashboard bisa mengulang sendiri tanpa memuat ulang halaman.
 		if (!$request->checkCSRF()) $this->json(['ok' => false, 'code' => 'csrf', 'token' => $request->getSession()->getCSRFToken()]);
@@ -231,6 +233,7 @@ class CheesaThemeDashboard {
 			'journal' => ['name' => $c->getLocalizedName(), 'mark' => mb_substr($name !== '' ? $name : $c->getLocalizedName(), 0, 2), 'path' => $c->getPath(), 'id' => (int) $c->getId()],
 			'values' => $this->values($c), 'defaults' => $defaults, 'options' => $options,
 			'scopus' => $this->theme->widgets()->scopusStatus($c->getId()), 'scopusJs' => [$asset('vendor/pdf.min.js'), $asset('scopus-parse.js'), $asset('vendor/pdf.worker.min.js')],
+			'figures' => CheesaFigures::KEYS,
 			'fonts' => array_map(function ($f) { return $f[0]; }, self::FONTS),
 			'previews' => $preview, 'countries' => $this->countries(), 'plugins' => $this->plugins($c->getId()), 'version' => $this->theme->version(),
 		];
@@ -244,7 +247,7 @@ class CheesaThemeDashboard {
 			$v = isset($saved[$n]) ? $saved[$n] : ($o->default ?? '');
 			$out[$n] = is_bool($o->default ?? '') ? (bool) $v : trim((string) $v);
 		}
-		foreach (self::EXTRAS as $n => $def) { $v = $this->theme->getSetting($cid, $n); $out[$n] = $v !== null ? self::unpack($v) : ($n === 'chBoard' ? $this->theme->oldBoard($cid) : $def); }
+		foreach (self::EXTRAS as $n => $def) { $v = $this->theme->getSetting($cid, $n); $out[$n] = $v !== null ? self::unpack($v) : ($n === 'chBoard' ? $this->theme->oldBoard($cid) : ($n === 'chFigOwn' ? CheesaFigures::oldOwn($c->getData('additionalHomeContent', $c->getPrimaryLocale())) : $def)); }
 		foreach (CheesaThemeHero::DEFAULTS as $n => $def) {
 			$v = CheesaThemeHero::saved($cid, $n);
 			$out['hero.' . $n] = is_bool($def) ? (bool) $v : (is_int($def) ? (int) $v : (string) $v);
@@ -385,11 +388,20 @@ class CheesaThemeDashboard {
 		return ['found' => isset($in['ids']) ? $a->find($request, '', array_slice(array_map('intval', (array) $in['ids']), 0, 20)) : $a->find($request, mb_substr((string) ($in['q'] ?? ''), 0, 100))];
 	}
 
+	/** Angka statistik OJS untuk semua pilihan periode, selalu dihitung baru. */
+	private function doFigures($request, $in) {
+		$f = new CheesaFigures($this->theme); $out = [];
+		foreach (array_keys(CheesaFigures::PERIODS) as $p) $out[] = ['id' => (string) $p, 'values' => (object) $f->values($request->getContext()->getId(), (string) $p, true)];
+		return ['figures' => $out];
+	}
+
 	private function doSave($request, $in) {
 		$c = $request->getContext(); $cid = (int) $c->getId();
 		$set = $this->clean((array) ($in['set'] ?? []));   // semua diperiksa dulu; bila satu salah, tidak ada yang tersimpan
 		$opts = $this->theme->dashOptions(); $widgets = false;
 		$css = false;
+		// kotak buatan sendiri yang diambil dari Additional content ikut disimpan, supaya tetap ada bila isi lama dihapus
+		if (($set['chFig'] ?? '') === 'on' && !isset($set['chFigOwn']) && $this->theme->getSetting($cid, 'chFigOwn') === null) $set['chFigOwn'] = CheesaFigures::oldOwn($c->getData('additionalHomeContent', $c->getPrimaryLocale()));
 		foreach ($set as $n => $v) {
 			if (isset($opts[$n])) {
 				if (strpos($n, 'ch') !== 0) $css = true;
@@ -531,9 +543,10 @@ class CheesaThemeDashboard {
 				elseif ($n === 'chBoardHomeCount') $v = (string) max(0, min(50, (int) $v));
 				elseif (isset(self::CHOICES[$n])) { if (!in_array($v, self::CHOICES[$n], true)) $err = 'Unknown choice.'; }
 				elseif ($n === 'chRankTabs') $v = implode(',', array_intersect(self::CHOICES['chRankBy'], explode(',', $v))) ?: 'views';
+				elseif ($n === 'chFigShow') $v = implode(',', array_intersect(array_keys(CheesaFigures::KEYS), explode(',', $v)));
 				elseif ($n === 'chPicks') $v = implode(',', array_slice(array_unique(array_filter(array_map('intval', explode(',', $v)))), 0, 20));
 				elseif ($n === 'chPickCount') $v = (string) max(1, min(20, (int) $v));
-				elseif (in_array($n, ['chBoardTeam', 'chBoardHome', 'chHero', 'chQuick', 'chRank', 'chRankFilters', 'chPick'], true)) $v = $v === 'on' ? 'on' : 'off';
+				elseif (in_array($n, ['chBoardTeam', 'chBoardHome', 'chHero', 'chQuick', 'chRank', 'chRankFilters', 'chPick', 'chFig'], true)) $v = $v === 'on' ? 'on' : 'off';
 			} else continue;
 			if (!$err && is_string($v) && strlen(isset(self::EXTRAS[$n]) ? self::pack($v) : $v) > (strpos($n, 'ctx.') === 0 ? 400000 : self::MAX_SETTING)) $err = 'The text is too long.';
 			if ($err) { if ($draft) continue; throw new CheesaDashError($err); }

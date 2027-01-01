@@ -978,6 +978,15 @@
 
 
   /* ---------- 17. Additional Content beranda: bagian selebar halaman di atas footer ---------- */
+  /* ---------- 16b. Kotak angka jurnal dari statistik OJS: menggantikan kotak lama di Additional Content ---------- */
+  function figures() {
+    var f = D.querySelector('.ch-figs[hidden]'), home = D.querySelector('.page_index_journal'); if (!f || !home) return;
+    var addl = home.querySelector('.additional_content'), old = addl ? addl.querySelectorAll('.journal-stats-grid') : [];
+    if (!addl) { addl = el('div', 'additional_content'); home.appendChild(addl); }
+    if (old.length) { old[0].parentNode.insertBefore(f, old[0]); [].forEach.call(old, function (o) { o.parentNode.removeChild(o); }); } else addl.appendChild(f);
+    f.hidden = false;
+  }
+
   function addlFull() {
     if (!isHome() || D.querySelector('.ch-addl-full')) return;
     var addl = D.querySelector('.page_index_journal .additional_content');
@@ -1024,6 +1033,7 @@
     sidebarRules();
     articleHero();
     staticPage();
+    figures();
     addlFull();
     homeBoard();
     indexingStrip();

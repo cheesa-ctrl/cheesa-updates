@@ -13,6 +13,7 @@ import('lib.pkp.classes.plugins.ThemePlugin');
 require_once(__DIR__ . '/classes/CheesaLicense.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeArticleMeta.inc.php');
 require_once(__DIR__ . '/classes/widgets/CheesaArticles.inc.php');
+require_once(__DIR__ . '/classes/CheesaFigures.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeDashboard.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeBlocks.inc.php');
 require_once(__DIR__ . '/classes/CheesaThemeBoard.inc.php');
@@ -330,6 +331,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		HookRegistry::register('TemplateManager::display', [$this, 'addBoard']);
 		HookRegistry::register('Templates::Index::journal', [$this, 'addAnnouncements']);
 		if ($this->extra('chPick') === 'on') HookRegistry::register('Templates::Index::journal', [$this, 'addPicks']);
+		if ($this->extra('chFig') === 'on') HookRegistry::register('Templates::Index::journal', [$this, 'addFigures']);
 		if ($this->extra('chBoardHome') === 'on') HookRegistry::register('Templates::Index::journal', [$this, 'addHomeBoard']);
 
 		/* ---------------- Upcoming Issue (dikirim tersembunyi, disusun jadi tab oleh script) ---------------- */
@@ -470,6 +472,7 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 		$c = Application::get()->getRequest()->getContext();
 		$v = $c ? $this->getSetting($c->getId(), $name) : null;
 		if ($v === null && $c && $name === 'chBoard') return $this->oldBoard($c->getId());
+		if ($v === null && $c && $name === 'chFigOwn') return CheesaFigures::oldOwn($c->getData('additionalHomeContent', $c->getPrimaryLocale()));
 		return $v === null ? CheesaThemeDashboard::EXTRAS[$name] : CheesaThemeDashboard::unpack($v);
 	}
 
@@ -656,6 +659,13 @@ class CheesaNoveltyThemePlugin extends ThemePlugin {
 	public function addPicks($hookName, $args) {
 		$output =& $args[2]; $request = Application::get()->getRequest();
 		try { if ($c = $request->getContext()) $output .= $this->articles($c->getId())->picks($request); } catch (\Throwable $e) { error_log('CHEESA Theme picks: ' . $e->getMessage()); }
+		return false;
+	}
+
+	/** Hook Templates::Index::journal — kotak angka jurnal dari statistik OJS. */
+	public function addFigures($hookName, $args) {
+		$output =& $args[2];
+		try { if ($c = Application::get()->getRequest()->getContext()) $output .= (new CheesaFigures($this))->html($c->getId()); } catch (\Throwable $e) { error_log('CHEESA Theme figures: ' . $e->getMessage()); }
 		return false;
 	}
 
