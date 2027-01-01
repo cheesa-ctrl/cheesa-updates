@@ -38,11 +38,12 @@ trait Core
     public function init()
     {
         // the Default Theme holds the basic styles and templates. OJS loads it only when it is turned on in the plugin list
-        $reg = Compat::cls('PluginRegistry');
+        $reg = Compat::cls('PluginRegistry'); $base = null;
         if (!$reg::getPlugin('themes', 'defaultthemeplugin')) {
-            try { $reg::loadPlugin('themes', 'default'); } catch (\Throwable $e) { error_log('Octavo Theme: ' . $e->getMessage()); }
+            try { $base = $reg::loadPlugin('themes', 'default'); } catch (\Throwable $e) { error_log('Octavo Theme: ' . $e->getMessage()); }
         }
         $this->setParent('defaultthemeplugin');
+        if (empty($this->parent) && is_object($base) && method_exists($base, 'init')) { $this->parent = $base; $base->init(); }
         $request = Compat::request();
         if (!$request->getContext()) return;
         $this->_ocDraft = (new Dashboard($this))->readDraft($request);

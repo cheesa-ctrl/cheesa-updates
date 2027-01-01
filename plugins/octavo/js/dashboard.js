@@ -118,9 +118,10 @@
   var pick = h('select', { class: 'cd-in', 'aria-label': 'Page to preview', on: { change: function () { keepY = 0; go(pick.value); } } });
   var basePreviews = S.previews;
   function fillPick() {
-    var v = pick.value; S.previews = basePreviews;
+    var v = pick.value, had = pick.options.length; S.previews = basePreviews;
     pick.textContent = ''; S.previews.forEach(function (p) { pick.appendChild(h('option', { value: p[1], text: p[0] })); });
-    if (v) pick.value = v;
+    pick.appendChild(h('option', { value: '', text: 'Another page', hidden: true })); // a page that was opened by a link in the preview
+    if (had) pick.value = v;
   }
   fillPick();
   var devs = h('div', { class: 'cd-devs', role: 'group', 'aria-label': 'Screen size' }, [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['phone', 'Phone']].map(function (x) {
@@ -146,7 +147,7 @@
       var raw = a.getAttribute('href'); if (raw.charAt(0) === '#') return;
       e.preventDefault();
       if (a.origin !== location.origin || a.target === '_blank') { if (/^https?:/.test(a.href)) window.open(a.href, '_blank', 'noopener'); return; }
-      keepY = 0; pick.selectedIndex = -1; go(a.href);
+      keepY = 0; pick.value = ''; go(a.href);
     });
   });
   var blocks = [], dl = h('datalist', { id: 'cd-blocks' });
@@ -157,7 +158,7 @@
     try { await api('draft', { set: dirty() }); } catch (e) { if (e.code !== 'auth') say(e.message, 'bad'); return; }
     if (me !== seq) return;
     var u = pick.value;
-    try { var l = frame.contentWindow.location.href; if (/^http/.test(l)) { keepY = frame.contentWindow.scrollY; if (pick.selectedIndex < 0) u = l; } } catch (e) {}
+    try { var l = frame.contentWindow.location.href; if (/^http/.test(l)) { keepY = frame.contentWindow.scrollY; if (!pick.value) u = l; } } catch (e) {}
     go(u);
   }
   function previewOf(kind) {

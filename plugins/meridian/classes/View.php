@@ -225,18 +225,18 @@ class View
     /* ---------- waves, drawn for this theme ---------- */
 
     /** One wave as a closed shape: height of the line, height of the swell, length, shift. */
-    private static function wave($y, $a, $l, $x, $fill)
+    private static function wave($y, $a, $l, $x, $fill, $end)
     {
         $d = 'M' . (-$x) . ' ' . $y . 'q' . ($l / 4) . ' ' . (-$a) . ' ' . ($l / 2) . ' 0';
         for ($i = -$x + $l / 2; $i < 1440; $i += $l / 2) $d .= 't' . ($l / 2) . ' 0';
-        return '<path fill="var(--md-' . $fill . ')" d="' . $d . 'V121H' . (-$x) . 'Z"/>';
+        return '<path fill="var(--md-' . $fill . ')" d="' . $d . 'V' . $end . 'H' . (-$x) . 'Z"/>';
     }
 
     private function shore($cls, $fills)
     {
         if (in_array($this->s->get('ornament'), ['none', 'sun'], true)) return '';
         $f = ['is-hero' => [[46, 84, 1080, 330], [74, 66, 900, 120]], 'is-deep' => [[62, 74, 480, 60], [100, 20, 2900, 0]], 'is-hang' => [[52, 60, 820, 100], [84, 52, 620, 260]], 'is-foot' => [[34, 60, 980, 200], [60, 62, 760, 40], [90, 40, 560, 300]]][$cls];
-        $h = ''; foreach ($fills as $i => $c) $h .= self::wave($f[$i][0], $f[$i][1], $f[$i][2], $f[$i][3], $c);
+        $h = ''; foreach ($fills as $i => $c) $h .= self::wave($f[$i][0], $f[$i][1], $f[$i][2], $f[$i][3], $c, $i === count($fills) - 1 ? 121 : 114); // only the front wave reaches the edge: no hairline of another colour
         return '<div class="md-shore ' . $cls . '" aria-hidden="true"><svg viewBox="0 0 1440 120" preserveAspectRatio="none" focusable="false">' . $h . '</svg></div>';
     }
 

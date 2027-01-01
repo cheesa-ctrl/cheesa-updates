@@ -327,6 +327,7 @@ body.octavo .obj_article_details .entry_details .item:last-child { padding-botto
 body.octavo .obj_article_details .entry_details .label { margin: 0 0 4px; font: 700 15px/1.45 var(--oc-font); color: var(--oc-ink); }
 body.octavo .obj_article_details .entry_details .galleys_links { margin: 0; }
 body.octavo .obj_article_details .entry_details .obj_galley_link { border-color: transparent; background: var(--oc-p); color: var(--oc-on-p); }
+body.octavo .obj_article_details .cover_image img, body.octavo .obj_issue_toc .cover img { display: block; max-width: 100%; height: auto; }
 body.octavo .obj_article_details .entry_details .cover_image img { border-radius: calc(var(--oc-r2) * .6); }
 body.octavo .obj_article_details .copyright { font-size: 15px; }
 
