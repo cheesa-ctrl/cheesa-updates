@@ -2833,7 +2833,7 @@ html.chl-done::before,html.chl-done::after{
 #customblock-menu-tema-child .menu-info li.open > .submenu { display: block; }
 
 /* Layar kecil: submenu tampil ke bawah (dibuka dengan ketukan), bukan ke kanan */
-@media (max-width: 1099px) {
+@media (max-width: 599px) {
   #customblock-menu-tema-child .menu-info .submenu {
     position: static;
     min-width: 0;
@@ -3178,7 +3178,7 @@ body .current_issue .read_more:hover{color:#fff!important}
 }
 
 /* HP: pakai akordeon ke bawah, bukan flyout */
-@media (max-width: 768px) {
+@media (max-width: 599px) {
   .menu-info li.has-child > ul.submenu {
     position: static !important;
     margin: 4px 0 0 12px !important;
@@ -3242,7 +3242,7 @@ body .current_issue .read_more:hover{color:#fff!important}
 }
 
 /* ----- Submenu HP / layar sempit = akordeon ke bawah ----- */
-@media (max-width: 1099px), (hover: none) {
+@media (max-width: 599px) {
   #customblock-menu-tema-child .menu-info li.has-child > ul.submenu,
   .menu-info li.has-child > ul.submenu {
     display: none !important;
@@ -3273,6 +3273,28 @@ body .current_issue .read_more:hover{color:#fff!important}
     color: inherit !important;
   }
   #customblock-menu-tema-child .menu-info .submenu a { white-space: normal !important; }
+}
+
+/* ----- Submenu ke kanan di layar lebar, termasuk HP dalam mode desktop dan tablet ----- */
+@media (min-width: 600px) and (max-width: 991px) {
+  /* blok selebar halaman: anak menu muncul di sisi kanan, di samping panahnya */
+  .menu-info li.has-child > ul.submenu { left: auto !important; right: 34px !important; margin: 0 !important; }
+}
+@media (min-width: 992px) and (max-width: 1099px) {
+  /* sidebar di kiri di samping isi (sebelumnya jatuh ke bawah, di tepi kanan) */
+  body .pkp_structure_content.ch-3col { display: grid !important; grid-template-columns: 270px minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  body .pkp_structure_content.ch-3col::before, body .pkp_structure_content.ch-3col::after { content: none !important; display: none !important; }
+  body .pkp_structure_content.ch-3col > .pkp_structure_main { grid-area: 1 / 2; float: none !important; width: auto !important; margin: 0 !important; }
+  body .pkp_structure_content.ch-3col > .pkp_structure_sidebar { grid-area: 1 / 1; float: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+}
+@media (min-width: 1100px) {
+  /* blok di kolom kanan: tidak ada ruang di kanan, jadi ke kiri */
+  .ch-sb-right .menu-info li.has-child > ul.submenu { left: auto !important; right: 100% !important; margin: 0 8px 0 0 !important; }
+  .ch-sb-right .menu-info li.has-child > ul.submenu::before { left: auto; right: -12px; }
+}
+@media (min-width: 600px) and (hover: none) {
+  /* layar sentuh: ketuk untuk membuka, ketuk lagi untuk menutup */
+  .menu-info li.has-child:not(.open) > ul.submenu { display: none !important; }
 }
 
 /* ----- Label seksi di pojok kartu artikel (diisi oleh cheesa-label-seksi.js) ----- */

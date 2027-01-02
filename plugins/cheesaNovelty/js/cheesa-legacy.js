@@ -586,7 +586,7 @@ document.addEventListener('click', function (e) {
   if (!a) return;
 
   e.preventDefault();                 // "Journal Policy" hanya membuka anak menu
-  if (window.matchMedia('(max-width: 1099px), (hover: none)').matches) {
+  if (window.matchMedia('(max-width: 599px), (hover: none)').matches) {
     li.classList.toggle('open');
   }
 });
