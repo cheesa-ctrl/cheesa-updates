@@ -9,7 +9,16 @@ msgid "plugins.themes.meridian.name"
 msgstr "Meridian Theme"
 
 msgid "plugins.themes.meridian.description"
-msgstr "A theme with two styles, a journal portal or sun and waves, and its own dashboard with live preview. For OJS 3.2 to 3.5."
+msgstr "A journal theme with its own dashboard and live preview. For OJS 3.2 to 3.5."
 
 msgid "plugins.themes.meridian.dashboard"
 msgstr "Theme dashboard"
+
+msgid "plugins.themes.meridian.appearance"
+msgstr "Appearance settings"
+
+msgid "plugins.themes.meridian.appearance.text"
+msgstr "Colours, fonts, logo, images, footer, sidebar and every other appearance setting are in the Theme Dashboard."
+
+msgid "plugins.themes.meridian.open"
+msgstr "Open Theme Dashboard"

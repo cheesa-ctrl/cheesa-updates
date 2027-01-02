@@ -409,6 +409,14 @@ body.octavo .oc-board-head a { font-weight: 600; }
   .oc-more { position: absolute; top: 4px; right: -9px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
   .oc-more::before { content: ""; width: 9px; height: 9px; margin-top: -4px; border: solid var(--oc-mut); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
   .is-open > .oc-more::before { margin-top: 5px; transform: rotate(225deg); }
+  .content ul.oc-links li.has-now > a { color: var(--oc-link); font-weight: 700; }
+  .content ul.oc-links li.is-fly.is-open { z-index: 40; }
+  .content ul.oc-links li.is-fly.is-open > a { color: var(--oc-link); }
+  .content ul.oc-links li.is-fly > ul { position: absolute; z-index: 40; top: -7px; left: calc(100% + 16px); width: 234px; margin: 0; padding: 6px 18px; border: 1px solid var(--oc-edge); background: #fff; box-shadow: 0 14px 36px rgba(10, 25, 30, .18); }
+  .content ul.oc-links li.is-fly.is-left > ul { right: calc(100% + 16px); left: auto; }
+  .is-fly > .oc-more::before { margin: 0 0 0 -4px; transform: rotate(-45deg); }
+  .is-fly.is-open > .oc-more::before { margin: 0 0 0 -4px; border-color: var(--oc-link); transform: rotate(-45deg); }
+  .is-fly.is-left > .oc-more::before { margin: 0 0 0 4px; transform: rotate(135deg); }
   .content .oc-loose br { display: none; }
   .content .oc-loose p { margin: 0; }
   .content .oc-loose p:not(:has(a, img)) { display: none; }
@@ -627,4 +635,9 @@ body.octavo .issues_archive .description { font-size: 15px; line-height: 1.6; }
 @media (max-width: 760px) {
   body.octavo .oc-facts li > * { padding: 14px 16px; }
   body.octavo .pkp_structure_main .oc-art .oc-art-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+}
+@media (min-width: 992px) {
+  body.octavo.oc-at-left:not(.oc-home.oc-side-below) .pkp_structure_content:has(> .pkp_structure_sidebar) { grid-template-columns: minmax(270px, 320px) minmax(0, 1fr); }
+  body.octavo.oc-at-left:not(.oc-home.oc-side-below) .pkp_structure_content > .pkp_structure_sidebar { grid-area: 1 / 1; z-index: 2; }
+  body.octavo.oc-at-left:not(.oc-home.oc-side-below) .pkp_structure_content > .pkp_structure_main { grid-area: 1 / 2; }
 }

@@ -1586,7 +1586,7 @@ ul.cx-rp-terms .cx-rp-item-h{display:block;margin:0 0 2px;color:var(--rp-navy,#0
 
 /* ---------- 1.18.0: footer ---------- */
 /* Ukuran dalam px karena 1rem di OJS hanya 14px. Warna --ft-* berganti bila latar footer terang. */
-:root body .pkp_structure_footer_wrapper { --ft-ink: #d9dcf5; --ft-strong: #fff; --ft-line: rgba(255, 255, 255, .16); --ft-link: #fff; }
+:root body .pkp_structure_footer_wrapper { --ft-ink: #d9dcf5; --ft-strong: #fff; --ft-line: rgba(255, 255, 255, .16); --ft-link: #fff; --ft-num: grayscale(1) contrast(2.6); --ft-mix: screen; }
 :root body .pkp_structure_footer { padding: 52px 0 40px !important; }
 :root body .pkp_footer_content { float: none; width: auto; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; font: 400 16px/1.7 var(--nv-sans) !important; color: var(--ft-ink) !important; }
 :root body .pkp_footer_content::before { display: none !important; }
@@ -1619,6 +1619,13 @@ ul.cx-rp-terms .cx-rp-item-h{display:block;margin:0 0 2px;color:var(--rp-navy,#0
 :root body .pkp_footer_content + p br { display: none; }
 :root body .pkp_footer_content + p a { display: inline-flex !important; align-items: center; min-height: 44px; font: 600 15px/1.3 var(--nv-sans) !important; text-decoration: none !important; }
 :root body .pkp_footer_content + p strong:hover { border-color: var(--nv-accent); }
+/* StatCounter: satu tombol, tautan dan angkanya menyatu dengan warna footer */
+:root body .pkp_footer_content + p:has(a[href*="statcounter.com"]) strong { gap: 0; padding: 0; overflow: hidden; }
+:root body .pkp_structure_footer a[href*="statcounter.com"] { display: inline-flex !important; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px !important; background: none !important; color: var(--ft-link) !important; font: 600 15px/1.3 var(--nv-sans) !important; text-decoration: none !important; }
+:root body .pkp_structure_footer a[href*="statcounter.com"]:hover { background: rgba(127, 127, 160, .2) !important; }
+:root body .pkp_structure_footer a[href*="statcounter.com"]:not(:has(img))::before { content: ""; width: 18px; height: 18px; flex: none; background: var(--nv-accent); -webkit-mask: var(--ft-bars) center/contain no-repeat; mask: var(--ft-bars) center/contain no-repeat; --ft-bars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 20v-7M12 20V4M19 20v-11'/%3E%3C/svg%3E"); }
+:root body .pkp_structure_footer a[href*="statcounter.com"] + a[href*="statcounter.com"] { border-left: 1px solid var(--ft-line); }
+:root body .pkp_structure_footer a[href*="statcounter.com"] img { display: block; width: auto !important; height: 19px !important; margin: 0 !important; border-radius: 0; background: none !important; filter: var(--ft-num); mix-blend-mode: var(--ft-mix); }
 @media (max-width: 1100px) {
   :root body .pkp_footer_content .footer { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) !important; grid-template-areas: "logo logo" "about contact" "addr contact" !important; gap: 20px 40px !important; grid-template-rows: none; }
   :root body .pkp_footer_content .footer .logo { max-width: 280px; }

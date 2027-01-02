@@ -121,6 +121,7 @@ trait Core
             $request = Compat::request();
             if (!$this->isActive() || !Dashboard::canUse($request)) return false;
             $c = Compat::cls('TemplateManager'); $tm = $c::getManager($request);
+            $tm->addStyleSheet('octavoTabs', Dashboard::TABS, ['inline' => true, 'contexts' => 'backend']);
             $menu = $tm->getState('menu');
             if (!is_array($menu)) return false;
             $item = ['name' => __('plugins.themes.octavo.dashboard'), 'url' => Dashboard::url($request, $this), 'isCurrent' => false, 'icon' => 'Website'];
@@ -146,11 +147,20 @@ trait Core
         $request = Compat::request();
         if (!$this->isActive() || !Dashboard::canUse($request)) return $html;
         $li = '<li><a href="' . htmlspecialchars(Dashboard::url($request, $this)) . '">' . htmlspecialchars(__('plugins.themes.octavo.dashboard')) . '</a></li>';
-        return preg_replace_callback('#<li><a href="[^"]*/management/settings/website">[^<]*</a></li>#', function ($m) use ($li) { return $m[0] . $li; }, $html, 1);
+        return preg_replace_callback('#<li><a href="[^"]*/management/settings/website">[^<]*</a></li>#', function ($m) use ($li) { return $m[0] . $li; }, str_replace('</head>', '<style>' . Dashboard::TABS . '</style></head>', $html), 1);
     }
 
     /** The options of the Default Theme do not apply here. Everything is set in the theme dashboard. */
-    public function getOptionsConfig() { return []; }
+    public function getOptionsConfig()
+    {
+        $request = Compat::request();
+        if (!Dashboard::canUse($request)) return [];
+        return ['ocDashboardLink' => new \PKP\components\forms\FieldHTML('ocDashboardLink', [
+            'label' => __('plugins.themes.octavo.appearance'),
+            'description' => '<p>' . htmlspecialchars(__('plugins.themes.octavo.appearance.text')) . '</p><p><a class="pkpButton" href="' . htmlspecialchars(Dashboard::url($request, $this)) . '">' . htmlspecialchars(__('plugins.themes.octavo.open')) . '</a></p>',
+        ])];
+    }
+
 
     public function getActions($request, $verb)
     {

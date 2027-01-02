@@ -85,7 +85,7 @@ class View
     {
         if (!is_string($html) || strpos($html, 'pkp_head_wrapper') === false || strpos($html, '<body class="meridian ') !== false) return $html;
         try {
-            $s = $this->s; $cls = 'meridian' . ($this->home ? ' md-home' : ' md-inner') . ($s->get('sticky') ? ' md-sticky' : '') . ($this->masthead($html) ? ' md-masthead' : ' md-onerow');
+            $s = $this->s; $cls = 'meridian' . ($this->home ? ' md-home' : ' md-inner') . ($s->get('sticky') ? ' md-sticky' : '') . ($s->get('sideAt') === 'left' ? ' md-at-left' : '') . ($this->masthead($html) ? ' md-masthead' : ' md-onerow');
             $html = $this->wordmark($html);
             if (($i = strrpos($html, '<!-- pkp_structure_page')) !== false) Carry::note(preg_replace('#<(script|noscript)\b.*?</\1>#is', '', substr($html, $i))); // what other plugins add below the page
             $old = $s->get('carry') ? Carry::css($this->plugin, Compat::request()->getContext()->getId(), !$this->plugin->mdPreviewing()) : '';
@@ -101,6 +101,7 @@ class View
             if ($this->people !== '') $html = self::put($html, '#</h1>#', '</h1>', $this->people);
             $html = self::put($html, '#<div class="pkp_structure_footer">#', '<div class="pkp_structure_footer">', $this->footer());
             if (($m = $s->get('footerHtml')) === 'light' || ($m === 'auto' && preg_match('#<div class="pkp_footer_content">(.*)<div class="pkp_brand_footer#s', $html, $x) && Html::designed($x[1]))) $html = str_replace('<div class="pkp_footer_content">', '<div class="pkp_footer_content md-foot-light">', $html);
+            if (!$s->get('brandOn')) $html = preg_replace('#<div class="pkp_brand_footer"[^>]*>.*?</div>#s', '', $html, 1) ?: $html;
         } catch (\Throwable $e) { error_log('Meridian Theme: ' . $e->getMessage()); }
         return $html;
     }

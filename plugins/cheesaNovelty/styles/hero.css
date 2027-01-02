@@ -521,3 +521,18 @@ html body .jh-root .jh-strip__item p { font-size: 13.5px; }
 @media (max-width: 640px) {
 	html body .jh-root .jh-features small { display: none; }
 }
+
+/* ---------- Header ringkas dengan satu gambar: tulisan mengisi lebar sampai ke logo ---------- */
+@media (min-width: 768px) {
+	.jh-compact .jh-hero__grid--media1 { grid-template-columns: minmax(0, 1fr) auto; gap: 24px clamp(24px, 3vw, 40px); }
+	html body .jh-root.jh-compact .jh-hero__grid--media1 .jh-single, html body .jh-root.jh-compact .jh-hero__grid--media1 .jh-single__link { width: auto; }
+	.jh-compact .jh-hero__grid--media1 > .jh-hero__main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
+	.jh-compact .jh-hero__grid--media1 > .jh-hero__main > * { flex: 0 0 100%; }
+	html body .jh-root.jh-compact .jh-hero__grid--media1 .jh-title { font-size: clamp(20px, 3.75cqi, 42px); margin-bottom: 10px; text-wrap: balance; }
+	html body .jh-root.jh-compact .jh-hero__grid--media1 .jh-desc { max-width: none; margin-bottom: 18px; font-size: clamp(14px, 1.45cqi, 16px); }
+	.jh-root.jh-compact .jh-hero__grid--media1 .jh-features { display: flex; flex: 0 0 auto; max-width: 100%; margin: 4px 0; }
+	.jh-root.jh-compact .jh-hero__grid--media1 .jh-features li { flex: none; padding: 0 clamp(10px, 1.6cqi, 18px); }
+	.jh-root.jh-compact .jh-hero__grid--media1 .jh-features b { white-space: nowrap; }
+	.jh-root.jh-compact .jh-hero__grid--media1 .jh-features li:first-child { padding-left: 0; }
+	.jh-compact .jh-hero__grid--media1 > .jh-hero__main > .jh-chips { flex: 0 1 auto; margin: 4px 0; }
+}

@@ -2,6 +2,26 @@
 (function () {
   function bare(el) { var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('a, style, script'), function (x) { x.remove(); }); return c.textContent.replace(/[\s\u00a0|\u2022\u00b7\u203a\u00bb>-]+/g, ''); }
   function kids(el, tag) { return [].filter.call(el.children, function (x) { return tag.test(x.tagName); }); }
+  // sub-items open beside the block, where there is room, and below the item on small screens
+  var mouse = false, W = 250;
+  function show(x, on) {
+    x.classList.toggle('is-open', on); var b = x.querySelector('.oc-more'), u = kids(x, /^(UL|OL)$/)[0]; if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    u.style.top = ''; if (!on || !x.classList.contains('is-fly')) return;
+    var r = u.getBoundingClientRect(), up = Math.min(r.bottom + 12 - window.innerHeight, r.top - 90); if (up > 0) u.style.top = -up + 'px';
+  }
+  function place(x) {
+    var c = (x.closest('.pkp_block') || x).getBoundingClientRect(), w = document.documentElement.clientWidth, r = w >= 768 && w - c.right >= W + 4, l = w >= 768 && !r && c.left >= W + 4;
+    x.classList.toggle('is-fly', r || l); x.classList.toggle('is-left', l); return r || l;
+  }
+  function fly(x, sub) {
+    var t; place(x);
+    x.addEventListener('pointerenter', function (e) { mouse = e.pointerType === 'mouse'; clearTimeout(t); if (mouse && place(x)) show(x, true); });
+    x.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && x.classList.contains('is-fly')) t = setTimeout(function () { show(x, false); }, 220); });
+    x.addEventListener('focusout', function (e) { if (x.classList.contains('is-fly') && e.relatedTarget && !x.contains(e.relatedTarget)) show(x, false); });
+    x.addEventListener('keydown', function (e) { if (e.key === 'Escape' && x.classList.contains('is-fly') && x.classList.contains('is-open')) { show(x, false); x.querySelector('.oc-more').focus(); } });
+    document.addEventListener('click', function (e) { if (x.classList.contains('is-fly') && !x.contains(e.target)) show(x, false); });
+    window.addEventListener('resize', function () { var was = x.classList.contains('is-fly'); if (place(x) !== was) show(x, false); });
+  }
   function menu(ul) {
     var li = kids(ul, /^LI$/); if (!li.length || ul.querySelector('a img') || bare(ul).length > 12 || !li.every(function (x) { return x.querySelector('a'); })) return false;
     // class names of an older theme would hide the sub-items or float them outside the block
@@ -13,10 +33,11 @@
       if (!sub || sub.contains(a)) return;
       x.classList.add('has-sub');
       var b = document.createElement('button'); b.type = 'button'; b.className = 'oc-more'; b.setAttribute('aria-label', a.textContent.trim()); b.setAttribute('aria-expanded', 'false');
-      function flip(e) { if (e) { e.preventDefault(); e.stopPropagation(); } b.setAttribute('aria-expanded', x.classList.toggle('is-open') ? 'true' : 'false'); }
+      function flip(e) { if (e) { e.preventDefault(); e.stopPropagation(); } show(x, x.classList.contains('is-fly') && mouse && e && e.detail ? true : !x.classList.contains('is-open')); }
       b.addEventListener('click', flip); x.insertBefore(b, sub);
       if (/^(#.*|javascript:.*|)$/i.test(a.getAttribute('href') || '')) a.addEventListener('click', flip);
-      if ([].some.call(sub.querySelectorAll('a[href]'), function (s) { return s.href.split(/[?#]/)[0] === location.href.split(/[?#]/)[0] && !/^#/.test(s.getAttribute('href')); })) flip();
+      if ([].some.call(sub.querySelectorAll('a[href]'), function (s) { return s.href.split(/[?#]/)[0] === location.href.split(/[?#]/)[0] && !/^#/.test(s.getAttribute('href')); })) { x.classList.add('has-now'); if (x.parentNode !== ul || !place(x)) flip(); }
+      if (x.parentNode === ul) fly(x, sub);
     });
     return true;
   }

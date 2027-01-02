@@ -10,7 +10,7 @@ cards with the newest articles, steps to publication, reasons to publish and que
 
 ## Install
 
-1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `meridian-1.2.0.0.tar.gz`.
+1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `meridian-1.2.2.0.tar.gz`.
    If the server refuses the upload, extract the package to `plugins/themes/meridian` and run
    `php lib/pkp/tools/installPluginVersion.php plugins/themes/meridian/version.xml`.
 2. Turn on **Meridian Theme** in the plugin list.

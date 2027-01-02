@@ -85,7 +85,7 @@ class View
     {
         if (!is_string($html) || strpos($html, 'pkp_head_wrapper') === false || strpos($html, '<body class="octavo ') !== false) return $html;
         try {
-            $s = $this->s; $cls = 'octavo' . ($this->home ? ' oc-home' : ' oc-inner') . ($s->get('sticky') ? ' oc-sticky' : '') . ($s->get('headFont') === 'cormorant' ? ' oc-serif' : '') . ' oc-side-' . $s->get('homeSide') . ($this->masthead($html) ? ' oc-masthead' : '');
+            $s = $this->s; $cls = 'octavo' . ($this->home ? ' oc-home' : ' oc-inner') . ($s->get('sticky') ? ' oc-sticky' : '') . ($s->get('headFont') === 'cormorant' ? ' oc-serif' : '') . ' oc-side-' . $s->get('homeSide') . ($s->get('sideAt') === 'left' ? ' oc-at-left' : '') . ($this->masthead($html) ? ' oc-masthead' : '');
             $html = $this->wordmark($html);
             if (($i = strrpos($html, '<!-- pkp_structure_page')) !== false) Carry::note(preg_replace('#<(script|noscript)\b.*?</\1>#is', '', substr($html, $i))); // what other plugins add below the page
             $old = $s->get('carry') ? Carry::css($this->plugin, Compat::request()->getContext()->getId(), !$this->plugin->ocPreviewing()) : '';
@@ -99,6 +99,7 @@ class View
             if ($this->people !== '') $html = self::put($html, '#</h1>#', '</h1>', $this->people);
             $html = self::put($html, '#<div class="pkp_structure_footer">#', '<div class="pkp_structure_footer">', $this->footer());
             if (($m = $s->get('footerHtml')) === 'light' || ($m === 'auto' && preg_match('#<div class="pkp_footer_content">(.*)<div class="pkp_brand_footer#s', $html, $x) && Html::designed($x[1]))) $html = str_replace('<div class="pkp_footer_content">', '<div class="pkp_footer_content oc-foot-light">', $html);
+            if (!$s->get('brandOn')) $html = preg_replace('#<div class="pkp_brand_footer"[^>]*>.*?</div>#s', '', $html, 1) ?: $html;
         } catch (\Throwable $e) { error_log('Octavo Theme: ' . $e->getMessage()); }
         return $html;
     }

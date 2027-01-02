@@ -93,10 +93,10 @@
         "cheesaNovelty": {
             "category": "themes",
             "label": "CHEESA Theme",
-            "version": "1.23.1.0",
-            "file": "cheesaNovelty-1.23.1.0.tar.gz",
-            "sha256": "a7a354df4269d88d6496d52badba149411672046d13ac200f7c29583e508fd0f",
-            "size": 680353,
+            "version": "1.23.3.0",
+            "file": "cheesaNovelty-1.23.3.0.tar.gz",
+            "sha256": "9c9adf749e9365f4021bf0551176ee2bab6d03cb32727cf47022363eb5d64919",
+            "size": 680914,
             "released": "2027-01-02"
         },
         "cheesaRecap": {
@@ -165,20 +165,20 @@
         "meridian": {
             "category": "themes",
             "label": "Meridian",
-            "version": "1.2.0.0",
-            "file": "meridian-1.2.0.0.tar.gz",
-            "sha256": "f20e54311fd2f26250dcff3a28fb8668986fa5967c773c81e9f839951a6635ec",
-            "size": 528122,
-            "released": "2027-01-01"
+            "version": "1.2.2.0",
+            "file": "meridian-1.2.2.0.tar.gz",
+            "sha256": "f4e29c5051e2f8dc49d3b73e05bf02ab8a20edebf238659a6617f197703a4e87",
+            "size": 529346,
+            "released": "2027-01-02"
         },
         "octavo": {
             "category": "themes",
             "label": "Octavo",
-            "version": "2.2.0.0",
-            "file": "octavo-2.2.0.0.tar.gz",
-            "sha256": "cbadf2f544e0591303434eaaa8246f7a7c56be1a6c20cdb2a23ea74305a6def5",
-            "size": 529293,
-            "released": "2027-01-01"
+            "version": "2.2.2.0",
+            "file": "octavo-2.2.2.0.tar.gz",
+            "sha256": "a683ff9bee921a4d5b506cb71c6666dd3183c6551155e8811e37c378e1990f75",
+            "size": 530541,
+            "released": "2027-01-02"
         },
         "ojtPlugin": {
             "category": "generic",
@@ -199,5 +199,5 @@
             "released": "2026-11-28"
         }
     },
-    "generated": "2027-01-02T00:41:13+00:00"
+    "generated": "2027-01-02T08:50:50+00:00"
 }

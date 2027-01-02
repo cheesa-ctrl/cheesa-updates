@@ -416,6 +416,14 @@ body.meridian .md-board-head a { font-weight: 600; }
   .md-more { position: absolute; top: 4px; right: -9px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
   .md-more::before { content: ""; width: 9px; height: 9px; margin-top: -4px; border: solid var(--md-mut); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
   .is-open > .md-more::before { margin-top: 5px; transform: rotate(225deg); }
+  .content ul.md-links li.has-now > a { color: var(--md-link); font-weight: 700; }
+  .content ul.md-links li.is-fly.is-open { z-index: 40; }
+  .content ul.md-links li.is-fly.is-open > a { color: var(--md-link); }
+  .content ul.md-links li.is-fly > ul { position: absolute; z-index: 40; top: -7px; left: calc(100% + 16px); width: 234px; margin: 0; padding: 6px 18px; border: 1px solid var(--md-edge); background: #fff; box-shadow: 0 14px 36px rgba(10, 25, 30, .18); }
+  .content ul.md-links li.is-fly.is-left > ul { right: calc(100% + 16px); left: auto; }
+  .is-fly > .md-more::before { margin: 0 0 0 -4px; transform: rotate(-45deg); }
+  .is-fly.is-open > .md-more::before { margin: 0 0 0 -4px; border-color: var(--md-link); transform: rotate(-45deg); }
+  .is-fly.is-left > .md-more::before { margin: 0 0 0 4px; transform: rotate(135deg); }
   .content .md-loose br { display: none; }
   .content .md-loose p { margin: 0; }
   .content .md-loose p:not(:has(a, img)) { display: none; }
@@ -644,4 +652,9 @@ body.meridian .issues_archive .description { font-size: 15px; line-height: 1.6; 
 @media (min-width: 992px) and (max-width: 1279px) {
   body.meridian.md-onerow .md-hs { display: none; }
   body.meridian.md-onerow:has(.md-hs) .pkp_navigation_search_wrapper { display: block; }
+}
+@media (min-width: 992px) {
+  body.meridian.md-at-left .pkp_structure_content:has(> .pkp_structure_sidebar) { grid-template-columns: minmax(270px, 320px) minmax(0, 1fr); }
+  body.meridian.md-at-left .pkp_structure_content > .pkp_structure_sidebar { grid-area: 1 / 1; z-index: 2; }
+  body.meridian.md-at-left .pkp_structure_content > .pkp_structure_main { grid-area: 1 / 2; }
 }

@@ -22,7 +22,7 @@ class Settings
         'socialSide' => ['bool', true], 'socialTitle' => ['text', 'Connect with us', true],
         // the look
         'primary' => ['color', '#0a2232'], 'sea' => ['color', '#1f8a9e'], 'accent' => ['color', '#f2b127'], 'soft' => ['color', '#8fd6d9'], 'background' => ['color', '#f8f3ec'], 'ink' => ['color', '#122c3c'],
-        'headFont' => ['select', 'dmserif'], 'font' => ['select', 'manrope'], 'corners' => ['select', 'card'], 'width' => ['int', 1240], 'ornament' => ['select', 'sun'], 'headLayout' => ['select', 'auto'], 'headTag' => ['text', '', true], 'headMark' => ['bool', true], 'headName' => ['bool', false], 'logoHeight' => ['count', 72],
+        'headFont' => ['select', 'dmserif'], 'font' => ['select', 'manrope'], 'corners' => ['select', 'card'], 'width' => ['int', 1240], 'ornament' => ['select', 'sun'], 'sideAt' => ['select', 'right'], 'headLayout' => ['select', 'auto'], 'headTag' => ['text', '', true], 'headMark' => ['bool', true], 'headName' => ['bool', false], 'logoHeight' => ['count', 72],
         'topOn' => ['bool', true], 'topText' => ['text', '', true], 'topContact' => ['text', '', true],
         'sticky' => ['bool', true], 'submitLabel' => ['text', 'Submit your paper', true], 'submitUrl' => ['text', ''], 'showIssn' => ['bool', true],
         'heroCardTitle' => ['text', 'Where would you like to start?', true], 'heroCardText' => ['text', '', true],
@@ -36,7 +36,7 @@ class Settings
         'searchOn' => ['bool', true], 'searchHint' => ['text', 'Title, topic or method', true],
         'ctaOn' => ['bool', false], 'ctaTitle' => ['text', 'Publish with us', true], 'ctaText' => ['area', 'Read the author guidelines, then submit your manuscript online.', true],
         'logosTitle' => ['text', 'Indexed in', true], 'logos' => ['area', ''],
-        'footerBg' => ['color', ''], 'footerHtml' => ['select', 'auto'], 'footerAbout' => ['area', '', true], 'footerContact' => ['area', '', true], 'footerLinks' => ['area', '', true], 'social' => ['area', ''],
+        'footerBg' => ['color', ''], 'footerHtml' => ['select', 'auto'], 'brandOn' => ['bool', false], 'footerAbout' => ['area', '', true], 'footerContact' => ['area', '', true], 'footerLinks' => ['area', '', true], 'social' => ['area', ''],
         'css' => ['area', ''], 'carry' => ['bool', true],
         // editors and reviewers
         'board' => ['people', '[]'], 'reviewers' => ['people', '[]'], 'boardTeam' => ['bool', true], 'boardPage' => ['text', ''], 'reviewersPage' => ['text', ''],
@@ -52,7 +52,7 @@ class Settings
         'scholarUrl' => ['text', ''], 'scholarSince' => ['text', ''], 'scholarAll' => ['text', ''], 'scholarAllSince' => ['text', ''], 'scholarH' => ['text', ''], 'scholarHSince' => ['text', ''],
         'scholarI10' => ['text', ''], 'scholarI10Since' => ['text', ''], 'scholarYears' => ['text', ''], 'scholarUpdated' => ['text', ''],
     ];
-    const CHOICES = ['featSource' => ['latest', 'popular', 'article', 'own'], 'artSource' => ['latest', 'popular', 'issue'], 'artImages' => ['auto', 'always', 'never'], 'font' => ['manrope', 'jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'dmserif', 'poppins', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'ornament' => ['sun', 'none'], 'headLayout' => ['auto', 'masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
+    const CHOICES = ['sideAt' => ['right', 'left'], 'featSource' => ['latest', 'popular', 'article', 'own'], 'artSource' => ['latest', 'popular', 'issue'], 'artImages' => ['auto', 'always', 'never'], 'font' => ['manrope', 'jakarta', 'inter', 'poppins', 'source', 'serif', 'lora', 'system'], 'headFont' => ['same', 'dmserif', 'poppins', 'lora', 'serif', 'jakarta'], 'corners' => ['card', 'round', 'soft', 'straight'], 'ornament' => ['sun', 'none'], 'headLayout' => ['auto', 'masthead', 'bar'], 'footerHtml' => ['auto', 'dark', 'light'], 'boardCount' => ['3', '4', '6', '8', '12', '0'], 'wPopularPeriod' => ['all', '12']];
     const FONTS = [
         'jakarta' => ['Plus Jakarta Sans', 'Plus+Jakarta+Sans:wght@400;500;600;700;800', "'Plus Jakarta Sans'"],
         'inter' => ['Inter', 'Inter:wght@400;500;600;700;800', "'Inter'"],

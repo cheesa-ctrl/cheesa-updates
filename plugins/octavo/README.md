@@ -10,7 +10,7 @@ article cards or a list with share buttons, the most read articles, steps to pub
 
 ## Install
 
-1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-2.2.0.0.tar.gz`.
+1. In OJS open **Website > Plugins > Upload A New Plugin** and upload `octavo-2.2.2.0.tar.gz`.
    If the server refuses the upload, extract the package to `plugins/themes/octavo` and run
    `php lib/pkp/tools/installPluginVersion.php plugins/themes/octavo/version.xml`.
 2. Turn on **Octavo Theme** in the plugin list.

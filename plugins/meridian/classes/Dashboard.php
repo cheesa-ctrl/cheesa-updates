@@ -38,6 +38,9 @@ class Dashboard
         return Compat::componentUrl($request, 'grid.settings.plugins.SettingsPluginGridHandler', 'manage', ['category' => 'themes', 'plugin' => $theme->getName(), 'verb' => $verb]);
     }
 
+    /** The fields of these two tabs are in the theme dashboard, so the tabs are hidden while this theme is active. */
+    const TABS = '#appearance [id="appearance-setup-button"],#appearance [id="setup-button"],#appearance [id="advanced-button"]{display:none}';
+
     /** Journal Managers, and site administrators who also manage this journal. */
     public static function canUse($request)
     {

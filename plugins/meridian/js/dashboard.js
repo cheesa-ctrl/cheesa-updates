@@ -688,7 +688,8 @@
     return [langTabs(), group('Columns', 'Empty columns are hidden.', o1('footerBg', 'Background', '', 'color', 'Dark main colour'), oo('footerAbout', 'About', '', 'area'), oo('footerContact', 'Contact', 'Email addresses become links.', 'area')),
       free('Links', '', lines(at('o.footerLinks'), [['Text', 'Author guidelines'], ['Address', 'about/submissions']], { add: 'Add a link', empty: 'No links yet.' })),
       free('Social media', '', lines('o.social', [['Name', 'Instagram'], ['Address', 'https://…']], { add: 'Add an account', empty: 'No accounts yet.' })), group('', '', o1('socialSide', 'Show them in the sidebar too', 'A coloured block at the top of the sidebar.', 'bool'), oo('socialTitle', 'Heading of that block')),
-      free('Extra footer content', 'The page footer of OJS. Scripts in this code run on the site, so edit it with care.', h('div', null, ctxHtml('pageFooter', 'Footer content'), group('', '', o1('footerHtml', 'Background of this content', 'Automatic: white when the content has its own colours or layout.', 'select', [['auto', 'Automatic'], ['dark', 'Same as the footer'], ['light', 'White panel']]))))];
+      free('Extra footer content', 'The page footer of OJS. Scripts in this code run on the site, so edit it with care.', h('div', null, ctxHtml('pageFooter', 'Footer content'), group('', '', o1('footerHtml', 'Background of this content', 'Automatic: white when the content has its own colours or layout.', 'select', [['auto', 'Automatic'], ['dark', 'Same as the footer'], ['light', 'White panel']])))),
+      group('', '', o1('brandOn', 'Show the OJS/PKP logo', 'At the bottom of every page.', 'bool'))];
   }
   function newsPanel() {
     return [group('', '', ext('ctx.enableAnnouncements', 'Use announcements', '', 'bool'), ext('ctx.numAnnouncementsHomepage', 'Announcements on the home page', '0 = none.', 'num')),
@@ -712,7 +713,7 @@
       ['close', 'Invitation', 'link', 'A short call to authors on the home page.', 'home', closePanel],
       ['search', 'Search bar', 'index', 'Article search on the home page.', 'home', searchPanel],
       ['cta', 'Call for papers', 'link', 'The coloured card at the top of the sidebar.', 'home', function () { return [langTabs(), group('', 'The button is the same as the one in the header.', o1('ctaOn', 'Show the card', '', 'bool'), oo('ctaTitle', 'Title'), oo('ctaText', 'Text', '', 'area'))]; }],
-      ['side', 'Sidebar', 'side', 'Which blocks are on, and their order.', 'home', function () { return [newBlock(), sideBlocks()]; }],
+      ['side', 'Sidebar', 'side', 'Which blocks are on, and their order.', 'home', function () { return [group('', '', o1('sideAt', 'Side', 'Sub-items of a menu open towards the text: to the right when the sidebar is on the left.', 'select', [['right', 'Right'], ['left', 'Left']])), newBlock(), sideBlocks()]; }],
       ['widgets', 'Widgets', 'grid', 'What the widgets in the sidebar show.', 'home', widgetsPanel],
       ['logos', 'Indexing', 'grid', 'A row of indexing services above the footer.', 'home', function () { return [langTabs(), group('', '', oo('logosTitle', 'Heading')), free('Services', 'Without a logo, the name is shown as text.', lines('o.logos', [['Name', 'Google Scholar'], ['Logo', 'image'], ['Link', 'https://…']], { add: 'Add a service', empty: 'None yet, so this row is hidden.' }))]; }],
       ['extra', 'Additional content', 'home', 'Your own text below the latest issue.', 'home', function () { return [langTabs(), ctxPart('Text', 'Shown on the home page.', 'additionalHomeContent')]; }]
